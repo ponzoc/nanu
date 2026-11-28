@@ -1,0 +1,37 @@
+{
+  "numeroJornada": 4,
+  "dataJornada": "29/11/2026",
+  "partits": [
+    { "numero": 1, "local": "FC Barcelona", "visitant": "Real Madrid" },
+    { "numero": 2, "local": "Atlético", "visitant": "Sevilla" },
+    { "numero": 3, "local": "Athletic", "visitant": "Real Sociedad" },
+    { "numero": 4, "local": "Betis", "visitant": "Villarreal" },
+    { "numero": 5, "local": "Valencia", "visitant": "Girona" },
+    { "numero": 6, "local": "Osasuna", "visitant": "Celta" },
+    { "numero": 7, "local": "Mallorca", "visitant": "Rayo" },
+    { "numero": 8, "local": "Getafe", "visitant": "Alavés" },
+    { "numero": 9, "local": "Espanyol", "visitant": "Las Palmas" },
+    { "numero": 10, "local": "Leganés", "visitant": "Valladolid" },
+    { "numero": 11, "local": "Zaragoza", "visitant": "Oviedo" },
+    { "numero": 12, "local": "Sporting", "visitant": "Levante" },
+    { "numero": 13, "local": "Granada", "visitant": "Almería" },
+    { "numero": 14, "local": "Elche", "visitant": "Cádiz" },
+    { "numero": 15, "local": "Tenerife", "visitant": "Málaga" }
+  ],
+  "apostes": [
+    { "nom": "Anna", "signes": ["1","1","X","2","1","X","1","2","1","X","1","1","X","2","2-1"] },
+    { "nom": "Bernat", "signes": ["X","1","1","1","2","X","1","1","X","1","2","1","1","X","1-1"] },
+    { "nom": "Carla", "signes": ["2","X","1","2","1","1","X","2","1","1","X","2","1","1","0-2"] },
+    { "nom": "David", "signes": ["1","1","2","1","X","2","1","1","2","X","1","1","2","1","3-1"] },
+    { "nom": "Elena", "signes": ["1","X","1","X","1","1","2","X","1","1","1","X","1","2","2-0"] },
+    { "nom": "Ferran", "signes": ["X","2","1","1","1","X","1","2","X","1","2","1","1","1","1-0"] },
+    { "nom": "Gemma", "signes": ["1","1","X","1","2","1","X","1","1","2","1","X","1","X","2-2"] },
+    { "nom": "Hugo", "signes": ["2","1","1","X","1","2","1","1","1","X","1","1","2","1","0-1"] },
+    { "nom": "Irene", "signes": ["1","X","2","1","1","1","1","X","2","1","X","1","1","2","4-1"] },
+    { "nom": "Jordi", "signes": ["1","1","1","2","X","1","2","1","1","1","1","2","X","1","2-4"] },
+    { "nom": "Laia", "signes": ["X","1","X","1","1","X","1","2","1","X","2","1","1","1","1-2"] },
+    { "nom": "Marc", "signes": ["1","2","1","1","2","1","1","1","X","1","1","X","2","1","5-0"] },
+    { "nom": "Núria", "signes": ["2","1","X","2","1","1","X","1","1","2","1","1","1","X","0-0"] },
+    { "nom": "Oriol", "signes": ["1","1","1","1","X","2","1","X","2","1","X","1","1","2","3-2"] }
+  ]
+}

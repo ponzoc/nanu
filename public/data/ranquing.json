@@ -1,0 +1,18 @@
+{
+  "participants": [
+    { "nom": "Anna", "premis": 12.5, "jornades": { "J1": 9, "J2": 11, "J3": 8 } },
+    { "nom": "Bernat", "premis": 0, "jornades": { "J1": 7, "J2": 8, "J3": 10 } },
+    { "nom": "Carla", "premis": 4.2, "jornades": { "J1": 10, "J2": 6, "J3": 9 } },
+    { "nom": "David", "premis": 0, "jornades": { "J1": 8, "J2": 9, "J3": 7 } },
+    { "nom": "Elena", "premis": 18.75, "jornades": { "J1": 12, "J2": 9, "J3": 10 } },
+    { "nom": "Ferran", "premis": 0, "jornades": { "J1": 6, "J2": 7, "J3": 8 } },
+    { "nom": "Gemma", "premis": 0, "jornades": { "J1": 9, "J2": 8, "J3": 9 } },
+    { "nom": "Hugo", "premis": 5.0, "jornades": { "J1": 10, "J2": 10, "J3": 6 } },
+    { "nom": "Irene", "premis": 0, "jornades": { "J1": 5, "J2": 9, "J3": 8 } },
+    { "nom": "Jordi", "premis": 0, "jornades": { "J1": 8, "J2": 7, "J3": 7 } },
+    { "nom": "Laia", "premis": 9.1, "jornades": { "J1": 11, "J2": 8, "J3": 9 } },
+    { "nom": "Marc", "premis": 0, "jornades": { "J1": 7, "J2": 6, "J3": 10 } },
+    { "nom": "Núria", "premis": 0, "jornades": { "J1": 9, "J2": 9, "J3": 7 } },
+    { "nom": "Oriol", "premis": 0, "jornades": { "J1": 8, "J2": 8, "J3": 8 } }
+  ]
+}
