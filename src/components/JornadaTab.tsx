@@ -15,7 +15,7 @@ export function JornadaTab({ loading, data, error }: JornadaTabProps) {
   return (
     <section className="quiniela-sheet" aria-label="Butlleta de la jornada actual">
       <div className="quiniela-banner">
-        //<span className="quiniela-brand">LA QUINIELA</span>
+        <span className="quiniela-brand">LA QUINIELA</span>
         <span className="quiniela-meta">
           Jornada {data.numeroJornada} · {data.dataJornada}
         </span>
