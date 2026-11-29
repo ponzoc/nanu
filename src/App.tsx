@@ -144,7 +144,7 @@ export default function App() {
           className={`tab-btn ${activeTab === 'jornada' ? 'active' : ''}`}
           onClick={() => setActiveTab('jornada')}
         >
-          Jornada actual
+          Jornada
         </button>
         <button
           type="button"
