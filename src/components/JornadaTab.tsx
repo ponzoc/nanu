@@ -25,7 +25,7 @@ export function JornadaTab({ loading, data, error }: JornadaTabProps) {
         <table className="quiniela-table">
           <thead>
             <tr>
-              <th className="col-num sticky-num">Núm</th>
+              <th className="col-num sticky-num">#</th>
               <th className="col-match sticky-match">Partit</th>
               {data.apostes.map((aposta) => (
                 <th key={aposta.nom} className="col-bet">
