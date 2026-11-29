@@ -14,7 +14,7 @@ const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 const DATE_REGEX = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const MAX_TEXT_LENGTH = 120;
 const EXPECTED_PARTITS = 15;
-const EXPECTED_PARTICIPANTS = 14;
+const EXPECTED_PARTICIPANTS = 12;
 const ALLOWED_RESULT_ORIGIN = 'https://www.loteriasyapuestas.es';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
