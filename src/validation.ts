@@ -217,35 +217,69 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
 
 export function validateRanquing(raw: unknown): ValidationResult<RanquingData> {
   if (!isRecord(raw) || !Array.isArray(raw.participants)) {
-    return { ok: false, error: 'El fitxer ranquing.json ha de contenir una llista "participants".' };
+    return { ok: false, error: 'El fitxer ranquing.json no és vàlid.' };
   }
 
-  const participants: ParticipantRanquing[] = [];
+  const participants: RanquingParticipant[] = [];
+  let expectedRoundsCount: number | null = null;
+
   for (const item of raw.participants) {
     if (!isRecord(item)) {
-      return { ok: false, error: 'Format incorrecte en un participant del rànquing.' };
+      return { ok: false, error: 'Format de participant invàlid al rànquing.' };
     }
+
     const nom = sanitizeText(item.nom, 40);
-    if (!nom) {
-      return { ok: false, error: 'Un participant del rànquing no té un nom vàlid.' };
-    }
-
     const premis = item.premis;
-    if (typeof premis !== 'number' || !Number.isFinite(premis) || premis < 0) {
-      return { ok: false, error: `L'import de premis de ${nom} no és vàlid.` };
+
+    if (!nom || typeof premis !== 'number' || !Number.isFinite(premis) || premis < 0) {
+      return {
+        ok: false,
+        error: 'Cada participant ha de tenir un nom i un import de premis vàlid.',
+      };
     }
 
-    const jornades: Record<string, number> = {};
-    if (isRecord(item.jornades)) {
-      for (const [key, val] of Object.entries(item.jornades)) {
-        if (/^J[1-9]\d*$/.test(key) && typeof val === 'number' && Number.isInteger(val) && val >= 0 && val <= 15) {
-          jornades[key] = val;
-        }
+    if (!Array.isArray(item.jornades)) {
+      return {
+        ok: false,
+        error: `El participant ${nom} ha de tenir l'array jornades.`,
+      };
+    }
+
+    const jornades: number[] = [];
+    for (const val of item.jornades) {
+      if (typeof val !== 'number' || !Number.isInteger(val) || val < 0 || val > EXPECTED_PARTITS) {
+        return {
+          ok: false,
+          error: `Puntuació invàlida per a ${nom} (ha de ser un enter entre 0 i 15).`,
+        };
       }
+      jornades.push(val);
     }
 
-    participants.push({ nom, premis, jornades });
+    if (expectedRoundsCount === null) {
+      expectedRoundsCount = jornades.length;
+    } else if (jornades.length !== expectedRoundsCount) {
+      return {
+        ok: false,
+        error: 'Tots els participants han de tenir el mateix nombre de jornades a ranquing.json.',
+      };
+    }
+
+    const punts = jornades.reduce((acc, n) => acc + n, 0);
+    participants.push({ nom, premis, jornades, punts });
   }
 
-  return { ok: true, data: { participants } };
+  if (participants.length !== EXPECTED_PARTICIPANTS) {
+    return {
+      ok: false,
+      error: `El rànquing ha de contenir exactament ${EXPECTED_PARTICIPANTS} participants.`,
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      participants,
+    },
+  };
 }
