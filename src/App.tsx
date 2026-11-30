@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { JornadaTab } from './components/JornadaTab';
 import { ResultatsTab } from './components/ResultatsTab';
 import { RanquingTab } from './components/RanquingTab';
+import { GraficTab } from './components/GraficTab';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
-type TabId = 'jornada' | 'resultats' | 'ranquing';
+type TabId = 'jornada' | 'resultats' | 'ranquing' | 'grafic';
 
 interface AsyncState<T> {
   loading: boolean;
@@ -164,6 +165,15 @@ export default function App() {
         >
           Rànquing
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'grafic'}
+          className={`tab-btn ${activeTab === 'grafic' ? 'active' : ''}`}
+          onClick={() => setActiveTab('grafic')}
+        >
+          Gràfic
+        </button>
       </nav>
 
       <main className="tab-panel" role="tabpanel">
@@ -190,6 +200,13 @@ export default function App() {
             ranquing={ranquingState.data}
             numeroJornadaActual={jornadaState.data?.numeroJornada ?? null}
             error={ranquingState.error ?? jornadaState.error}
+          />
+        )}
+        {activeTab === 'grafic' && (
+          <GraficTab
+            loading={loading}
+            ranquing={ranquing}
+            error={ranquingError}
           />
         )}
       </main>
