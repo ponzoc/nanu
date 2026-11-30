@@ -2,7 +2,7 @@ name: Actualitzar resultats La Quiniela
 
 on:
   schedule:
-    - cron: '0/15 * * * *' 
+    - cron: '*/15 * * * *' 
   push:
     paths:
       - 'public/data/jornadaEnJoc.json'
