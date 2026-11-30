@@ -86,7 +86,6 @@ body {
 }
 
 .quiniela-sheet,
-.results-section,
 .ranking-section,
 .status-card {
   background: var(--quiniela-bg);
@@ -230,25 +229,12 @@ body {
   min-width: 38px;
 }
 
-.results-title {
-  margin: 1rem;
-  font-size: 1.1rem;
+.status-card-body {
+  padding: 1.25rem;
 }
 
-.results-details {
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--border-color);
-  font-size: 0.9rem;
-}
-
-.official-link-wrap {
-  padding: 0.75rem 1rem 1rem;
+.status-card-body p {
   margin: 0;
-}
-
-.official-link {
-  color: var(--quiniela-red);
-  font-weight: 600;
 }
 
 .status-msg {
