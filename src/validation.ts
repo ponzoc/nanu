@@ -11,7 +11,6 @@ import type {
 
 const SIGNES_VALIDS = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
-const PLENO_15_OFICIAL_REGEX = /^(?:\d{1,2}|M)-(?:\d{1,2}|M)$/;
 const DATE_REGEX = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const MAX_TEXT_LENGTH = 120;
 const EXPECTED_PARTITS = 15;
