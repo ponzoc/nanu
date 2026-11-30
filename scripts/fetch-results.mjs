@@ -38,7 +38,7 @@ function parsePartits(rawPartidos) {
 
     const numero = i + 1;
     const local = sanitizeText(item.local, 60);
-    const visitant = sanitizeText(item.visitant, 60);
+    const visitant = sanitizeText(item.visitante, 60);
     const signe = normalizeSigne(item.signo);
 
     if (!local || !visitant || !signe) return null;
