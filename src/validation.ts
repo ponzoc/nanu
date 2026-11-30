@@ -46,17 +46,6 @@ export function isValidDateDDMMYYYY(value: unknown): value is string {
   );
 }
 
-export function sanitizeOfficialUrl(value: unknown): string | null {
-  if (typeof value !== 'string' || !value.trim()) return null;
-  try {
-    const parsed = new URL(value.trim());
-    if (parsed.origin !== ALLOWED_RESULT_ORIGIN) return null;
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
-
 export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJoc> {
   if (!isRecord(raw)) {
     return { ok: false, error: 'El fitxer jornadaEnJoc.json no té un format JSON vàlid.' };
