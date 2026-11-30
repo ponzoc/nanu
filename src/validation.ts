@@ -2,7 +2,7 @@ import type {
   ApostaPersona,
   JornadaEnJoc,
   Partit,
-  ParticipantRanquing,
+  RanquingParticipant,
   RanquingData,
   ResultatPartit,
   ResultatsJornada,
