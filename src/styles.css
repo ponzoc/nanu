@@ -229,6 +229,12 @@ body {
   min-width: 38px;
 }
 
+.sign-pending {
+  border-style: dashed;
+  color: var(--text-muted);
+  background: transparent;
+}
+
 .status-card-body {
   padding: 1.25rem;
 }
