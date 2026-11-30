@@ -7,25 +7,25 @@
       "numero": 1,
       "local": "Betis (m)",
       "visitant": "Rayo Vallecano (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 2,
       "local": "Málaga (m)",
       "visitant": "Athletic Club (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 3,
       "local": "Elche (m)",
       "visitant": "At. Madrid (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 4,
       "local": "Real Madrid (m)",
       "visitant": "Alavés (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 5,
@@ -37,13 +37,13 @@
       "numero": 6,
       "local": "Deportivo (m)",
       "visitant": "Barcelona (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 7,
       "local": "Celta (m)",
       "visitant": "Villarreal (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 8,
@@ -55,19 +55,19 @@
       "numero": 9,
       "local": "Las Palmas (m)",
       "visitant": "Andorra (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 10,
       "local": "Albacete (m)",
       "visitant": "Tenerife (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 11,
       "local": "Eibar (m)",
       "visitant": "Burgos (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 12,
@@ -85,7 +85,7 @@
       "numero": 14,
       "local": "Almería (m)",
       "visitant": "Sporting (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 15,
