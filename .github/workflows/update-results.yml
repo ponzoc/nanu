@@ -2,11 +2,15 @@ name: Actualitzar resultats La Quiniela
 
 on:
   schedule:
-    - cron: '0 */3 * * *' # Cada 3 hores
+    - cron: '0 */3 * * *'
+  push:
+    paths:
+      - 'public/data/jornadaEnJoc.json'
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   update-results:
@@ -18,10 +22,12 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Consultar RSS i generar resultats.json
+      - name: Consultar API i generar resultats.json
         run: node scripts/fetch-results.mjs
 
-      - name: Desar canvis si hi ha novetats
+      - name: Desar canvis i republicar web si hi ha novetats
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -n "$(git status --porcelain public/data/resultats.json)" ]; then
             git config user.name "github-actions[bot]"
@@ -29,4 +35,5 @@ jobs:
             git add public/data/resultats.json
             git commit -m "chore: actualitza resultats oficials"
             git push
+            gh workflow run deploy.yml
           fi
