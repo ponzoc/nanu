@@ -32,14 +32,15 @@ export interface ResultatsJornada {
   partits: ResultatPartit[];
 }
 
-export interface ParticipantRanquing {
+export interface RanquingParticipant {
   nom: string;
-  premis: number; // Import en euros
-  jornades: Record<string, number>; // Clau: "J1", "J2", ...
+  premis: number;
+  jornades: number[];
+  punts: number;
 }
 
 export interface RanquingData {
-  participants: ParticipantRanquing[];
+  participants: RanquingParticipant[];
 }
 
 export type ValidationResult<T> =
