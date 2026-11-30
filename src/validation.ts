@@ -184,9 +184,10 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
       }
 
       const validSigne =
-        numero < EXPECTED_PARTITS
+        signe === '-' ||
+        (numero < EXPECTED_PARTITS
           ? SIGNES_VALIDS.has(signe)
-          : PLENO_15_OFICIAL_REGEX.test(signe);
+          : PLENO_15_REGEX.test(signe));
 
       if (!validSigne) continue;
 
