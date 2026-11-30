@@ -69,7 +69,11 @@ export function ResultatsTab({ loading, resultats, jornada, error }: ResultatsTa
                     <span className="team">{partit.visitant}</span>
                   </td>
                   <td className="col-bet">
-                    <span className={`sign-box ${isPleno15 ? 'sign-pleno' : ''}`}>
+                    <span 
+                      className={`sign-box ${isPleno15 ? 'sign-pleno' : ''} ${
+                        partit.signe === '-' ? 'sign-pending' : ''
+                      }`}
+                    >
                       {partit.signe}
                     </span>
                   </td>
