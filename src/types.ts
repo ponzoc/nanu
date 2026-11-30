@@ -20,18 +20,16 @@ export interface JornadaEnJoc {
 
 export interface ResultatPartit {
   numero: number;
-  partit: string;
+  local: string;
+  visitant: string;
   signe: string;
 }
 
 export interface ResultatsJornada {
   publicat: boolean;
   dataJornada: string; // DD/MM/YYYY
-  titol: string;
-  enllacOficial: string | null;
   dataActualitzacio: string;
   partits: ResultatPartit[];
-  detallText: string[];
 }
 
 export interface ParticipantRanquing {
