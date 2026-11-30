@@ -8,6 +8,14 @@ const RESULTATS_PATH = resolve('public/data/resultats.json');
 const SIGNES_1_14 = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^(?:\d{1,2}|M)-(?:\d{1,2}|M)$/;
 
+const BROWSER_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'application/json, text/plain, */*',
+  'Accept-Language': 'es-ES,es;q=0.9,ca;q=0.8',
+  Referer: 'https://www.loteriasyapuestas.es/es/la-quiniela',
+};
+
 function sanitizeText(value, maxLength = 60) {
   if (typeof value !== 'string') return '';
   return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLength);
@@ -72,18 +80,29 @@ async function main() {
 
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15000),
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'NANU-Quiniela-Bot/1.0',
-    },
+    headers: BROWSER_HEADERS,
   });
+
+  const contentType = response.headers.get('content-type') ?? '';
+  console.log(`HTTP ${response.status} | Content-Type: ${contentType}`);
 
   if (!response.ok) {
     throw new Error(`Error HTTP ${response.status} en consultar buscadorSorteos.`);
   }
 
+  if (!contentType.includes('application/json')) {
+    throw new Error("L'API no ha retornat JSON (possible bloqueig WAF/HTML).");
+  }
+
   const payload = await response.json();
+  console.log(`Sorteigs trobats: ${Array.isArray(payload) ? payload.length : 0}`);
+
   const sorteig = Array.isArray(payload) && payload.length > 0 ? payload[0] : null;
+  if (sorteig && Array.isArray(sorteig.partidos)) {
+    const informats = sorteig.partidos.filter((p) => typeof p?.signo === 'string' && p.signo.trim() !== '').length;
+    console.log(`Partits amb signe informat: ${informats}/${sorteig.partidos.length}`);
+  }
+
   const partits = sorteig ? parsePartits(sorteig.partidos) : null;
 
   if (!partits) {
