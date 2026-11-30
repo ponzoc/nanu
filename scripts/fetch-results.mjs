@@ -6,10 +6,21 @@ const JORNADA_PATH = resolve('public/data/jornadaEnJoc.json');
 const RESULTATS_PATH = resolve('public/data/resultats.json');
 
 const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN']);
+const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
+const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
+
 const STOP_WORDS = new Set([
   'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad',
   'club', 'deportivo', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las',
 ]);
+
+const TOKEN_ALIASES = {
+  at: 'atletico',
+  ath: 'athletic',
+  r: 'real',
+  dep: 'deportivo',
+  sp: 'sporting',
+};
 
 function sanitizeText(value, maxLength = 60) {
   if (typeof value !== 'string') return '';
@@ -47,6 +58,7 @@ function tokenizeTeamName(name) {
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
+    .map((word) => TOKEN_ALIASES[word] ?? word)
     .filter((word) => word.length > 0 && !STOP_WORDS.has(word));
 }
 
@@ -67,6 +79,31 @@ function hasApiErrors(errorsField) {
   if (Array.isArray(errorsField)) return errorsField.length > 0;
   if (typeof errorsField === 'object') return Object.keys(errorsField).length > 0;
   return true;
+}
+
+function isValidSavedSigne(numero, signe) {
+  if (typeof signe !== 'string') return false;
+  return numero < 15 ? VALID_SIGNES_1_14.has(signe) : PLENO_15_REGEX.test(signe);
+}
+
+async function loadPreviousSignes(dataJornada) {
+  const saved = new Map();
+  try {
+    const raw = JSON.parse(await readFile(RESULTATS_PATH, 'utf8'));
+    if (raw?.dataJornada !== dataJornada || !Array.isArray(raw?.partits)) {
+      return saved;
+    }
+    for (const item of raw.partits) {
+      const numero = item?.numero;
+      const signe = typeof item?.signe === 'string' ? item.signe.trim().toUpperCase() : '';
+      if (typeof numero === 'number' && isValidSavedSigne(numero, signe)) {
+        saved.set(numero, signe);
+      }
+    }
+  } catch {
+    // Si encara no existeix resultats.json o no és llegible, comencem des de zero
+  }
+  return saved;
 }
 
 function computeSigne(numeroPartit, homeGoals, awayGoals) {
@@ -97,6 +134,15 @@ async function fetchFixturesByDate(dateISO, apiKey) {
   const payload = await response.json();
 
   if (hasApiErrors(payload?.errors)) {
+    if (
+      typeof payload.errors === 'object' &&
+      !Array.isArray(payload.errors) &&
+      Object.keys(payload.errors).length === 1 &&
+      typeof payload.errors.plan === 'string'
+    ) {
+      console.warn(`Avís del pla gratuït per a ${dateISO}: ${payload.errors.plan}`);
+      return [];
+    }
     throw new Error(`API-Football ha retornat un error: ${JSON.stringify(payload.errors)}`);
   }
 
@@ -117,9 +163,16 @@ async function main() {
     throw new Error('El fitxer jornadaEnJoc.json no té una data o llista de 15 partits vàlida.');
   }
 
-  // Consulta 4 dies (divendres a dilluns): 4 peticions en total
-  const datesToQuery = [-2, -1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
-  console.log(`Consultant API-Football per a les dates: ${datesToQuery.join(', ')}...`);
+  // Finestra de la jornada (divendres a dilluns) filtrada als 3 dies permesos pel pla gratuït (ahir, avui, demà)
+  const now = new Date();
+  const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const allowedFreeDates = new Set([-1, 0, 1].map((offset) => formatDateISO(todayUTC, offset)));
+
+  const jornadaDates = [-2, -1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
+  const datesToQuery = jornadaDates.filter((d) => allowedFreeDates.has(d));
+
+  console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
+  console.log(`Dates dins del pla gratuït avui: ${datesToQuery.length > 0 ? datesToQuery.join(', ') : 'cap'}`);
 
   const allFixtures = [];
   for (const dateISO of datesToQuery) {
@@ -127,12 +180,17 @@ async function main() {
     allFixtures.push(...dayFixtures);
   }
 
-  // Prioritza competicions d'Espanya (Primera i Segona Divisió) per evitar col·lisions de noms
   const spanishFixtures = allFixtures.filter((f) => f?.league?.country === 'Spain');
   const candidateFixtures = spanishFixtures.length > 0 ? spanishFixtures : allFixtures;
 
   console.log(`Partits totals rebuts: ${allFixtures.length} (Espanya: ${spanishFixtures.length})`);
+  for (const f of spanishFixtures) {
+    console.log(
+      `  [API] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.score?.fulltime?.home}-${f?.score?.fulltime?.away})`
+    );
+  }
 
+  const previousSignes = await loadPreviousSignes(dataJornada);
   let finishedCount = 0;
 
   const partits = jornadaRaw.partits.map((p, idx) => {
@@ -145,7 +203,6 @@ async function main() {
     );
 
     const statusShort = matched?.fixture?.status?.short;
-    // A La Quiniela compta el resultat dels 90 minuts reglamentaris (fulltime)
     const homeGoals = matched?.score?.fulltime?.home ?? matched?.goals?.home;
     const awayGoals = matched?.score?.fulltime?.away ?? matched?.goals?.away;
 
@@ -159,17 +216,23 @@ async function main() {
       Number.isInteger(awayGoals) &&
       awayGoals >= 0;
 
-    if (!isFinished) {
-      return { numero, local, visitant, signe: '-' };
+    if (isFinished) {
+      finishedCount += 1;
+      return {
+        numero,
+        local,
+        visitant,
+        signe: computeSigne(numero, homeGoals, awayGoals),
+      };
     }
 
-    finishedCount += 1;
-    return {
-      numero,
-      local,
-      visitant,
-      signe: computeSigne(numero, homeGoals, awayGoals),
-    };
+    const savedSigne = previousSignes.get(numero);
+    if (savedSigne) {
+      finishedCount += 1;
+      return { numero, local, visitant, signe: savedSigne };
+    }
+
+    return { numero, local, visitant, signe: '-' };
   });
 
   const output = {
@@ -180,7 +243,7 @@ async function main() {
   };
 
   await writeFile(RESULTATS_PATH, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
-  console.log(`Resultats desats: ${finishedCount}/15 partits finalitzats trobats.`);
+  console.log(`Resultats desats: ${finishedCount}/15 partits finalitzats.`);
 }
 
 main().catch((err) => {
