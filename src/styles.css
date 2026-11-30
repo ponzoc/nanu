@@ -255,3 +255,117 @@ body {
   color: var(--quiniela-red-dark);
   background: #fef2f2;
 }
+
+/* Pestanya Gràfic */
+.chart-info-bar {
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--border-color, #d4d8dd);
+  background-color: #f8fafc;
+  font-size: 0.88rem;
+  min-height: 2.4rem;
+  display: flex;
+  align-items: center;
+}
+
+.chart-hint {
+  color: var(--text-muted, #64748b);
+}
+
+.chart-scroll {
+  padding: 0.75rem 0.5rem 0.25rem;
+  background-color: #ffffff;
+}
+
+.evolution-chart {
+  display: block;
+  margin: 0 auto;
+  max-width: none;
+}
+
+.chart-grid-line {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.chart-axis-line {
+  stroke: #94a3b8;
+  stroke-width: 1.25;
+}
+
+.chart-axis-text {
+  fill: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-series {
+  transition: opacity 0.18s ease;
+}
+
+.chart-point {
+  cursor: pointer;
+  transition: r 0.12s ease;
+}
+
+.chart-point:hover {
+  r: 6;
+}
+
+.chart-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.45rem;
+  padding: 0.9rem 1rem 1.1rem;
+  border-top: 1px solid var(--border-color, #d4d8dd);
+  background-color: #f8fafc;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background-color: #ffffff;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.legend-item:hover {
+  border-color: #64748b;
+}
+
+.legend-item.active {
+  border-color: #0f172a;
+  background-color: #f1f5f9;
+  font-weight: 700;
+}
+
+.legend-item.dimmed {
+  opacity: 0.45;
+}
+
+.legend-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-pts {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #334155;
+}
