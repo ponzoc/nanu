@@ -1,6 +1,97 @@
 {
-  "publicat": false,
+  "publicat": true,
   "dataJornada": "29/11/2026",
-  "dataActualitzacio": "",
-  "partits": []
+  "dataActualitzacio": "2026-11-30T22:17:20.052Z",
+  "partits": [
+    {
+      "numero": 1,
+      "local": "Betis (m)",
+      "visitant": "Rayo Vallecano (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 2,
+      "local": "Málaga (m)",
+      "visitant": "Athletic Club (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 3,
+      "local": "Elche (m)",
+      "visitant": "At. Madrid (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 4,
+      "local": "Real Madrid (m)",
+      "visitant": "Alavés (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 5,
+      "local": "Valencia (m)",
+      "visitant": "Osasuna (m)",
+      "signe": "X"
+    },
+    {
+      "numero": 6,
+      "local": "Deportivo (m)",
+      "visitant": "Barcelona (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 7,
+      "local": "Celta (m)",
+      "visitant": "Villarreal (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 8,
+      "local": "Real Sociedad (m)",
+      "visitant": "Sevilla (m)",
+      "signe": "2"
+    },
+    {
+      "numero": 9,
+      "local": "Las Palmas (m)",
+      "visitant": "Andorra (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 10,
+      "local": "Albacete (m)",
+      "visitant": "Tenerife (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 11,
+      "local": "Eibar (m)",
+      "visitant": "Burgos (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 12,
+      "local": "Granada (m)",
+      "visitant": "Ceuta (m)",
+      "signe": "1"
+    },
+    {
+      "numero": 13,
+      "local": "Mallorca (m)",
+      "visitant": "Castellón (m)",
+      "signe": "X"
+    },
+    {
+      "numero": 14,
+      "local": "Almería (m)",
+      "visitant": "Sporting (m)",
+      "signe": "-"
+    },
+    {
+      "numero": 15,
+      "local": "Espanyol (m)",
+      "visitant": "Getafe (m)",
+      "signe": "0-0"
+    }
+  ]
 }
