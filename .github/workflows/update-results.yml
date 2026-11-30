@@ -23,6 +23,8 @@ jobs:
           node-version: '22'
 
       - name: Consultar API i generar resultats.json
+        env:
+          LOTERIAS_PROXY_URL: ${{ secrets.LOTERIAS_PROXY_URL }}
         run: node scripts/fetch-results.mjs
 
       - name: Desar canvis i republicar web si hi ha novetats
