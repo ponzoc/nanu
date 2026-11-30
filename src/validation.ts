@@ -11,11 +11,11 @@ import type {
 
 const SIGNES_VALIDS = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
+const PLENO_15_OFICIAL_REGEX = /^(?:\d{1,2}|M)-(?:\d{1,2}|M)$/;
 const DATE_REGEX = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const MAX_TEXT_LENGTH = 120;
 const EXPECTED_PARTITS = 15;
 const EXPECTED_PARTICIPANTS = 12;
-const ALLOWED_RESULT_ORIGIN = 'https://www.loteriasyapuestas.es';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -169,36 +169,50 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
 
   const publicat = Boolean(raw.publicat);
   const dataJornada = isValidDateDDMMYYYY(raw.dataJornada) ? raw.dataJornada.trim() : '';
-  const titol = sanitizeText(raw.titol, 200) ?? '';
-  const enllacOficial = sanitizeOfficialUrl(raw.enllacOficial);
   const dataActualitzacio = sanitizeText(raw.dataActualitzacio, 60) ?? '';
 
+  const seenNumbers = new Set<number>();
   const partits: ResultatPartit[] = [];
+
   if (Array.isArray(raw.partits)) {
     for (const item of raw.partits) {
       if (!isRecord(item)) continue;
       const numero = item.numero;
-      const partit = sanitizeText(item.partit, 100);
-      const signe = sanitizeText(item.signe, 10);
+      const local = sanitizeText(item.local, 60);
+      const visitant = sanitizeText(item.visitant, 60);
+      const signe = sanitizeText(item.signe, 10)?.toUpperCase() ?? '';
+
       if (
-        typeof numero === 'number' &&
-        Number.isInteger(numero) &&
-        numero >= 1 &&
-        numero <= EXPECTED_PARTITS &&
-        partit &&
-        signe
+        typeof numero !== 'number' ||
+        !Number.isInteger(numero) ||
+        numero < 1 ||
+        numero > EXPECTED_PARTITS ||
+        seenNumbers.has(numero) ||
+        !local ||
+        !visitant
       ) {
-        partits.push({ numero, partit, signe });
+        continue;
       }
+
+      const validSigne =
+        numero < EXPECTED_PARTITS
+          ? SIGNES_VALIDS.has(signe)
+          : PLENO_15_OFICIAL_REGEX.test(signe);
+
+      if (!validSigne) continue;
+
+      seenNumbers.add(numero);
+      partits.push({ numero, local, visitant, signe });
     }
   }
 
-  const detallText: string[] = [];
-  if (Array.isArray(raw.detallText)) {
-    for (const line of raw.detallText) {
-      const cleanLine = sanitizeText(line, 300);
-      if (cleanLine) detallText.push(cleanLine);
-    }
+  partits.sort((a, b) => a.numero - b.numero);
+
+  if (publicat && partits.length !== EXPECTED_PARTITS) {
+    return {
+      ok: false,
+      error: 'Els resultats publicats no contenen els 15 partits vàlids.',
+    };
   }
 
   return {
@@ -206,11 +220,8 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
     data: {
       publicat,
       dataJornada,
-      titol,
-      enllacOficial,
       dataActualitzacio,
-      partits: partits.sort((a, b) => a.numero - b.numero),
-      detallText,
+      partits,
     },
   };
 }
