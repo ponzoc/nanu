@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { JornadaTab } from './components/JornadaTab';
-import { ResultatsTab } from './components/ResultatsTab';
 import { RanquingTab } from './components/RanquingTab';
 import { GraficTab } from './components/GraficTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
-type TabId = 'jornada' | 'resultats' | 'ranquing' | 'grafic' | 'grafic-pos';
+type TabId = 'jornada' | 'ranquing' | 'grafic' | 'grafic-pos';
 
 interface AsyncState<T> {
   loading: boolean;
@@ -151,15 +150,6 @@ export default function App() {
         <button
           type="button"
           role="tab"
-          aria-selected={activeTab === 'resultats'}
-          className={`tab-btn ${activeTab === 'resultats' ? 'active' : ''}`}
-          onClick={() => setActiveTab('resultats')}
-        >
-          Resultats
-        </button>
-        <button
-          type="button"
-          role="tab"
           aria-selected={activeTab === 'ranquing'}
           className={`tab-btn ${activeTab === 'ranquing' ? 'active' : ''}`}
           onClick={() => setActiveTab('ranquing')}
@@ -196,15 +186,6 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'resultats' && (
-          <ResultatsTab
-            loading={resultatsState.loading || jornadaState.loading}
-            resultats={resultatsState.data}
-            jornada={jornadaState.data}
-            error={resultatsState.error ?? jornadaState.error}
-          />
-        )}
-
         {activeTab === 'ranquing' && (
           <RanquingTab
             loading={ranquingState.loading || jornadaState.loading}
@@ -213,6 +194,7 @@ export default function App() {
             error={ranquingState.error ?? jornadaState.error}
           />
         )}
+        
         {activeTab === 'grafic' && (
           <GraficTab
             loading={ranquingState.loading}
@@ -220,6 +202,7 @@ export default function App() {
             error={ranquingState.error}
           />
         )}
+        
         {activeTab === 'grafic-pos' && (
           <GraficPosTab
             loading={ranquingState.loading}
