@@ -22,11 +22,24 @@ export function JornadaTab({ loading, data, resultats, error }: JornadaTabProps)
     resultats.partits.length === 15;
 
   const resultatsMap = new Map<number, string>();
+  let finishedMatchesCount = 0;
+
   if (isPublishedForCurrentDate) {
     for (const partitRes of resultats.partits) {
       resultatsMap.set(partitRes.numero, partitRes.signe);
+      if (partitRes.signe !== '-') {
+        finishedMatchesCount += 1;
+      }
     }
   }
+
+  const encertsPerParticipant = data.apostes.map((aposta) =>
+    data.partits.reduce((acc, partit, idx) => {
+      const signeOficial = resultatsMap.get(partit.numero);
+      if (!signeOficial || signeOficial === '-') return acc;
+      return aposta.signes[idx] === signeOficial ? acc + 1 : acc;
+    }, 0)
+  );
 
   return (
     <section className="quiniela-sheet" aria-label="Butlleta de la jornada actual">
@@ -43,7 +56,7 @@ export function JornadaTab({ loading, data, resultats, error }: JornadaTabProps)
             <tr>
               <th className="col-num sticky-num">#</th>
               <th className="col-match sticky-match">Partit</th>
-              <th className="col-result">Resultat</th>
+              <th className="col-result sticky-result">Resultat</th>
               {data.apostes.map((aposta) => (
                 <th key={aposta.nom} className="col-bet">
                   {aposta.nom}
@@ -55,6 +68,7 @@ export function JornadaTab({ loading, data, resultats, error }: JornadaTabProps)
             {data.partits.map((partit, idx) => {
               const isPleno15 = partit.numero === 15;
               const resultatSigne = resultatsMap.get(partit.numero) ?? null;
+              const hasResult = resultatSigne !== null && resultatSigne !== '-';
 
               return (
                 <tr key={partit.numero} className={isPleno15 ? 'pleno-15-row' : ''}>
@@ -66,9 +80,9 @@ export function JornadaTab({ loading, data, resultats, error }: JornadaTabProps)
                     <span className="vs"> - </span>
                     <span className="team">{partit.visitant}</span>
                   </td>
-                  <td className="col-result">
+                  <td className="col-result sticky-result">
                     {isPleno15 ? (
-                      resultatSigne && resultatSigne !== '-' ? (
+                      hasResult ? (
                         <span className="sign-box sign-pleno result-sign-active">
                           {resultatSigne}
                         </span>
@@ -93,17 +107,40 @@ export function JornadaTab({ loading, data, resultats, error }: JornadaTabProps)
                       </div>
                     )}
                   </td>
-                  {data.apostes.map((aposta) => (
-                    <td key={`${aposta.nom}-${partit.numero}`} className="col-bet">
-                      <span className={`sign-box ${isPleno15 ? 'sign-pleno' : ''}`}>
-                        {aposta.signes[idx]}
-                      </span>
-                    </td>
-                  ))}
+                  {data.apostes.map((aposta) => {
+                    const signeAposta = aposta.signes[idx];
+                    const isHit = hasResult && signeAposta === resultatSigne;
+
+                    return (
+                      <td key={`${aposta.nom}-${partit.numero}`} className="col-bet">
+                        <span
+                          className={`sign-box ${isPleno15 ? 'sign-pleno' : ''} ${
+                            isHit ? 'bet-hit' : ''
+                          }`}
+                        >
+                          {signeAposta}
+                        </span>
+                      </td>
+                    );
+                  })}
                 </tr>
               );
             })}
           </tbody>
+          <tfoot>
+            <tr className="summary-row">
+              <td className="col-num sticky-num">Σ</td>
+              <td className="col-match sticky-match">Encerts jornada</td>
+              <td className="col-result sticky-result">
+                {finishedMatchesCount > 0 ? `${finishedMatchesCount}/15` : '-'}
+              </td>
+              {data.apostes.map((aposta, idx) => (
+                <td key={`total-${aposta.nom}`} className="col-bet col-summary-total">
+                  {finishedMatchesCount > 0 ? encertsPerParticipant[idx] : '-'}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
         </table>
       </div>
     </section>
