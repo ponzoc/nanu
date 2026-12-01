@@ -191,6 +191,7 @@ export default function App() {
           <JornadaTab
             loading={jornadaState.loading}
             data={jornadaState.data}
+            resultats={resultatsState.data}
             error={jornadaState.error}
           />
         )}
