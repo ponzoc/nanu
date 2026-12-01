@@ -32,7 +32,7 @@ export function RanquingTab({
   const filesOrdenades = ranquing.participants
     .map((participant) => {
       const punts = columnesJornada.reduce(
-        (acc, clau) => acc + (participant.jornades[clau] ?? 0),
+        (acc, _, idx) => acc + (participant.jornades[idx] ?? 0),
         0
       );
       return {
@@ -70,9 +70,9 @@ export function RanquingTab({
                 <td className="sticky-name col-name">{row.nom}</td>
                 <td className="col-points">{row.punts}</td>
                 <td className="col-prizes">{euroFormatter.format(row.premis)}</td>
-                {columnesJornada.map((col) => (
+                {columnesJornada.map((col, idx) => (
                   <td key={`${row.nom}-${col}`} className="col-j">
-                    {row.jornades[col] ?? 0}
+                    {row.jornades[idx] ?? 0}
                   </td>
                 ))}
               </tr>
