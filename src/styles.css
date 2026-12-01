@@ -422,7 +422,7 @@ body {
 
 .result-sign-inactive {
   font-weight: 400;
-  background: #ff00ff;
+  background: #ffffff;
   color: var(--text-main);
 }
 
@@ -443,9 +443,9 @@ body {
   border-color: #15803d;
   color: #14532d;
   */
-  background: #8EF0AE;
-  border-color: #14532d;
-  color: #14532d;
+  background: #2aad5e;
+  border-color: #2aad5e;
+  color: #ffffff;
 }
 
 .quiniela-table tfoot .summary-row td {
