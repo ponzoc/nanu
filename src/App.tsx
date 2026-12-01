@@ -204,9 +204,9 @@ export default function App() {
         )}
         {activeTab === 'grafic' && (
           <GraficTab
-            loading={loading}
-            ranquing={ranquing}
-            error={ranquingError}
+            loading={ranquingState.loading}
+            ranquing={ranquingState.data}
+            error={ranquingState.error}
           />
         )}
       </main>
