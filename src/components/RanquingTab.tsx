@@ -12,12 +12,7 @@ const euroFormatter = new Intl.NumberFormat('ca-ES', {
   currency: 'EUR',
 });
 
-export function RanquingTab({
-  loading,
-  ranquing,
-  numeroJornadaActual,
-  error,
-}: RanquingTabProps) {
+export function RanquingTab({ loading, ranquing, numeroJornadaActual, error, }: RanquingTabProps) {
   if (loading) return <p className="status-msg">Carregant el rànquing...</p>;
   if (error || !ranquing || numeroJornadaActual === null) {
     return <p className="status-msg error">{error ?? 'No hi ha dades del rànquing.'}</p>;
@@ -52,6 +47,14 @@ export function RanquingTab({
 
   return (
     <section className="ranking-section" aria-label="Rànquing acumulat">
+      <div className="quiniela-banner">
+        <span className="quiniela-brand">La Quiniela</span>
+        <div className="quiniela-banner-right">
+          <span className="quiniela-meta">
+            Rànquing actual
+          </span>
+        </div>
+      </div>
       <div className="table-scroll">
         <table className="ranking-table">
           <thead>
