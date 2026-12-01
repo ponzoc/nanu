@@ -472,3 +472,21 @@ body {
     max-width: none;
   }
 }
+
+/* Etiqueta subtil d'avís de resultats al bàner de Jornada */
+.quiniela-banner-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.quiniela-warning-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
