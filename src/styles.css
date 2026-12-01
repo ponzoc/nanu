@@ -422,7 +422,7 @@ body {
 
 .result-sign-inactive {
   font-weight: 400;
-  background: #ffffff;
+  background: #ff00ff;
   color: var(--text-main);
 }
 
@@ -438,8 +438,13 @@ body {
 }
 
 .bet-hit {
+  /*
   background: #dcfce7;
   border-color: #15803d;
+  color: #14532d;
+  */
+  background: #8EF0AE;
+  border-color: #14532d;
   color: #14532d;
 }
 
