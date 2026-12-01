@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { RanquingData } from '../types';
+import type { JornadaEnJoc, RanquingData } from '../types';
 import { PARTICIPANT_COLORS, sortParticipantsForChart } from '../utils/chartConfig';
 import { EvolutionLineChart, type ChartSeriesItem } from './EvolutionLineChart';
 
