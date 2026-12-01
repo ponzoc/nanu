@@ -45,7 +45,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
   return (
     <section className="quiniela-sheet" aria-label="Butlleta de la jornada actual">
       <div className="quiniela-banner">
-        <span className="quiniela-brand">LA QUINIELA - Jornada {data.numeroJornada}</span>
+        <span className="quiniela-brand">LA QUINIELA · Jornada {data.numeroJornada}</span>
         <div className="quiniela-banner-right">
           {resultatsError && (
             <span
