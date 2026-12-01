@@ -5,6 +5,7 @@ import { EvolutionLineChart, type ChartSeriesItem } from './EvolutionLineChart';
 
 interface GraficPosTabProps {
   loading: boolean;
+  data: JornadaEnJoc | null;
   ranquing: RanquingData | null;
   error: string | null;
 }
@@ -22,7 +23,7 @@ interface HoveredPoint {
   color: string;
 }
 
-export function GraficPosTab({ loading, ranquing, error }: GraficPosTabProps) {
+export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabProps) {
   const [selectedParticipant, setSelectedParticipant] = useState<string | null>(null);
   const [hoveredPoint, setHoveredPoint] = useState<HoveredPoint | null>(null);
 
