@@ -149,6 +149,8 @@ body {
 
 .col-num {
   width: 48px;
+  min-width: 48px;
+  max-width: 48px;
   text-align: center;
   font-weight: 700;
   color: var(--quiniela-red);
@@ -156,7 +158,9 @@ body {
 
 .col-match {
   text-align: left;
-  min-width: 210px;
+  width: 235px;
+  min-width: 235px;
+  max-width: 235px;
 }
 
 .col-bet,
@@ -370,7 +374,29 @@ body {
   color: #334155;
 }
 
-/* Columna Resultat dins de la pestanya Jornada */
+/* Columna Resultat fixa, encerts i fila resum dins de la pestanya Jornada */
+.quiniela-table thead th.sticky-num,
+.quiniela-table thead th.sticky-match,
+.quiniela-table thead th.sticky-result {
+  background: #f3dada;
+  z-index: 2;
+}
+
+.sticky-result {
+  position: sticky;
+  left: 283px;
+  background: inherit;
+  z-index: 1;
+}
+
+.quiniela-table tbody tr:nth-child(odd) .sticky-result {
+  background: var(--quiniela-bg);
+}
+
+.quiniela-table tbody tr:nth-child(even) .sticky-result {
+  background: var(--quiniela-row-alt);
+}
+
 .quiniela-table th.col-result,
 .quiniela-table td.col-result {
   text-align: center;
@@ -379,10 +405,6 @@ body {
 }
 
 .quiniela-table thead th.col-result {
-  border-bottom: 2px solid var(--quiniela-red);
-}
-
-.quiniela-table tbody tr:last-child td.col-result {
   border-bottom: 2px solid var(--quiniela-red);
 }
 
@@ -409,4 +431,27 @@ body {
   background: #fef08a;
   color: var(--quiniela-red-dark);
   border-color: var(--quiniela-red);
+}
+
+.bet-hit {
+  background: #dcfce7;
+  border-color: #15803d;
+  color: #14532d;
+}
+
+.quiniela-table tfoot .summary-row td {
+  border-top: 2px solid var(--quiniela-red);
+  background: #f3dada;
+  color: var(--quiniela-red-dark);
+  font-weight: 700;
+}
+
+.quiniela-table tfoot .summary-row .sticky-num,
+.quiniela-table tfoot .summary-row .sticky-match,
+.quiniela-table tfoot .summary-row .sticky-result {
+  background: #f3dada;
+}
+
+.col-summary-total {
+  font-variant-numeric: tabular-nums;
 }
