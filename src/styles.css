@@ -428,8 +428,12 @@ body {
 
 .result-sign-active {
   font-weight: 700;
+  /*
   background: #fef08a;
   color: var(--quiniela-red-dark);
+  */
+  background: var(--quiniela-red);
+  color: #ffffff;
   border-color: var(--quiniela-red);
 }
 
