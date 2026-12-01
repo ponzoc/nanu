@@ -28,7 +28,7 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
   const [hoveredPoint, setHoveredPoint] = useState<HoveredPoint | null>(null);
 
   if (loading) return <p className="status-msg">Carregant l'evolució de posicions...</p>;
-  if (error) return <p className="status-msg error">{error}</p>;
+  if (error || !data) return <p className="status-msg error">{error ?? 'No hi ha dades de la jornada.'}</p>;
   if (!ranquing) return <p className="status-msg error">No s'han pogut carregar les dades.</p>;
 
   const numJornades = ranquing.participants[0]?.jornades.length ?? 0;
