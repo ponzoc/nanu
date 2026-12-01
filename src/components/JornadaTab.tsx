@@ -4,12 +4,13 @@ interface JornadaTabProps {
   loading: boolean;
   data: JornadaEnJoc | null;
   resultats: ResultatsJornada | null;
+  resultatsError: string | null;
   error: string | null;
 }
 
 const OPCIONS_1X2 = ['1', 'X', '2'] as const;
 
-export function JornadaTab({ loading, data, resultats, error }: JornadaTabProps) {
+export function JornadaTab({ loading, data, resultats, resultatsError, error }: JornadaTabProps) {
   if (loading) return <p className="status-msg">Carregant la jornada actual...</p>;
   if (error || !data) {
     return <p className="status-msg error">{error ?? 'No hi ha dades de la jornada.'}</p>;
@@ -45,9 +46,20 @@ export function JornadaTab({ loading, data, resultats, error }: JornadaTabProps)
     <section className="quiniela-sheet" aria-label="Butlleta de la jornada actual">
       <div className="quiniela-banner">
         <span className="quiniela-brand">LA QUINIELA</span>
-        <span className="quiniela-meta">
-          Jornada {data.numeroJornada} · {data.dataJornada}
-        </span>
+        <div className="quiniela-banner-right">
+          {resultatsError && (
+            <span
+              className="quiniela-warning-badge"
+              role="status"
+              title={resultatsError}
+            >
+              Resultats oficials no disponibles
+            </span>
+          )}
+          <span className="quiniela-meta">
+            Jornada {data.numeroJornada} · {data.dataJornada}
+          </span>
+        </div>
       </div>
 
       <div className="table-scroll">
