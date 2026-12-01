@@ -85,7 +85,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
               return (
                 <tr key={partit.numero} className={isPleno15 ? 'pleno-15-row' : ''}>
                   <td className="col-num sticky-num">
-                    {isPleno15 ? 'P-15' : partit.numero}
+                    {isPleno15 ? 'P15' : partit.numero}
                   </td>
                   <td className="col-match sticky-match">
                     <span className="team">{partit.local}</span>
