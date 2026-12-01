@@ -102,9 +102,9 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
   return (
     <section className="quiniela-sheet" aria-label="Gràfic d'evolució respecte a l'últim">
       <div className="quiniela-banner">
-        <span className="quiniela-brand">LA QUINIELA · GRÀFIC POS</span>
+        <span className="quiniela-brand">LA QUINIELA · Progressió</span>
         <span className="quiniela-meta">
-          Diferència respecte a l'últim · {numJornades}{' '}
+          {numJornades}{' '}
           {numJornades === 1 ? 'jornada' : 'jornades'}
         </span>
       </div>
