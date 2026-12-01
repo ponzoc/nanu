@@ -369,3 +369,44 @@ body {
   font-variant-numeric: tabular-nums;
   color: #334155;
 }
+
+/* Columna Resultat dins de la pestanya Jornada */
+.quiniela-table th.col-result,
+.quiniela-table td.col-result {
+  text-align: center;
+  border-left: 2px solid var(--quiniela-red);
+  border-right: 2px solid var(--quiniela-red);
+}
+
+.quiniela-table thead th.col-result {
+  border-bottom: 2px solid var(--quiniela-red);
+}
+
+.quiniela-table tbody tr:last-child td.col-result {
+  border-bottom: 2px solid var(--quiniela-red);
+}
+
+.result-boxes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.result-sign-box {
+  min-width: 24px;
+  padding: 0.1rem 0.25rem;
+}
+
+.result-sign-inactive {
+  font-weight: 400;
+  background: #ffffff;
+  color: var(--text-main);
+}
+
+.result-sign-active {
+  font-weight: 700;
+  background: #fef08a;
+  color: var(--quiniela-red-dark);
+  border-color: var(--quiniela-red);
+}
