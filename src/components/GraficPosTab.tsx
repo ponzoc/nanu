@@ -37,8 +37,8 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
     return (
       <section className="quiniela-sheet" aria-label="Gràfic d'evolució respecte a l'últim">
         <div className="quiniela-banner">
-          <span className="quiniela-brand">La Quiniela · Progressió</span>
-          <span className="quiniela-meta">{data.dataJornada}</span>
+          <span className="quiniela-brand">La Quiniela</span>
+          <span className="quiniela-meta">Jornada {numJornades} · {data.dataJornada}</span>
         </div>
         <div className="status-card-body">
           <p>Encara no hi ha jornades registrades per representar el gràfic.</p>
