@@ -50,7 +50,7 @@ export function ResultatsTab({ loading, resultats, jornada, error }: ResultatsTa
         <table className="quiniela-table">
           <thead>
             <tr>
-              <th className="col-num sticky-num">Núm</th>
+              <th className="col-num sticky-num">#</th>
               <th className="col-match sticky-match">Partit</th>
               <th className="col-bet">Resultat</th>
             </tr>
