@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { JornadaTab } from './components/JornadaTab';
 import { RanquingTab } from './components/RanquingTab';
-import { GraficTab } from './components/GraficTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
-type TabId = 'jornada' | 'ranquing' | 'grafic' | 'grafic-pos';
+type TabId = 'jornada' | 'ranquing' | 'grafic-pos';
 
 interface AsyncState<T> {
   loading: boolean;
@@ -159,15 +158,6 @@ export default function App() {
         <button
           type="button"
           role="tab"
-          aria-selected={activeTab === 'grafic'}
-          className={`tab-btn ${activeTab === 'grafic' ? 'active' : ''}`}
-          onClick={() => setActiveTab('grafic')}
-        >
-          Gràfic
-        </button>
-        <button
-          type="button"
-          role="tab"
           aria-selected={activeTab === 'grafic-pos'}
           className={`tab-btn ${activeTab === 'grafic-pos' ? 'active' : ''}`}
           onClick={() => setActiveTab('grafic-pos')}
@@ -192,14 +182,6 @@ export default function App() {
             ranquing={ranquingState.data}
             numeroJornadaActual={jornadaState.data?.numeroJornada ?? null}
             error={ranquingState.error ?? jornadaState.error}
-          />
-        )}
-        
-        {activeTab === 'grafic' && (
-          <GraficTab
-            loading={ranquingState.loading}
-            ranquing={ranquingState.data}
-            error={ranquingState.error}
           />
         )}
         
