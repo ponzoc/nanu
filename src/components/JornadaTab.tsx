@@ -45,7 +45,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
   return (
     <section className="quiniela-sheet" aria-label="Butlleta de la jornada actual">
       <div className="quiniela-banner">
-        <span className="quiniela-brand">LA QUINIELA · Jornada {data.numeroJornada}</span>
+        <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           {resultatsError && (
             <span
@@ -57,7 +57,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
             </span>
           )}
           <span className="quiniela-meta">
-            {data.dataJornada}
+            Jornada {data.numeroJornada} · {data.dataJornada}
           </span>
         </div>
       </div>
@@ -142,7 +142,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
           <tfoot>
             <tr className="summary-row">
               <td className="col-num sticky-num">Σ</td>
-              <td className="col-match sticky-match">Encerts jornada</td>
+              <td className="col-match sticky-match">Encerts</td>
               <td className="col-result sticky-result">
                 {finishedMatchesCount > 0 ? `${finishedMatchesCount}/15` : '-'}
               </td>
