@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { RanquingData } from '../types';
+import { PARTICIPANT_COLORS, sortParticipantsForChart } from '../utils/chartConfig';
+import { EvolutionLineChart, type ChartSeriesItem } from './EvolutionLineChart';
 
 interface GraficTabProps {
   loading: boolean;
@@ -7,11 +9,8 @@ interface GraficTabProps {
   error: string | null;
 }
 
-interface SeriesParticipant {
-  nom: string;
-  color: string;
+interface ParticipantAcumulatSeries extends ChartSeriesItem {
   jornades: number[];
-  acumulats: number[];
 }
 
 interface HoveredPoint {
@@ -21,21 +20,6 @@ interface HoveredPoint {
   jornadaPunts: number;
   color: string;
 }
-
-const PARTICIPANT_COLORS = [
-  '#c8102e', // Vermell Quiniela
-  '#1d4ed8', // Blau intens
-  '#15803d', // Verd fosc
-  '#d97706', // Ambre
-  '#7c3aed', // Violeta
-  '#0891b2', // Cian fosc
-  '#be185d', // Magenta
-  '#4d7c0f', // Verd oliva
-  '#b45309', // Marró torrat
-  '#4338ca', // Indi
-  '#0f766e', // Verd maragda
-  '#334155', // Pissarra
-];
 
 export function GraficTab({ loading, ranquing, error }: GraficTabProps) {
   const [selectedParticipant, setSelectedParticipant] = useState<string | null>(null);
@@ -61,47 +45,37 @@ export function GraficTab({ loading, ranquing, error }: GraficTabProps) {
     );
   }
 
-  const sortedParticipants = [...ranquing.participants].sort((a, b) => b.punts - a.punts);
+  const sortedParticipants = sortParticipantsForChart(ranquing.participants);
 
-  const series: SeriesParticipant[] = sortedParticipants.map((p, idx) => {
+  const series: ParticipantAcumulatSeries[] = sortedParticipants.map((p, idx) => {
     let suma = 0;
     const acumulats = p.jornades.map((pts) => {
       suma += pts;
       return suma;
     });
+    const total = acumulats[acumulats.length - 1] ?? 0;
 
     return {
       nom: p.nom,
       color: PARTICIPANT_COLORS[idx % PARTICIPANT_COLORS.length],
+      values: acumulats,
       jornades: p.jornades,
-      acumulats,
+      legendLabel: String(total),
     };
   });
 
-  const maxAcumulat = Math.max(15, ...series.flatMap((s) => s.acumulats));
-  const yMax = Math.ceil(maxAcumulat / 5) * 5;
+  const seriesByName = new Map(series.map((s) => [s.nom, s]));
 
-  const yTicks: number[] = [];
-  for (let v = 0; v <= yMax; v += 5) {
-    yTicks.push(v);
-  }
-
-  const margin = { top: 24, right: 28, bottom: 42, left: 48 };
-  const stepX = numJornades > 10 ? 58 : 72;
-  const plotWidth = Math.max(540, (numJornades - 1) * stepX + 80);
-  const plotHeight = 320;
-  const svgWidth = margin.left + plotWidth + margin.right;
-  const svgHeight = margin.top + plotHeight + margin.bottom;
-
-  const getX = (index: number): number => {
-    if (numJornades === 1) {
-      return margin.left + plotWidth / 2;
-    }
-    return margin.left + (index / (numJornades - 1)) * plotWidth;
-  };
-
-  const getY = (value: number): number => {
-    return margin.top + plotHeight - (value / yMax) * plotHeight;
+  const handlePointHover = (nom: string, jornadaIndex: number) => {
+    const person = seriesByName.get(nom);
+    if (!person) return;
+    setHoveredPoint({
+      nom: person.nom,
+      jornadaIndex,
+      acumulat: person.values[jornadaIndex],
+      jornadaPunts: person.jornades[jornadaIndex],
+      color: person.color,
+    });
   };
 
   const toggleParticipant = (nom: string) => {
@@ -132,142 +106,15 @@ export function GraficTab({ loading, ranquing, error }: GraficTabProps) {
         )}
       </div>
 
-      <div className="table-scroll chart-scroll">
-        <svg
-          className="evolution-chart"
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          width={svgWidth}
-          height={svgHeight}
-          role="img"
-          aria-label="Gràfic de línies amb l'evolució dels punts acumulats per jornada"
-        >
-          {/* Línies horitzontals i etiquetes de l'eix Y (de 5 en 5 punts) */}
-          {yTicks.map((tick) => {
-            const y = getY(tick);
-            return (
-              <g key={tick}>
-                <line
-                  x1={margin.left}
-                  y1={y}
-                  x2={margin.left + plotWidth}
-                  y2={y}
-                  className={tick === 0 ? 'chart-axis-line' : 'chart-grid-line'}
-                />
-                <text x={margin.left - 10} y={y + 4} textAnchor="end" className="chart-axis-text">
-                  {tick}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Eix vertical esquerre */}
-          <line
-            x1={margin.left}
-            y1={margin.top}
-            x2={margin.left}
-            y2={margin.top + plotHeight}
-            className="chart-axis-line"
-          />
-
-          {/* Etiquetes de l'eix X extretes de l'índex (J1, J2, J3...) */}
-          {Array.from({ length: numJornades }, (_, idx) => {
-            const x = getX(idx);
-            return (
-              <g key={idx}>
-                <line
-                  x1={x}
-                  y1={margin.top + plotHeight}
-                  x2={x}
-                  y2={margin.top + plotHeight + 5}
-                  className="chart-axis-line"
-                />
-                <text
-                  x={x}
-                  y={margin.top + plotHeight + 22}
-                  textAnchor="middle"
-                  className="chart-axis-text"
-                >
-                  J{idx + 1}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Línies de cada participant */}
-          {series.map((person) => {
-            const isHighlighted =
-              selectedParticipant === null || selectedParticipant === person.nom;
-            const pointsAttr = person.acumulats
-              .map((val, idx) => `${getX(idx)},${getY(val)}`)
-              .join(' ');
-
-            return (
-              <g
-                key={person.nom}
-                className="chart-series"
-                style={{ opacity: isHighlighted ? 1 : 0.14 }}
-              >
-                {numJornades > 1 && (
-                  <polyline
-                    fill="none"
-                    stroke={person.color}
-                    strokeWidth={selectedParticipant === person.nom ? 3.5 : 2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    points={pointsAttr}
-                  />
-                )}
-
-                {person.acumulats.map((val, idx) => (
-                  <circle
-                    key={idx}
-                    cx={getX(idx)}
-                    cy={getY(val)}
-                    r={selectedParticipant === person.nom ? 5 : 3.8}
-                    fill={person.color}
-                    stroke="#ffffff"
-                    strokeWidth={1.5}
-                    className="chart-point"
-                    onMouseEnter={() =>
-                      setHoveredPoint({
-                        nom: person.nom,
-                        jornadaIndex: idx,
-                        acumulat: val,
-                        jornadaPunts: person.jornades[idx],
-                        color: person.color,
-                      })
-                    }
-                    onMouseLeave={() => setHoveredPoint(null)}
-                  />
-                ))}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-
-      {/* Llegenda interactiva dels 12 participants */}
-      <div className="chart-legend" role="group" aria-label="Llegenda de participants">
-        {series.map((person) => {
-          const active = selectedParticipant === person.nom;
-          const dimmed = selectedParticipant !== null && !active;
-          const total = person.acumulats[person.acumulats.length - 1] ?? 0;
-
-          return (
-            <button
-              key={person.nom}
-              type="button"
-              onClick={() => toggleParticipant(person.nom)}
-              className={`legend-item ${active ? 'active' : ''} ${dimmed ? 'dimmed' : ''}`}
-              aria-pressed={active}
-            >
-              <span className="legend-swatch" style={{ backgroundColor: person.color }} />
-              <span className="legend-name">{person.nom}</span>
-              <span className="legend-pts">{total}</span>
-            </button>
-          );
-        })}
-      </div>
+      <EvolutionLineChart
+        numJornades={numJornades}
+        series={series}
+        ariaLabel="Gràfic de línies amb l'evolució dels punts acumulats per jornada"
+        selectedParticipant={selectedParticipant}
+        onToggleParticipant={toggleParticipant}
+        onPointHover={handlePointHover}
+        onPointLeave={() => setHoveredPoint(null)}
+      />
     </section>
   );
 }
