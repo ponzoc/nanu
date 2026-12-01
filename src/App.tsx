@@ -189,6 +189,7 @@ export default function App() {
         {activeTab === 'grafic-pos' && (
           <GraficPosTab
             loading={ranquingState.loading}
+            data={jornadaState.data}
             ranquing={ranquingState.data}
             error={ranquingState.error}
           />
