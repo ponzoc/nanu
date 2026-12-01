@@ -172,6 +172,7 @@ export default function App() {
             loading={jornadaState.loading}
             data={jornadaState.data}
             resultats={resultatsState.data}
+            resultatsError={resultatsState.error}
             error={jornadaState.error}
           />
         )}
