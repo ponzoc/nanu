@@ -12,6 +12,7 @@ const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 const STOP_WORDS = new Set([
   'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad',
   'club', 'deportivo', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las',
+  '(m)', '(f)',
 ]);
 
 const TOKEN_ALIASES = {
