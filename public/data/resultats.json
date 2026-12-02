@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "02/12/2026",
-  "dataActualitzacio": "2026-12-02T08:26:46.664Z",
+  "dataActualitzacio": "2026-12-02T12:26:22.341Z",
   "partits": [
     {
       "numero": 1,
@@ -12,14 +12,14 @@
     {
       "numero": 2,
       "local": "Albacete (m)",
-      "visitant": "Elche (m)",
-      "signe": "-"
+      "visitant": "Las Palmas (m)",
+      "signe": "1"
     },
     {
       "numero": 3,
       "local": "Fc Cartagena (m)",
-      "visitant": "At. Madrid (m)",
-      "signe": "-"
+      "visitant": "Elche (m)",
+      "signe": "X"
     },
     {
       "numero": 4,
@@ -35,62 +35,62 @@
     },
     {
       "numero": 6,
-      "local": "Deportivo (m)",
-      "visitant": "Barcelona (m)",
+      "local": "Mirandés (m)",
+      "visitant": "Leganés (m)",
       "signe": "-"
     },
     {
       "numero": 7,
-      "local": "Celta (m)",
-      "visitant": "Villarreal (m)",
+      "local": "Almería (m)",
+      "visitant": "Granada (m)",
       "signe": "-"
     },
     {
       "numero": 8,
-      "local": "Real Sociedad (m)",
-      "visitant": "Sevilla (m)",
+      "local": "Cf Rayo Majadahonda (m)",
+      "visitant": "Mallorca (m)",
       "signe": "-"
     },
     {
       "numero": 9,
-      "local": "Las Palmas (m)",
-      "visitant": "Andorra (m)",
+      "local": "Sestao Rc (m)",
+      "visitant": "Villarreal (m)",
       "signe": "-"
     },
     {
       "numero": 10,
-      "local": "Albacete (m)",
-      "visitant": "Tenerife (m)",
+      "local": "Cd Atlético Paso (m)",
+      "visitant": "Sevilla (m)",
       "signe": "-"
     },
     {
       "numero": 11,
-      "local": "Eibar (m)",
-      "visitant": "Burgos (m)",
+      "local": "Sd Amorebieta (m)",
+      "visitant": "Osasuna (m)",
       "signe": "-"
     },
     {
       "numero": 12,
-      "local": "Granada (m)",
-      "visitant": "Ceuta (m)",
+      "local": "R. Zaragoza (m)",
+      "visitant": "Burgos (m)",
       "signe": "-"
     },
     {
       "numero": 13,
-      "local": "Mallorca (m)",
-      "visitant": "Castellón (m)",
+      "local": "Cd Coria (m)",
+      "visitant": "Málaga (m)",
       "signe": "-"
     },
     {
       "numero": 14,
-      "local": "Almería (m)",
-      "visitant": "Sporting (m)",
+      "local": "R Jaén Cf (m)",
+      "visitant": "Valencia (m)",
       "signe": "-"
     },
     {
       "numero": 15,
-      "local": "Espanyol (m)",
-      "visitant": "Getafe (m)",
+      "local": "Barcelona (m)",
+      "visitant": "At. Madrid (m)",
       "signe": "-"
     }
   ]
