@@ -10,9 +10,8 @@ const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 
 const STOP_WORDS = new Set([
-  'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad',
-  'club', 'deportivo', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las',
-  '(m)', '(f)',
+  'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad', 'm',
+  'club', 'deportivo', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las', '(m)', '(f)',
 ]);
 
 const TOKEN_ALIASES = {
@@ -49,6 +48,32 @@ function formatDateISO(date, offsetDays = 0) {
   const copy = new Date(date.getTime());
   copy.setUTCDate(copy.getUTCDate() + offsetDays);
   return copy.toISOString().slice(0, 10);
+}
+
+function parseLeagueIds(jornadaRaw) {
+  if (!Array.isArray(jornadaRaw?.lligues)) return [];
+  const uniqueIds = new Set();
+  for (const id of jornadaRaw.lligues) {
+    if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
+      uniqueIds.add(id);
+    }
+  }
+  return [...uniqueIds];
+}
+
+function resolveSeasonYear(jornadaRaw, baseDate) {
+  if (
+    typeof jornadaRaw?.temporada === 'number' &&
+    Number.isInteger(jornadaRaw.temporada) &&
+    jornadaRaw.temporada >= 2000 &&
+    jornadaRaw.temporada <= 2100
+  ) {
+    return jornadaRaw.temporada;
+  }
+  // Temporades europees: de juliol (mes 6) a desembre és l'any en curs; de gener a juny és l'any anterior
+  return baseDate.getUTCMonth() >= 6
+    ? baseDate.getUTCFullYear()
+    : baseDate.getUTCFullYear() - 1;
 }
 
 function tokenizeTeamName(name) {
@@ -116,9 +141,15 @@ function computeSigne(numeroPartit, homeGoals, awayGoals) {
   return 'X';
 }
 
-async function fetchFixturesByDate(dateISO, apiKey) {
+async function fetchFixtures({ dateISO, leagueId, season, apiKey }) {
   const url = new URL(API_BASE_URL);
   url.searchParams.set('date', dateISO);
+  if (leagueId !== null) {
+    url.searchParams.set('league', String(leagueId));
+    url.searchParams.set('season', String(season));
+  }
+
+  const label = leagueId !== null ? `${dateISO}, lliga ${leagueId}, temp. ${season}` : dateISO;
 
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15000),
@@ -129,7 +160,7 @@ async function fetchFixturesByDate(dateISO, apiKey) {
   });
 
   if (!response.ok) {
-    throw new Error(`Error HTTP ${response.status} en consultar API-Football (${dateISO}).`);
+    throw new Error(`Error HTTP ${response.status} en consultar API-Football (${label}).`);
   }
 
   const payload = await response.json();
@@ -141,7 +172,7 @@ async function fetchFixturesByDate(dateISO, apiKey) {
       Object.keys(payload.errors).length === 1 &&
       typeof payload.errors.plan === 'string'
     ) {
-      console.warn(`Avís del pla gratuït per a ${dateISO}: ${payload.errors.plan}`);
+      console.warn(`Avís del pla gratuït per a (${label}): ${payload.errors.plan}`);
       return [];
     }
     throw new Error(`API-Football ha retornat un error: ${JSON.stringify(payload.errors)}`);
@@ -164,34 +195,70 @@ async function main() {
     throw new Error('El fitxer jornadaEnJoc.json no té una data o llista de 15 partits vàlida.');
   }
 
-  // Finestra de la jornada (divendres a dilluns) filtrada als 3 dies permesos pel pla gratuït (ahir, avui, demà)
-  const now = new Date();
-  const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const allowedFreeDates = new Set([-1, 0, 1].map((offset) => formatDateISO(todayUTC, offset)));
-
-  const jornadaDates = [-2, -1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
-  const datesToQuery = jornadaDates.filter((d) => allowedFreeDates.has(d));
-
-  console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
-  console.log(`Dates dins del pla gratuït avui: ${datesToQuery.length > 0 ? datesToQuery.join(', ') : 'cap'}`);
-
-  const allFixtures = [];
-  for (const dateISO of datesToQuery) {
-    const dayFixtures = await fetchFixturesByDate(dateISO, apiKey);
-    allFixtures.push(...dayFixtures);
+  const previousSignes = await loadPreviousSignes(dataJornada);
+  if (previousSignes.size === 15) {
+    console.log('Els 15 partits de la jornada ja estan finalitzats. No es fan peticions a l’API.');
+    return;
   }
 
-  const spanishFixtures = allFixtures.filter((f) => f?.league?.country === 'Spain');
-  const candidateFixtures = spanishFixtures.length > 0 ? spanishFixtures : allFixtures;
+  const leagueIds = parseLeagueIds(jornadaRaw);
+  const season = resolveSeasonYear(jornadaRaw, baseDate);
 
-  console.log(`Partits totals rebuts: ${allFixtures.length} (Espanya: ${spanishFixtures.length})`);
-  for (const f of spanishFixtures) {
+  const now = new Date();
+  const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const todayISO = formatDateISO(todayUTC, 0);
+  const yesterdayISO = formatDateISO(todayUTC, -1);
+
+  const jornadaDates = [-2, -1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
+  const jornadaDatesSet = new Set(jornadaDates);
+
+  // Opció 2: avui per defecte + repesca d'ahir només entre 00:00 i 02:30 UTC o en execució manual/push
+  const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const isCatchUpWindowUTC = utcMinutes <= 150;
+  const eventName = process.env.GITHUB_EVENT_NAME ?? '';
+  const isManualOrPush = eventName === 'workflow_dispatch' || eventName === 'push';
+
+  const datesToQuery = [];
+  if (jornadaDatesSet.has(yesterdayISO) && (isCatchUpWindowUTC || isManualOrPush)) {
+    datesToQuery.push(yesterdayISO);
+  }
+  if (jornadaDatesSet.has(todayISO)) {
+    datesToQuery.push(todayISO);
+  }
+
+  console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
+  console.log(
+    `Lligues configurades: ${leagueIds.length > 0 ? `${leagueIds.join(', ')} (temporada ${season})` : 'cap filtre de lliga'}`
+  );
+  console.log(
+    `Dates a consultar ara: ${datesToQuery.length > 0 ? datesToQuery.join(', ') : 'cap (fora de finestra de joc)'}`
+  );
+
+  const seenFixtureIds = new Set();
+  const candidateFixtures = [];
+  let apiCallsCount = 0;
+
+  for (const dateISO of datesToQuery) {
+    const targetLeagues = leagueIds.length > 0 ? leagueIds : [null];
+    for (const leagueId of targetLeagues) {
+      apiCallsCount += 1;
+      const fixtures = await fetchFixtures({ dateISO, leagueId, season, apiKey });
+      for (const f of fixtures) {
+        const fixtureId = f?.fixture?.id;
+        if (typeof fixtureId === 'number' && seenFixtureIds.has(fixtureId)) continue;
+        if (typeof fixtureId === 'number') seenFixtureIds.add(fixtureId);
+        candidateFixtures.push(f);
+      }
+    }
+  }
+
+  console.log(`Peticions realitzades a l’API: ${apiCallsCount} · Partits rebuts: ${candidateFixtures.length}`);
+  for (const f of candidateFixtures) {
     console.log(
-      `  [API] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.score?.fulltime?.home}-${f?.score?.fulltime?.away})`
+      `  [API] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.score?.fulltime?.home}-${f?.score?.fulltime?.away})`
     );
   }
 
-  const previousSignes = await loadPreviousSignes(dataJornada);
   let finishedCount = 0;
 
   const partits = jornadaRaw.partits.map((p, idx) => {
