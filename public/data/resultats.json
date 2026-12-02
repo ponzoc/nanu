@@ -1,97 +1,97 @@
 {
   "publicat": true,
-  "dataJornada": "29/11/2026",
-  "dataActualitzacio": "2026-12-01T10:52:22.234Z",
+  "dataJornada": "02/12/2026",
+  "dataActualitzacio": "2026-12-02T08:17:21.209Z",
   "partits": [
     {
       "numero": 1,
-      "local": "Betis (m)",
-      "visitant": "Rayo Vallecano (m)",
-      "signe": "2"
+      "local": "Real Sociedad (m)",
+      "visitant": "Real Madrid (m)",
+      "signe": "-"
     },
     {
       "numero": 2,
-      "local": "Málaga (m)",
-      "visitant": "Athletic Club (m)",
-      "signe": "2"
+      "local": "Albacete (m)",
+      "visitant": "Elche (m)",
+      "signe": "-"
     },
     {
       "numero": 3,
-      "local": "Elche (m)",
+      "local": "Fc Cartagena (m)",
       "visitant": "At. Madrid (m)",
-      "signe": "2"
+      "signe": "-"
     },
     {
       "numero": 4,
-      "local": "Real Madrid (m)",
-      "visitant": "Alavés (m)",
-      "signe": "2"
+      "local": "Cd Extremadura (m)",
+      "visitant": "Betis (m)",
+      "signe": "-"
     },
     {
       "numero": 5,
-      "local": "Valencia (m)",
-      "visitant": "Osasuna (m)",
-      "signe": "X"
+      "local": "Cd Numancia (m)",
+      "visitant": "Athletic Club (m)",
+      "signe": "2"
     },
     {
       "numero": 6,
       "local": "Deportivo (m)",
       "visitant": "Barcelona (m)",
-      "signe": "2"
+      "signe": "-"
     },
     {
       "numero": 7,
       "local": "Celta (m)",
       "visitant": "Villarreal (m)",
-      "signe": "2"
+      "signe": "-"
     },
     {
       "numero": 8,
       "local": "Real Sociedad (m)",
       "visitant": "Sevilla (m)",
-      "signe": "2"
+      "signe": "-"
     },
     {
       "numero": 9,
       "local": "Las Palmas (m)",
       "visitant": "Andorra (m)",
-      "signe": "1"
+      "signe": "-"
     },
     {
       "numero": 10,
       "local": "Albacete (m)",
       "visitant": "Tenerife (m)",
-      "signe": "1"
+      "signe": "-"
     },
     {
       "numero": 11,
       "local": "Eibar (m)",
       "visitant": "Burgos (m)",
-      "signe": "1"
+      "signe": "-"
     },
     {
       "numero": 12,
       "local": "Granada (m)",
       "visitant": "Ceuta (m)",
-      "signe": "1"
+      "signe": "-"
     },
     {
       "numero": 13,
       "local": "Mallorca (m)",
       "visitant": "Castellón (m)",
-      "signe": "X"
+      "signe": "-"
     },
     {
       "numero": 14,
       "local": "Almería (m)",
       "visitant": "Sporting (m)",
-      "signe": "1"
+      "signe": "-"
     },
     {
       "numero": 15,
       "local": "Espanyol (m)",
       "visitant": "Getafe (m)",
-      "signe": "0-0"
+      "signe": "-"
     }
   ]
 }
