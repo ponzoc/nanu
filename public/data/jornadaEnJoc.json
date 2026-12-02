@@ -1,12 +1,12 @@
 {
   "numeroJornada": 13,
-  "dataJornada": "29/11/2026",
+  "dataJornada": "2/12/2026",
   "partits": [
-    { "numero": 1, "local": "Betis (m)", "visitant": "Rayo Vallecano (m)" },
-    { "numero": 2, "local": "Málaga (m)", "visitant": "Athletic Club (m)" },
-    { "numero": 3, "local": "Elche (m)", "visitant": "At. Madrid (m)" },
-    { "numero": 4, "local": "Real Madrid (m)", "visitant": "Alavés (m)" },
-    { "numero": 5, "local": "Valencia (m)", "visitant": "Osasuna (m)" },
+    { "numero": 1, "local": "Real Sociedad (m)", "visitant": "Real Madrid (m)" },
+    { "numero": 2, "local": "Albacete (m)", "visitant": "Elche (m)" },
+    { "numero": 3, "local": "Fc Cartagena (m)", "visitant": "At. Madrid (m)" },
+    { "numero": 4, "local": "Cd Extremadura (m)", "visitant": "Betis (m)" },
+    { "numero": 5, "local": "Cd Numancia (m)", "visitant": "Athletic Club (m)" },
     { "numero": 6, "local": "Deportivo (m)", "visitant": "Barcelona (m)" },
     { "numero": 7, "local": "Celta (m)", "visitant": "Villarreal (m)" },
     { "numero": 8, "local": "Real Sociedad (m)", "visitant": "Sevilla (m)" },
