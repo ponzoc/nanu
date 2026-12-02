@@ -2,7 +2,7 @@ name: Actualitzar resultats La Quiniela
 
 on:
   schedule:
-    # Cada 30 minuts en franja de partits (14:00-23:30 UTC) i finestra de repesca (00:00-02:30 UTC)
+    # Cada 10 minuts fora de les hores en punt (recorda tornar-ho a '7,37 0-2,14-23 * * *' abans de les 23:59)
     - cron: '3,13,23,33,43,53 0-2,14-23 * * *'
   push:
     paths:
