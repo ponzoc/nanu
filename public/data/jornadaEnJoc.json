@@ -1,7 +1,8 @@
 {
   "numeroJornada": 14,
   "dataJornada": "02/12/2026",
-  "_comentario_lligues": "140	La Liga, 141	Segunda División, 142	Primera División Femenina, 143	Copa del Rey, 556	Super Cup, 735	Copa Federación, 1058	Supercopa Femenina, 1248	Copa de la Reina",
+  "_comentario_1_lligues": "140	La Liga, 141	Segunda División, 142	Primera División Femenina, 143	Copa del Rey, 556	Super Cup, 735	Copa Federación, 1058	Supercopa Femenina, 1248	Copa de la Reina",
+  "_comentario_2_lligues": "2 Champions League, 3 Europa League, 39 Premier League",
   "lligues": [140, 143],
   "partits": [
     { "numero": 1, "local": "Real Sociedad (m) ", "visitant": " Real Madrid (m)"},
