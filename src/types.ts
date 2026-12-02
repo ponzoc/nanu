@@ -14,8 +14,10 @@ export interface ApostaPersona {
 export interface JornadaEnJoc {
   numeroJornada: number;
   dataJornada: string; // DD/MM/YYYY
+  lligues?: number[];
+  temporada?: number;
   partits: Partit[]; // 15 elements
-  apostes: ApostaPersona[]; // 14 elements
+  apostes: ApostaPersona[]; // 12 elements
 }
 
 export interface ResultatPartit {
