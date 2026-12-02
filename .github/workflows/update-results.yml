@@ -3,7 +3,7 @@ name: Actualitzar resultats La Quiniela
 on:
   schedule:
     # Cada 30 minuts en franja de partits (14:00-23:30 UTC) i finestra de repesca (00:00-02:30 UTC)
-    - cron: '*/10 0-2,14-23 * * *'
+    - cron: '3,13,23,33,43,53 0-2,14-23 * * *'
   push:
     paths:
       - 'public/data/jornadaEnJoc.json'
