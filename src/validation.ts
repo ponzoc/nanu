@@ -59,6 +59,37 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
     return { ok: false, error: 'dataJornada ha de tenir el format vàlid DD/MM/YYYY.' };
   }
 
+  let lligues: number[] | undefined;
+  if (raw.lligues !== undefined) {
+    if (!Array.isArray(raw.lligues) || raw.lligues.length === 0) {
+      return {
+        ok: false,
+        error: 'El camp lligues ha de ser una llista no buida d’identificadors.',
+      };
+    }
+    const parsedLligues: number[] = [];
+    for (const id of raw.lligues) {
+      if (typeof id !== 'number' || !Number.isInteger(id) || id < 1) {
+        return { ok: false, error: 'Cada identificador de lliga ha de ser un enter positiu.' };
+      }
+      parsedLligues.push(id);
+    }
+    lligues = parsedLligues;
+  }
+
+  let temporada: number | undefined;
+  if (raw.temporada !== undefined) {
+    if (
+      typeof raw.temporada !== 'number' ||
+      !Number.isInteger(raw.temporada) ||
+      raw.temporada < 2000 ||
+      raw.temporada > 2100
+    ) {
+      return { ok: false, error: 'El camp temporada ha de ser un any vàlid (ex. 2026).' };
+    }
+    temporada = raw.temporada;
+  }
+
   if (!Array.isArray(raw.partits) || raw.partits.length !== EXPECTED_PARTITS) {
     return { ok: false, error: `Cal definir exactament ${EXPECTED_PARTITS} partits.` };
   }
@@ -144,6 +175,8 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
     data: {
       numeroJornada,
       dataJornada: raw.dataJornada.trim(),
+      ...(lligues ? { lligues } : {}),
+      ...(temporada ? { temporada } : {}),
       partits,
       apostes,
     },
