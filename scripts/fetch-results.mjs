@@ -1,9 +1,11 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { format } from 'node:util';
 
 const API_BASE_URL = 'https://v3.football.api-sports.io/fixtures';
 const JORNADA_PATH = resolve('public/data/jornadaEnJoc.json');
 const RESULTATS_PATH = resolve('public/data/resultats.json');
+const LOG_DIR = resolve('log');
 
 const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN']);
 const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
@@ -11,7 +13,7 @@ const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 
 const STOP_WORDS = new Set([
   'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad', 'm',
-  'club', 'deportivo', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las', '(m)', '(f)',
+  'club', 'deportivo', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las',
 ]);
 
 const TOKEN_ALIASES = {
@@ -21,6 +23,67 @@ const TOKEN_ALIASES = {
   dep: 'deportivo',
   sp: 'sporting',
 };
+
+function pad2(num) {
+  return String(num).padStart(2, '0');
+}
+
+function formatLogDate(date = new Date()) {
+  const year = date.getFullYear();
+  const month = pad2(date.getMonth() + 1);
+  const day = pad2(date.getDate());
+  return `${year}${month}${day}`;
+}
+
+function formatLogTimestamp(date = new Date()) {
+  const datePart = formatLogDate(date);
+  const hours = pad2(date.getHours());
+  const minutes = pad2(date.getMinutes());
+  const seconds = pad2(date.getSeconds());
+  return `[${datePart} ${hours}:${minutes}:${seconds}]`;
+}
+
+const originalConsoleLog = console.log.bind(console);
+const originalConsoleWarn = console.warn.bind(console);
+let logWriteChain = Promise.resolve();
+let logDirReady = false;
+
+function enqueueLogWrite(levelPrefix, args) {
+  const now = new Date();
+  const filePath = resolve(LOG_DIR, `${formatLogDate(now)}.log`);
+  const timestamp = formatLogTimestamp(now);
+  const formattedMessage = format(...args);
+  const lines = formattedMessage
+    .split(/\r?\n/)
+    .map((line) => `${timestamp} ${levelPrefix}${line}\n`)
+    .join('');
+
+  logWriteChain = logWriteChain
+    .then(async () => {
+      if (!logDirReady) {
+        await mkdir(LOG_DIR, { recursive: true });
+        logDirReady = true;
+      }
+      await appendFile(filePath, lines, 'utf8');
+    })
+    .catch((err) => {
+      originalConsoleWarn(`No s'ha pogut escriure al fitxer de log (${filePath}): ${err.message}`);
+    });
+}
+
+console.log = (...args) => {
+  originalConsoleLog(...args);
+  enqueueLogWrite('', args);
+};
+
+console.warn = (...args) => {
+  originalConsoleWarn(...args);
+  enqueueLogWrite('[WARN] ', args);
+};
+
+function flushLogs() {
+  return logWriteChain;
+}
 
 function sanitizeText(value, maxLength = 60) {
   if (typeof value !== 'string') return '';
@@ -314,7 +377,10 @@ async function main() {
   console.log(`Resultats desats: ${finishedCount}/15 partits finalitzats.`);
 }
 
-main().catch((err) => {
-  console.error(err.message);
-  process.exit(1);
-});
+main()
+  .catch(async (err) => {
+    console.error(err.message);
+    await flushLogs();
+    process.exit(1);
+  })
+  .finally(() => flushLogs());
