@@ -4,6 +4,7 @@ import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
+import logoNanu from './img/logo-tactica.png';
 
 type TabId = 'jornada' | 'ranquing' | 'grafic-pos';
 
@@ -107,8 +108,8 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="logo-slot" aria-label="Logo pilota punxada">
-          {/* Espai per substituir per una imatge si es vol, amb SVG per defecte */
-          <img src="img/logo-tactica.png" alt="Penya NANU" />}
+          {/* Espai per substituir per una imatge si es vol, amb SVG per defecte */}
+          <img src={logoTactica} alt="Penya NANU" className="logo-svg" />
         </div>
         <div className="header-titles">
           <h1>NANU</h1>
