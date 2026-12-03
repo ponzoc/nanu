@@ -71,7 +71,7 @@ body {
 }
 
 .tab-btn {
-  padding: 0.65rem 1.2rem;
+  padding: 0.5rem 0.5rem;
   border: 2px solid var(--quiniela-red);
   border-right: 1px solid var(--quiniela-red);
   border-bottom: none;
@@ -109,7 +109,7 @@ body {
   gap: 0.5rem;
   background: var(--quiniela-red);
   color: #ffffff;
-  padding: 0.65rem 1rem;
+  padding: 0.5rem 0.5rem;
   font-weight: 700;
 }
 
