@@ -71,9 +71,10 @@ body {
 .tab-btn {
   padding: 0.65rem 1.2rem;
   border: 2px solid var(--quiniela-red);
+  border-right: 1px solid var(--quiniela-red);
   border-bottom: none;
   border-radius: 6px 6px 0 0;
-  background: #ffffff;
+  background: var(--quiniela-row-alt);
   color: var(--text-main);
   font-weight: 600;
   cursor: pointer;
