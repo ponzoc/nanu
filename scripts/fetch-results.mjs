@@ -191,7 +191,7 @@ async function main() {
   const jornadaDates = [-2, -1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
   const jornadaDatesSet = new Set(jornadaDates);
 
-  // Opció 2: avui per defecte + repesca d'ahir només entre 00:00 i 02:30 UTC o en execució manual/push
+  // Avui per defecte + repesca d'ahir només entre 00:00 i 02:30 UTC o en execució manual/push
   const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
   const isCatchUpWindowUTC = utcMinutes <= 150;
   const eventName = process.env.GITHUB_EVENT_NAME ?? '';
@@ -241,7 +241,7 @@ async function main() {
   );
   for (const f of candidateFixtures) {
     console.log(
-      `  [API] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.score?.fulltime?.home}-${f?.score?.fulltime?.away})`
+      `  [API] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.goals?.home ?? f?.score?.fulltime?.home}-${f?.goals?.away ?? f?.score?.fulltime?.away})`
     );
   }
 
@@ -257,8 +257,8 @@ async function main() {
     );
 
     const statusShort = matched?.fixture?.status?.short;
-    const homeGoals = matched?.score?.fulltime?.home ?? matched?.goals?.home;
-    const awayGoals = matched?.score?.fulltime?.away ?? matched?.goals?.away;
+    const homeGoals = matched?.goals?.home ?? matched?.score?.fulltime?.home;
+    const awayGoals = matched?.goals?.away ?? matched?.score?.fulltime?.away;
 
     const isFinished =
       typeof statusShort === 'string' &&
