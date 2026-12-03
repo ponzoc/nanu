@@ -63,9 +63,11 @@ body {
 
 .tabs {
   display: flex;
+  /*
   gap: 0.1rem;
   margin-bottom: 0rem;
   border-bottom: 0px solid var(--quiniela-red);
+  */
 }
 
 .tab-btn {
