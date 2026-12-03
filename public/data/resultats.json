@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "02/12/2026",
-  "dataActualitzacio": "2026-12-03T15:52:06.594Z",
+  "dataActualitzacio": "2026-12-03T23:26:39.964Z",
   "partits": [
     {
       "numero": 1,
@@ -61,31 +61,31 @@
       "numero": 10,
       "local": "Cd Atlético Paso (m)",
       "visitant": "Sevilla (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 11,
       "local": "Sd Amorebieta (m)",
       "visitant": "Osasuna (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 12,
       "local": "R. Zaragoza (m)",
       "visitant": "Burgos (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 13,
       "local": "Cd Coria (m)",
       "visitant": "Málaga (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 14,
       "local": "R Jaén Cf (m)",
       "visitant": "Valencia (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 15,
