@@ -3,8 +3,8 @@ name: Actualitzar resultats La Quiniela
 on:
   schedule:
     # Cada 10 minuts fora de les hores en punt (recorda tornar-ho a '7,37 0-2,14-23 * * *' abans de les 23:59)
-    - cron: '*/11 * * * *'
-    # - cron: '3,13,23,33,43,53 14-23 * * *'
+    - cron: '1,16,31,46 * * * *'
+      timezone: "Europe/Madrid"
   push:
     paths:
       - 'public/data/jornadaEnJoc.json'
