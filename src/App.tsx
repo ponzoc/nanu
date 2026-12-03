@@ -109,7 +109,8 @@ export default function App() {
         <div className="logo-slot" aria-label="Logo pilota punxada">
           {/* Espai per substituir per una imatge si es vol, amb SVG per defecte */}
           <svg
-            viewBox="0 0 64 64"
+            viewBox="0 0 465.257 465.257"
+			fill="#b31b24"
             width="56"
             height="56"
             role="img"
