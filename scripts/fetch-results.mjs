@@ -61,21 +61,6 @@ function parseLeagueIds(jornadaRaw) {
   return [...uniqueIds];
 }
 
-function resolveSeasonYear(jornadaRaw, baseDate) {
-  if (
-    typeof jornadaRaw?.temporada === 'number' &&
-    Number.isInteger(jornadaRaw.temporada) &&
-    jornadaRaw.temporada >= 2000 &&
-    jornadaRaw.temporada <= 2100
-  ) {
-    return jornadaRaw.temporada;
-  }
-  // Temporades europees: de juliol (mes 6) a desembre és l'any en curs; de gener a juny és l'any anterior
-  return baseDate.getUTCMonth() >= 6
-    ? baseDate.getUTCFullYear()
-    : baseDate.getUTCFullYear() - 1;
-}
-
 function tokenizeTeamName(name) {
   if (typeof name !== 'string') return [];
   return name
@@ -141,15 +126,9 @@ function computeSigne(numeroPartit, homeGoals, awayGoals) {
   return 'X';
 }
 
-async function fetchFixtures({ dateISO, leagueId, season, apiKey }) {
+async function fetchFixtures({ dateISO, apiKey }) {
   const url = new URL(API_BASE_URL);
   url.searchParams.set('date', dateISO);
-  if (leagueId !== null) {
-    url.searchParams.set('league', String(leagueId));
-    url.searchParams.set('season', String(season));
-  }
-
-  const label = leagueId !== null ? `${dateISO}, lliga ${leagueId}, temp. ${season}` : dateISO;
 
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15000),
@@ -160,7 +139,7 @@ async function fetchFixtures({ dateISO, leagueId, season, apiKey }) {
   });
 
   if (!response.ok) {
-    throw new Error(`Error HTTP ${response.status} en consultar API-Football (${label}).`);
+    throw new Error(`Error HTTP ${response.status} en consultar API-Football (${dateISO}).`);
   }
 
   const payload = await response.json();
@@ -172,7 +151,7 @@ async function fetchFixtures({ dateISO, leagueId, season, apiKey }) {
       Object.keys(payload.errors).length === 1 &&
       typeof payload.errors.plan === 'string'
     ) {
-      console.warn(`Avís del pla gratuït per a (${label}): ${payload.errors.plan}`);
+      console.warn(`Avís del pla gratuït per a (${dateISO}): ${payload.errors.plan}`);
       return [];
     }
     throw new Error(`API-Football ha retornat un error: ${JSON.stringify(payload.errors)}`);
@@ -202,7 +181,7 @@ async function main() {
   }
 
   const leagueIds = parseLeagueIds(jornadaRaw);
-  const season = resolveSeasonYear(jornadaRaw, baseDate);
+  const leagueIdsSet = new Set(leagueIds);
 
   const now = new Date();
   const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -228,7 +207,7 @@ async function main() {
 
   console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
   console.log(
-    `Lligues configurades: ${leagueIds.length > 0 ? `${leagueIds.join(', ')} (temporada ${season})` : 'cap filtre de lliga'}`
+    `Filtre local de lligues: ${leagueIds.length > 0 ? leagueIds.join(', ') : 'cap filtre de lliga'}`
   );
   console.log(
     `Dates a consultar ara: ${datesToQuery.length > 0 ? datesToQuery.join(', ') : 'cap (fora de finestra de joc)'}`
@@ -237,22 +216,29 @@ async function main() {
   const seenFixtureIds = new Set();
   const candidateFixtures = [];
   let apiCallsCount = 0;
+  let totalReceivedCount = 0;
 
   for (const dateISO of datesToQuery) {
-    const targetLeagues = leagueIds.length > 0 ? leagueIds : [null];
-    for (const leagueId of targetLeagues) {
-      apiCallsCount += 1;
-      const fixtures = await fetchFixtures({ dateISO, leagueId, season, apiKey });
-      for (const f of fixtures) {
-        const fixtureId = f?.fixture?.id;
-        if (typeof fixtureId === 'number' && seenFixtureIds.has(fixtureId)) continue;
-        if (typeof fixtureId === 'number') seenFixtureIds.add(fixtureId);
-        candidateFixtures.push(f);
+    apiCallsCount += 1;
+    const fixtures = await fetchFixtures({ dateISO, apiKey });
+    totalReceivedCount += fixtures.length;
+
+    for (const f of fixtures) {
+      const leagueId = f?.league?.id;
+      if (leagueIdsSet.size > 0 && (typeof leagueId !== 'number' || !leagueIdsSet.has(leagueId))) {
+        continue;
       }
+
+      const fixtureId = f?.fixture?.id;
+      if (typeof fixtureId === 'number' && seenFixtureIds.has(fixtureId)) continue;
+      if (typeof fixtureId === 'number') seenFixtureIds.add(fixtureId);
+      candidateFixtures.push(f);
     }
   }
 
-  console.log(`Peticions realitzades a l’API: ${apiCallsCount} · Partits rebuts: ${candidateFixtures.length}`);
+  console.log(
+    `Peticions realitzades a l’API: ${apiCallsCount} · Partits rebuts: ${totalReceivedCount} · Filtrats per lliga: ${candidateFixtures.length}`
+  );
   for (const f of candidateFixtures) {
     console.log(
       `  [API] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.score?.fulltime?.home}-${f?.score?.fulltime?.away})`
