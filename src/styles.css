@@ -1,6 +1,7 @@
 :root {
   --quiniela-red: #b31b24;
   --quiniela-red-dark: #8c141b;
+  --quiniela-red-thead: #f3dada;
   --quiniela-bg: #ffffff;
   --quiniela-row-alt: #f8ecec;
   --border-color: #d8b4b6;
@@ -139,7 +140,7 @@ body {
 
 .quiniela-table thead th,
 .ranking-table thead th {
-  background: #f3dada;
+  background: var(--quiniela-red-thead);
   color: var(--quiniela-red-dark);
   font-weight: 700;
   text-align: center;
@@ -381,7 +382,7 @@ body {
 .quiniela-table thead th.sticky-num,
 .quiniela-table thead th.sticky-match,
 .quiniela-table thead th.sticky-result {
-  background: #f3dada;
+  background: var(--quiniela-red-thead);
   z-index: 2;
 }
 
@@ -453,7 +454,7 @@ body {
 
 .quiniela-table tfoot .summary-row td {
   border-top: 2px solid var(--quiniela-red);
-  background: #f3dada;
+  background: var(--quiniela-red-thead);
   color: var(--quiniela-red-dark);
   font-weight: 700;
 }
@@ -461,7 +462,7 @@ body {
 .quiniela-table tfoot .summary-row .sticky-num,
 .quiniela-table tfoot .summary-row .sticky-match,
 .quiniela-table tfoot .summary-row .sticky-result {
-  background: #f3dada;
+  background: var(--quiniela-red-thead);
 }
 
 .col-summary-total {
