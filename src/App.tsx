@@ -111,8 +111,8 @@ export default function App() {
           <svg
             viewBox="0 0 465.257 465.257"
 			fill="#b31b24"
-            width="66"
-            height="66"
+            width="76"
+            height="76"
             role="img"
             aria-hidden="true"
             className="logo-svg"
