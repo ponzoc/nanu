@@ -1,19 +1,6 @@
 {
   "numeroJornada": 14,
   "dataJornada": "02/12/2026",
-  "_comentario_ids_lligues": [
-    { "id":  "140", "lliga": "La Liga" },
-    { "id":  "141", "lliga": "Segunda División" },
-    { "id":  "142", "lliga": "Primera División Femenina" },
-    { "id":  "143", "lliga": "Copa del Rey" },
-    { "id":  "556", "lliga": "Super Cup" },
-    { "id":  "735", "lliga": "Copa Federación" },
-    { "id": "1058", "lliga": "Supercopa Femenina" },
-    { "id": "1248", "lliga": "Copa de la Reina" },
-    { "id":    "2", "lliga": "Champions League" },
-    { "id":    "3", "lliga": "Europa League" },
-    { "id":   "39", "lliga": "Premier League" }
-  ],
   "lligues": [140, 143],
   "partits": [
     { "numero": 1, "local": "Real Sociedad (m) ", "visitant": " Real Madrid (m)"},
