@@ -43,7 +43,7 @@ body {
   align-items: center;
   justify-content: center;
   background: var(--quiniela-bg);
-  border: 1px dashed var(--quiniela-red);
+  border: 1px solid var(--quiniela-red);
   border-radius: 8px;
   flex-shrink: 0;
 }
