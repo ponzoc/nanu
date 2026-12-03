@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "02/12/2026",
-  "dataActualitzacio": "2026-12-03T15:08:48.082Z",
+  "dataActualitzacio": "2026-12-03T15:37:32.443Z",
   "partits": [
     {
       "numero": 1,
@@ -37,25 +37,25 @@
       "numero": 6,
       "local": "Mirandés (m)",
       "visitant": "Leganés (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 7,
       "local": "Almería (m)",
       "visitant": "Granada (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 8,
       "local": "Cf Rayo Majadahonda (m)",
       "visitant": "Mallorca (m)",
-      "signe": "-"
+      "signe": "X"
     },
     {
       "numero": 9,
       "local": "Sestao Rc (m)",
       "visitant": "Villarreal (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 10,
@@ -91,7 +91,7 @@
       "numero": 15,
       "local": "Barcelona (m)",
       "visitant": "At. Madrid (m)",
-      "signe": "-"
+      "signe": "2-1"
     }
   ]
 }
