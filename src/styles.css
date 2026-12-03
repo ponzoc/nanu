@@ -33,7 +33,7 @@ body {
   border: 2px solid var(--quiniela-red);
   border-radius: 8px;
   padding: 0.15rem 0.25rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .logo-slot {
