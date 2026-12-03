@@ -13,49 +13,49 @@
       "numero": 2,
       "local": "Albacete (m)",
       "visitant": "Las Palmas (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 3,
       "local": "Fc Cartagena (m)",
       "visitant": "Elche (m)",
-      "signe": "-"
+      "signe": "1"
     },
     {
       "numero": 4,
       "local": "Cd Extremadura (m)",
       "visitant": "Betis (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 5,
       "local": "Cd Numancia (m)",
       "visitant": "Athletic Club (m)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 6,
       "local": "Mirandés (m)",
       "visitant": "Leganés (m)",
-      "signe": "X"
+      "signe": "-"
     },
     {
       "numero": 7,
       "local": "Almería (m)",
       "visitant": "Granada (m)",
-      "signe": "2"
+      "signe": "-"
     },
     {
       "numero": 8,
       "local": "Cf Rayo Majadahonda (m)",
       "visitant": "Mallorca (m)",
-      "signe": "X"
+      "signe": "-"
     },
     {
       "numero": 9,
       "local": "Sestao Rc (m)",
       "visitant": "Villarreal (m)",
-      "signe": "2"
+      "signe": "-"
     },
     {
       "numero": 10,
@@ -91,7 +91,7 @@
       "numero": 15,
       "local": "Barcelona (m)",
       "visitant": "At. Madrid (m)",
-      "signe": "2-1"
+      "signe": "-"
     }
   ]
 }
