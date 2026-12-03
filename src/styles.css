@@ -63,7 +63,7 @@ body {
 
 .tabs {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.1rem;
   margin-bottom: 1rem;
   border-bottom: 2px solid var(--quiniela-red);
 }
@@ -90,7 +90,7 @@ body {
 .status-card {
   background: var(--quiniela-bg);
   border: 2px solid var(--quiniela-red);
-  border-radius: 6px;
+  border-radius: 0px 6px 6px 6px;
   overflow: hidden;
 }
 
