@@ -4,7 +4,7 @@ import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
-import logoNanu from './img/logo-tactica.png';
+import logoNanu from './img/logo-tactica.svg';
 
 type TabId = 'jornada' | 'ranquing' | 'grafic-pos';
 
