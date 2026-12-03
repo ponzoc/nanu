@@ -108,27 +108,7 @@ export default function App() {
       <header className="app-header">
         <div className="logo-slot" aria-label="Logo pilota punxada">
           {/* Espai per substituir per una imatge si es vol, amb SVG per defecte */}
-          <svg
-            viewBox="0 0 64 64"
-            width="56"
-            height="56"
-            role="img"
-            aria-hidden="true"
-            className="logo-svg"
-          >
-            <path
-              d="M10 42 C10 22, 24 14, 34 18 C42 21, 44 30, 54 34 C56 44, 46 52, 32 52 C18 52, 10 49, 10 42 Z"
-              fill="#ffffff"
-              stroke="#1f2937"
-              strokeWidth="3"
-            />
-            <polygon points="28,26 35,30 33,38 24,38 22,30" fill="#1f2937" />
-            <line x1="28" y1="26" x2="26" y2="17" stroke="#1f2937" strokeWidth="2" />
-            <line x1="35" y1="30" x2="43" y2="27" stroke="#1f2937" strokeWidth="2" />
-            <line x1="33" y1="38" x2="40" y2="46" stroke="#1f2937" strokeWidth="2" />
-            <line x1="24" y1="38" x2="17" y2="46" stroke="#1f2937" strokeWidth="2" />
-            <path d="M46 16 L54 10 M49 21 L58 19" stroke="#b31b24" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
+          <img src="img/logo-tactica.png" alt="Penya NANU" />
         </div>
         <div className="header-titles">
           <h1>NANU</h1>
