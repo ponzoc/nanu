@@ -108,7 +108,7 @@ export default function App() {
       <header className="app-header">
         <div className="logo-slot" aria-label="Logo pilota punxada">
           {/* Espai per substituir per una imatge si es vol, amb SVG per defecte */}
-          /*
+          <!--
           <svg
             viewBox="0 0 64 64"
             width="56"
@@ -130,7 +130,7 @@ export default function App() {
             <line x1="24" y1="38" x2="17" y2="46" stroke="#1f2937" strokeWidth="2" />
             <path d="M46 16 L54 10 M49 21 L58 19" stroke="#b31b24" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
-          */
+          -->
         </div>
         <div className="header-titles">
           <h1>NANU</h1>
