@@ -6,6 +6,8 @@ on:
   push:
     paths:
       - 'public/data/jornadaEnJoc.json'
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
