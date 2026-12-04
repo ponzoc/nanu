@@ -25,7 +25,6 @@ jobs:
       - name: Consultar API-Football i generar resultats.json
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: node scripts/fetch-results.mjs
 
       - name: Desar canvis i republicar web si hi ha novetats
