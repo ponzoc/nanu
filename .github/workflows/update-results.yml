@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   update-results:
@@ -37,4 +38,5 @@ jobs:
             git add public/data/resultats.json
             git commit -m "chore: actualitza resultats oficials"
             git push
+            gh workflow run deploy.yml
           fi
