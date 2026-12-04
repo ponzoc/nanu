@@ -1,97 +1,97 @@
 {
-  "publicat": true,
-  "dataJornada": "02/12/2026",
-  "dataActualitzacio": "2026-12-03T23:26:39.964Z",
+  "publicat": false,
+  "dataJornada": "06/12/2026",
+  "dataActualitzacio": "2026-12-04T14:41:37.322Z",
   "partits": [
     {
       "numero": 1,
-      "local": "Real Sociedad (m)",
-      "visitant": "Real Madrid (m)",
-      "signe": "2"
+      "local": "Racing Santander (M)",
+      "visitant": "Deportivo (M)",
+      "signe": "-"
     },
     {
       "numero": 2,
-      "local": "Albacete (m)",
-      "visitant": "Las Palmas (m)",
-      "signe": "1"
+      "local": "Rayo Vallecano (M)",
+      "visitant": "Levante (M)",
+      "signe": "-"
     },
     {
       "numero": 3,
-      "local": "Fc Cartagena (m)",
-      "visitant": "Elche (m)",
-      "signe": "1"
+      "local": "Villarreal (M)",
+      "visitant": "Real Sociedad (M)",
+      "signe": "-"
     },
     {
       "numero": 4,
-      "local": "Cd Extremadura (m)",
-      "visitant": "Betis (m)",
-      "signe": "2"
+      "local": "Barcelona (M)",
+      "visitant": "Celta (M)",
+      "signe": "-"
     },
     {
       "numero": 5,
-      "local": "Cd Numancia (m)",
-      "visitant": "Athletic Club (m)",
-      "signe": "2"
+      "local": "Osasuna (M)",
+      "visitant": "Elche (M)",
+      "signe": "-"
     },
     {
       "numero": 6,
-      "local": "Mirandés (m)",
-      "visitant": "Leganés (m)",
-      "signe": "1"
+      "local": "Athletic Club (M)",
+      "visitant": "Real Madrid (M)",
+      "signe": "-"
     },
     {
       "numero": 7,
-      "local": "Almería (m)",
-      "visitant": "Granada (m)",
-      "signe": "2"
+      "local": "Getafe (M)",
+      "visitant": "Valencia (M)",
+      "signe": "-"
     },
     {
       "numero": 8,
-      "local": "Cf Rayo Majadahonda (m)",
-      "visitant": "Mallorca (m)",
-      "signe": "X"
+      "local": "At. Madrid (M)",
+      "visitant": "Betis (M)",
+      "signe": "-"
     },
     {
       "numero": 9,
-      "local": "Sestao Rc (m)",
-      "visitant": "Villarreal (m)",
-      "signe": "2"
+      "local": "Burgos (M)",
+      "visitant": "Cádiz (M)",
+      "signe": "-"
     },
     {
       "numero": 10,
-      "local": "Cd Atlético Paso (m)",
-      "visitant": "Sevilla (m)",
-      "signe": "2"
+      "local": "Castellón (M)",
+      "visitant": "Almería (M)",
+      "signe": "-"
     },
     {
       "numero": 11,
-      "local": "Sd Amorebieta (m)",
-      "visitant": "Osasuna (m)",
-      "signe": "2"
+      "local": "Ceuta (M)",
+      "visitant": "Albacete (M)",
+      "signe": "-"
     },
     {
       "numero": 12,
-      "local": "R. Zaragoza (m)",
-      "visitant": "Burgos (m)",
-      "signe": "1"
+      "local": "Córdoba (M)",
+      "visitant": "Las Palmas (M)",
+      "signe": "-"
     },
     {
       "numero": 13,
-      "local": "Cd Coria (m)",
-      "visitant": "Málaga (m)",
-      "signe": "2"
+      "local": "Sabadell (M)",
+      "visitant": "Eibar (M)",
+      "signe": "-"
     },
     {
       "numero": 14,
-      "local": "R Jaén Cf (m)",
-      "visitant": "Valencia (m)",
-      "signe": "2"
+      "local": "Sporting (M)",
+      "visitant": "Granada (M)",
+      "signe": "-"
     },
     {
       "numero": 15,
-      "local": "Barcelona (m)",
-      "visitant": "At. Madrid (m)",
-      "signe": "2-1"
+      "local": "Sevilla (M)",
+      "visitant": "Málaga (M)",
+      "signe": "-"
     }
   ]
 }
