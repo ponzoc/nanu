@@ -2,15 +2,14 @@ name: Actualitzar resultats La Quiniela
 
 on:
   schedule:
-    - cron: '5,15,25,35,45,55 * * * *'
-  workflow_dispatch:
+    - cron: '*/20 * * * *'
   push:
     paths:
       - 'public/data/jornadaEnJoc.json'
+  workflow_dispatch:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   update-results:
@@ -38,5 +37,4 @@ jobs:
             git add public/data/resultats.json
             git commit -m "chore: actualitza resultats oficials"
             git push
-            gh workflow run deploy.yml
           fi
