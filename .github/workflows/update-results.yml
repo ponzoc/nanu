@@ -2,8 +2,7 @@ name: Actualitzar resultats La Quiniela
 
 on:
   schedule:
-    - cron: '*/20 * * * *'
-      timezone: "Europe/Madrid"
+    - cron: '11,31,59 * * * *'
   push:
     paths:
       - 'public/data/jornadaEnJoc.json'
