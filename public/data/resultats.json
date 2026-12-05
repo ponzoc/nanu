@@ -1,55 +1,71 @@
 {
   "publicat": true,
   "dataJornada": "06/12/2026",
-  "dataActualitzacio": "2026-12-05T14:57:47.731Z",
+  "dataActualitzacio": "2026-12-05T20:20:41.134Z",
   "partits": [
     {
       "numero": 1,
       "local": "Racing Santander (M)",
       "visitant": "Deportivo (M)",
-      "signe": "2"
+      "signe": "2",
+      "fixtureId": 1570479,
+      "dataInici": "2026-12-05T13:00:00+00:00"
     },
     {
       "numero": 2,
       "local": "Rayo Vallecano (M)",
       "visitant": "Levante (M)",
-      "signe": "-"
+      "signe": "1",
+      "fixtureId": 1570480,
+      "dataInici": "2026-12-05T15:15:00+00:00"
     },
     {
       "numero": 3,
       "local": "Villarreal (M)",
       "visitant": "Real Sociedad (M)",
-      "signe": "-"
+      "signe": "1",
+      "fixtureId": 1570482,
+      "dataInici": "2026-12-05T17:30:00+00:00"
     },
     {
       "numero": 4,
       "local": "Barcelona (M)",
       "visitant": "Celta (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570476,
+      "dataInici": "2026-12-05T20:00:00+00:00"
     },
     {
       "numero": 5,
       "local": "Osasuna (M)",
       "visitant": "Elche (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570478,
+      "dataInici": "2026-12-06T13:00:00+00:00"
     },
     {
       "numero": 6,
       "local": "Athletic Club (M)",
       "visitant": "Real Madrid (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570474,
+      "dataInici": "2026-12-06T15:15:00+00:00"
     },
     {
       "numero": 7,
       "local": "Getafe (M)",
       "visitant": "Valencia (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570477,
+      "dataInici": "2026-12-06T17:30:00+00:00"
     },
     {
       "numero": 8,
       "local": "At. Madrid (M)",
       "visitant": "Betis (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570475,
+      "dataInici": "2026-12-06T20:00:00+00:00"
     },
     {
       "numero": 9,
@@ -61,13 +77,17 @@
       "numero": 10,
       "local": "Castellón (M)",
       "visitant": "Almería (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570049,
+      "dataInici": "2026-12-06T15:15:00+00:00"
     },
     {
       "numero": 11,
       "local": "Ceuta (M)",
       "visitant": "Albacete (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570051,
+      "dataInici": "2026-12-06T17:30:00+00:00"
     },
     {
       "numero": 12,
@@ -79,13 +99,17 @@
       "numero": 13,
       "local": "Sabadell (M)",
       "visitant": "Eibar (M)",
-      "signe": "-"
+      "signe": "X",
+      "fixtureId": 1570056,
+      "dataInici": "2026-12-05T15:15:00+00:00"
     },
     {
       "numero": 14,
       "local": "Sporting (M)",
       "visitant": "Granada (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570053,
+      "dataInici": "2026-12-06T17:30:00+00:00"
     },
     {
       "numero": 15,
