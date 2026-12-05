@@ -1,13 +1,13 @@
 {
-  "publicat": false,
+  "publicat": true,
   "dataJornada": "06/12/2026",
-  "dataActualitzacio": "2026-12-04T14:41:37.322Z",
+  "dataActualitzacio": "2026-12-05T14:57:47.731Z",
   "partits": [
     {
       "numero": 1,
       "local": "Racing Santander (M)",
       "visitant": "Deportivo (M)",
-      "signe": "-"
+      "signe": "2"
     },
     {
       "numero": 2,
