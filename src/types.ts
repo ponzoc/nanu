@@ -25,6 +25,8 @@ export interface ResultatPartit {
   local: string;
   visitant: string;
   signe: string;
+  fixtureId?: number;
+  dataInici?: string;
 }
 
 export interface ResultatsJornada {
