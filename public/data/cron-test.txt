@@ -1,2 +1,0 @@
-UTC: 2026-12-05 08:20:30 | Madrid: 2026-12-05 09:20:30 | Event: workflow_dispatch
-UTC: 2026-12-05 17:24:26 | Madrid: 2026-12-05 18:24:26 | Event: schedule
