@@ -8,6 +8,8 @@ const RESULTATS_PATH = resolve('public/data/resultats.json');
 const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN']);
 const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
+const KICKOFF_FINISH_OFFSET_MS = 115 * 60 * 1000; // 90' joc + 15' descans + 10' afegit
+const MAX_IDS_PER_QUERY = 20;
 
 const STOP_WORDS = new Set([
   'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad', 'm',
@@ -97,24 +99,59 @@ function isValidSavedSigne(numero, signe) {
   return numero < 15 ? VALID_SIGNES_1_14.has(signe) : PLENO_15_REGEX.test(signe);
 }
 
-async function loadPreviousSignes(dataJornada) {
+async function loadPreviousState(dataJornada, expectedPartits) {
   const saved = new Map();
+  let rawPrevious = null;
+
   try {
-    const raw = JSON.parse(await readFile(RESULTATS_PATH, 'utf8'));
-    if (raw?.dataJornada !== dataJornada || !Array.isArray(raw?.partits)) {
-      return saved;
+    rawPrevious = JSON.parse(await readFile(RESULTATS_PATH, 'utf8'));
+    if (rawPrevious?.dataJornada !== dataJornada || !Array.isArray(rawPrevious?.partits)) {
+      return { saved, rawPrevious };
     }
-    for (const item of raw.partits) {
+
+    const expectedByNum = new Map(
+      expectedPartits.map((p, idx) => [
+        typeof p.numero === 'number' ? p.numero : idx + 1,
+        { local: sanitizeText(p.local, 60), visitant: sanitizeText(p.visitant, 60) },
+      ])
+    );
+
+    for (const item of rawPrevious.partits) {
       const numero = item?.numero;
-      const signe = typeof item?.signe === 'string' ? item.signe.trim().toUpperCase() : '';
-      if (typeof numero === 'number' && isValidSavedSigne(numero, signe)) {
-        saved.set(numero, signe);
+      if (typeof numero !== 'number') continue;
+
+      const expected = expectedByNum.get(numero);
+      if (!expected) continue;
+
+      const savedLocal = sanitizeText(item?.local, 60);
+      const savedVisitant = sanitizeText(item?.visitant, 60);
+      if (savedLocal !== expected.local || savedVisitant !== expected.visitant) {
+        continue;
       }
+
+      const rawSigne = typeof item?.signe === 'string' ? item.signe.trim().toUpperCase() : '-';
+      const signe = isValidSavedSigne(numero, rawSigne) ? rawSigne : null;
+
+      const fixtureId =
+        typeof item?.fixtureId === 'number' && Number.isInteger(item.fixtureId) && item.fixtureId > 0
+          ? item.fixtureId
+          : undefined;
+
+      const rawDataInici = sanitizeText(item?.dataInici, 40);
+      const dataInici =
+        rawDataInici && !Number.isNaN(Date.parse(rawDataInici)) ? rawDataInici : undefined;
+
+      saved.set(numero, {
+        signe,
+        ...(fixtureId !== undefined ? { fixtureId } : {}),
+        ...(dataInici !== undefined ? { dataInici } : {}),
+      });
     }
   } catch {
     // Si encara no existeix resultats.json o no és llegible, comencem des de zero
   }
-  return saved;
+
+  return { saved, rawPrevious };
 }
 
 function computeSigne(numeroPartit, homeGoals, awayGoals) {
@@ -126,9 +163,11 @@ function computeSigne(numeroPartit, homeGoals, awayGoals) {
   return 'X';
 }
 
-async function fetchFixtures({ dateISO, apiKey }) {
+async function fetchFixturesRequest({ params, label, apiKey }) {
   const url = new URL(API_BASE_URL);
-  url.searchParams.set('date', dateISO);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
 
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15000),
@@ -139,7 +178,7 @@ async function fetchFixtures({ dateISO, apiKey }) {
   });
 
   if (!response.ok) {
-    throw new Error(`Error HTTP ${response.status} en consultar API-Football (${dateISO}).`);
+    throw new Error(`Error HTTP ${response.status} en consultar API-Football (${label}).`);
   }
 
   const payload = await response.json();
@@ -151,13 +190,40 @@ async function fetchFixtures({ dateISO, apiKey }) {
       Object.keys(payload.errors).length === 1 &&
       typeof payload.errors.plan === 'string'
     ) {
-      console.warn(`Avís del pla gratuït per a (${dateISO}): ${payload.errors.plan}`);
+      console.warn(`Avís del pla gratuït per a (${label}): ${payload.errors.plan}`);
       return [];
     }
     throw new Error(`API-Football ha retornat un error: ${JSON.stringify(payload.errors)}`);
   }
 
   return Array.isArray(payload?.response) ? payload.response : [];
+}
+
+function hasMeaningfulChanges(rawPrevious, nextOutput) {
+  if (!rawPrevious || typeof rawPrevious !== 'object') return true;
+  if (Boolean(rawPrevious.publicat) !== nextOutput.publicat) return true;
+  if (rawPrevious.dataJornada !== nextOutput.dataJornada) return true;
+  if (!Array.isArray(rawPrevious.partits) || rawPrevious.partits.length !== nextOutput.partits.length) {
+    return true;
+  }
+
+  for (let i = 0; i < nextOutput.partits.length; i++) {
+    const prev = rawPrevious.partits[i];
+    const curr = nextOutput.partits[i];
+    if (!prev) return true;
+    if (
+      prev.numero !== curr.numero ||
+      prev.local !== curr.local ||
+      prev.visitant !== curr.visitant ||
+      prev.signe !== curr.signe ||
+      prev.fixtureId !== curr.fixtureId ||
+      prev.dataInici !== curr.dataInici
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 async function main() {
@@ -174,8 +240,13 @@ async function main() {
     throw new Error('El fitxer jornadaEnJoc.json no té una data o llista de 15 partits vàlida.');
   }
 
-  const previousSignes = await loadPreviousSignes(dataJornada);
-  if (previousSignes.size === 15) {
+  const { saved: previousState, rawPrevious } = await loadPreviousState(
+    dataJornada,
+    jornadaRaw.partits
+  );
+
+  const alreadyFinishedCount = [...previousState.values()].filter((s) => s.signe !== null).length;
+  if (alreadyFinishedCount === 15) {
     console.log('Els 15 partits de la jornada ja estan finalitzats. No es fan peticions a l’API.');
     return;
   }
@@ -184,6 +255,7 @@ async function main() {
   const leagueIdsSet = new Set(leagueIds);
 
   const now = new Date();
+  const nowMs = now.getTime();
   const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const todayISO = formatDateISO(todayUTC, 0);
   const yesterdayISO = formatDateISO(todayUTC, -1);
@@ -191,36 +263,57 @@ async function main() {
   const jornadaDates = [-2, -1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
   const jornadaDatesSet = new Set(jornadaDates);
 
-  // Avui per defecte + repesca d'ahir només entre 00:00 i 02:30 UTC o en execució manual/push
   const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
   const isCatchUpWindowUTC = utcMinutes <= 150;
   const eventName = process.env.GITHUB_EVENT_NAME ?? '';
   const isManualOrPush = eventName === 'workflow_dispatch' || eventName === 'push';
 
-  const datesToQuery = [];
-  if (jornadaDatesSet.has(yesterdayISO) && (isCatchUpWindowUTC || isManualOrPush)) {
-    datesToQuery.push(yesterdayISO);
-  }
-  if (jornadaDatesSet.has(todayISO)) {
-    datesToQuery.push(todayISO);
-  }
+  // 1. Descobriment de fixtureId i dataInici per als partits que encara no els tenen desats
+  const missingFixtureIdsCount = jornadaRaw.partits.filter((p, idx) => {
+    const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
+    const prev = previousState.get(numero);
+    return !prev || prev.fixtureId === undefined;
+  }).length;
 
-  console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
-  console.log(
-    `Filtre local de lligues: ${leagueIds.length > 0 ? leagueIds.join(', ') : 'cap filtre de lliga'}`
-  );
-  console.log(
-    `Dates a consultar ara: ${datesToQuery.length > 0 ? datesToQuery.join(', ') : 'cap (fora de finestra de joc)'}`
-  );
+  const datesToQuery = [];
+  if (missingFixtureIdsCount > 0) {
+    if (isManualOrPush || missingFixtureIdsCount === 15) {
+      // Primera passada de la jornada o execució manual/push: descobrim tota la finestra
+      datesToQuery.push(...jornadaDates);
+    } else {
+      // En execució programada, només repesquem avui (i ahir de matinada) si falta algun partit
+      if (jornadaDatesSet.has(yesterdayISO) && isCatchUpWindowUTC) {
+        datesToQuery.push(yesterdayISO);
+      }
+      if (jornadaDatesSet.has(todayISO)) {
+        datesToQuery.push(todayISO);
+      }
+    }
+  }
 
   const seenFixtureIds = new Set();
+  const fixturesById = new Map();
   const candidateFixtures = [];
   let apiCallsCount = 0;
   let totalReceivedCount = 0;
 
+  function registerFixture(f) {
+    const fixtureId = f?.fixture?.id;
+    if (typeof fixtureId === 'number') {
+      if (seenFixtureIds.has(fixtureId)) return;
+      seenFixtureIds.add(fixtureId);
+      fixturesById.set(fixtureId, f);
+    }
+    candidateFixtures.push(f);
+  }
+
   for (const dateISO of datesToQuery) {
     apiCallsCount += 1;
-    const fixtures = await fetchFixtures({ dateISO, apiKey });
+    const fixtures = await fetchFixturesRequest({
+      params: { date: dateISO },
+      label: `date=${dateISO}`,
+      apiKey,
+    });
     totalReceivedCount += fixtures.length;
 
     for (const f of fixtures) {
@@ -228,20 +321,54 @@ async function main() {
       if (leagueIdsSet.size > 0 && (typeof leagueId !== 'number' || !leagueIdsSet.has(leagueId))) {
         continue;
       }
-
-      const fixtureId = f?.fixture?.id;
-      if (typeof fixtureId === 'number' && seenFixtureIds.has(fixtureId)) continue;
-      if (typeof fixtureId === 'number') seenFixtureIds.add(fixtureId);
-      candidateFixtures.push(f);
+      registerFixture(f);
     }
   }
 
+  // 2. Consulta agrupada per ids només per als partits pendents que ja han superat inici + 115 min
+  const pendingFixtureIdsToQuery = [];
+  for (let idx = 0; idx < jornadaRaw.partits.length; idx++) {
+    const p = jornadaRaw.partits[idx];
+    const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
+    const prev = previousState.get(numero);
+    if (!prev || prev.signe !== null || prev.fixtureId === undefined) continue;
+    if (seenFixtureIds.has(prev.fixtureId)) continue;
+
+    const kickoffMs = prev.dataInici ? Date.parse(prev.dataInici) : Number.NaN;
+    const isDueForResult =
+      Number.isNaN(kickoffMs) || nowMs >= kickoffMs + KICKOFF_FINISH_OFFSET_MS;
+
+    if (isDueForResult || isManualOrPush) {
+      pendingFixtureIdsToQuery.push(prev.fixtureId);
+    }
+  }
+
+  for (let i = 0; i < pendingFixtureIdsToQuery.length; i += MAX_IDS_PER_QUERY) {
+    const chunk = pendingFixtureIdsToQuery.slice(i, i + MAX_IDS_PER_QUERY);
+    const idsParam = chunk.join('-');
+    apiCallsCount += 1;
+    const fixtures = await fetchFixturesRequest({
+      params: { ids: idsParam },
+      label: `ids=${idsParam}`,
+      apiKey,
+    });
+    totalReceivedCount += fixtures.length;
+
+    for (const f of fixtures) {
+      registerFixture(f);
+    }
+  }
+
+  console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
   console.log(
-    `Peticions realitzades a l’API: ${apiCallsCount} · Partits rebuts: ${totalReceivedCount} · Filtrats per lliga: ${candidateFixtures.length}`
+    `Partits sense fixtureId desat: ${missingFixtureIdsCount} · Partits pendents en finestra de resultat (+115 min): ${pendingFixtureIdsToQuery.length}`
+  );
+  console.log(
+    `Peticions realitzades a l’API: ${apiCallsCount} · Partits rebuts: ${totalReceivedCount} · Filtrats útils: ${candidateFixtures.length}`
   );
   for (const f of candidateFixtures) {
     console.log(
-      `  [API] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.goals?.home ?? f?.score?.fulltime?.home}-${f?.goals?.away ?? f?.score?.fulltime?.away})`
+      `  [API] [#${f?.fixture?.id} · ${f?.fixture?.date}] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.goals?.home ?? f?.score?.fulltime?.home}-${f?.goals?.away ?? f?.score?.fulltime?.away})`
     );
   }
 
@@ -251,10 +378,27 @@ async function main() {
     const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
     const local = sanitizeText(p.local, 60);
     const visitant = sanitizeText(p.visitant, 60);
+    const prev = previousState.get(numero);
 
-    const matched = candidateFixtures.find(
-      (f) => teamsMatch(local, f?.teams?.home?.name) && teamsMatch(visitant, f?.teams?.away?.name)
-    );
+    const matched =
+      (prev?.fixtureId !== undefined ? fixturesById.get(prev.fixtureId) : undefined) ??
+      candidateFixtures.find(
+        (f) => teamsMatch(local, f?.teams?.home?.name) && teamsMatch(visitant, f?.teams?.away?.name)
+      );
+
+    const fixtureId =
+      typeof matched?.fixture?.id === 'number' ? matched.fixture.id : prev?.fixtureId;
+
+    const rawMatchedDate = sanitizeText(matched?.fixture?.date, 40);
+    const dataInici =
+      rawMatchedDate && !Number.isNaN(Date.parse(rawMatchedDate))
+        ? rawMatchedDate
+        : prev?.dataInici;
+
+    const metadata = {
+      ...(fixtureId !== undefined ? { fixtureId } : {}),
+      ...(dataInici !== undefined ? { dataInici } : {}),
+    };
 
     const statusShort = matched?.fixture?.status?.short;
     const homeGoals = matched?.goals?.home ?? matched?.score?.fulltime?.home;
@@ -277,16 +421,28 @@ async function main() {
         local,
         visitant,
         signe: computeSigne(numero, homeGoals, awayGoals),
+        ...metadata,
       };
     }
 
-    const savedSigne = previousSignes.get(numero);
-    if (savedSigne) {
+    if (prev?.signe) {
       finishedCount += 1;
-      return { numero, local, visitant, signe: savedSigne };
+      return {
+        numero,
+        local,
+        visitant,
+        signe: prev.signe,
+        ...metadata,
+      };
     }
 
-    return { numero, local, visitant, signe: '-' };
+    return {
+      numero,
+      local,
+      visitant,
+      signe: '-',
+      ...metadata,
+    };
   });
 
   const output = {
@@ -295,6 +451,13 @@ async function main() {
     dataActualitzacio: new Date().toISOString(),
     partits,
   };
+
+  if (!hasMeaningfulChanges(rawPrevious, output)) {
+    console.log(
+      `Sense canvis nous a desar (${finishedCount}/15 partits finalitzats). No es modifica resultats.json.`
+    );
+    return;
+  }
 
   await writeFile(RESULTATS_PATH, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
   console.log(`Resultats desats: ${finishedCount}/15 partits finalitzats.`);
