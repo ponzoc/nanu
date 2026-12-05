@@ -3,6 +3,9 @@ name: Desplegar a GitHub Pages
 on:
   push:
     branches: ['main']
+    paths-ignore:
+      - 'public/data/cron-test.txt'
+      - '.github/workflows/test-cron.yml'
   workflow_dispatch:
 
 permissions:
