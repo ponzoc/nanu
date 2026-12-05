@@ -3,7 +3,7 @@ name: Prova execució Cron
 on:
   schedule:
     # S'executa cada 15 minuts (en hora UTC)
-    - cron: '*/15 * * * *'
+    - cron: '3 */6 * * *'
   workflow_dispatch:
 
 permissions:
