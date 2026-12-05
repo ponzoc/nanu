@@ -223,8 +223,28 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
 
       if (!validSigne) continue;
 
+      const fixtureId =
+        typeof item.fixtureId === 'number' &&
+        Number.isInteger(item.fixtureId) &&
+        item.fixtureId > 0
+          ? item.fixtureId
+          : undefined;
+
+      const rawDataInici = sanitizeText(item.dataInici, 40);
+      const dataInici =
+        rawDataInici && !Number.isNaN(Date.parse(rawDataInici))
+          ? rawDataInici
+          : undefined;
+
       seenNumbers.add(numero);
-      partits.push({ numero, local, visitant, signe });
+      partits.push({
+        numero,
+        local,
+        visitant,
+        signe,
+        ...(fixtureId !== undefined ? { fixtureId } : {}),
+        ...(dataInici !== undefined ? { dataInici } : {}),
+      });
     }
   }
 
