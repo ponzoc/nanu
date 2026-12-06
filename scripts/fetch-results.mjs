@@ -11,6 +11,13 @@ const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 const KICKOFF_FINISH_OFFSET_MS = 2 * 60 * 60 * 1000; // 2 hores després de l'inici del partit
 
+const MIN_REQUEST_INTERVAL_MS = 10000; // 10000 ms = 10 segons = 6 peticions/minut (límit pla gratuït: 10/minut)
+let lastRequestTimestampMs = 0;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 const STOP_WORDS = new Set([
   'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad', 'm',
   'club', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las',
@@ -189,6 +196,12 @@ function computeSigne(numeroPartit, homeGoals, awayGoals) {
 }
 
 async function fetchApiRequest({ baseUrl, params, label, apiKey }) {
+  const elapsedMs = Date.now() - lastRequestTimestampMs;
+  if (lastRequestTimestampMs > 0 && elapsedMs < MIN_REQUEST_INTERVAL_MS) {
+    await sleep(MIN_REQUEST_INTERVAL_MS - elapsedMs);
+  }
+  lastRequestTimestampMs = Date.now();
+
   const url = new URL(baseUrl);
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
@@ -204,6 +217,11 @@ async function fetchApiRequest({ baseUrl, params, label, apiKey }) {
     },
   });
 
+  if (response.status === 429) {
+    console.warn(`Límit de peticions per minut assolit (HTTP 429) a (${label}). S'ajorna la resta.`);
+    return [];
+  }
+
   if (!response.ok) {
     throw new Error(`Error HTTP ${response.status} en consultar API-Football (${label}).`);
   }
@@ -211,6 +229,14 @@ async function fetchApiRequest({ baseUrl, params, label, apiKey }) {
   const payload = await response.json();
 
   if (hasApiErrors(payload?.errors)) {
+    if (
+      typeof payload.errors === 'object' &&
+      !Array.isArray(payload.errors) &&
+      typeof payload.errors.rateLimit === 'string'
+    ) {
+      console.warn(`Avís de límit per minut a (${label}): ${payload.errors.rateLimit}`);
+      return [];
+    }
     if (
       typeof payload.errors === 'object' &&
       !Array.isArray(payload.errors) &&
