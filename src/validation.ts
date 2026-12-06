@@ -236,11 +236,16 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
           ? rawDataInici
           : undefined;
 
+      const localCode = sanitizeText(item.localCode, 5)?.toUpperCase() ?? undefined;
+      const visitantCode = sanitizeText(item.visitantCode, 5)?.toUpperCase() ?? undefined;
+
       seenNumbers.add(numero);
       partits.push({
         numero,
         local,
         visitant,
+        ...(localCode !== undefined ? { localCode } : {}),
+        ...(visitantCode !== undefined ? { visitantCode } : {}),
         signe,
         ...(fixtureId !== undefined ? { fixtureId } : {}),
         ...(dataInici !== undefined ? { dataInici } : {}),
