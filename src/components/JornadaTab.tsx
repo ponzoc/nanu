@@ -16,20 +16,31 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
     return <p className="status-msg error">{error ?? 'No hi ha dades de la jornada.'}</p>;
   }
 
-  const isPublishedForCurrentDate =
+  const isSameJornada =
     resultats !== null &&
-    resultats.publicat &&
     resultats.dataJornada === data.dataJornada &&
     resultats.partits.length === 15;
 
+  const isPublishedForCurrentDate = isSameJornada && resultats.publicat;
+
   const resultatsMap = new Map<number, string>();
+  const codisMap = new Map<number, { localCode?: string; visitantCode?: string }>();
   let finishedMatchesCount = 0;
 
-  if (isPublishedForCurrentDate) {
+  if (isSameJornada) {
     for (const partitRes of resultats.partits) {
-      resultatsMap.set(partitRes.numero, partitRes.signe);
-      if (partitRes.signe !== '-') {
-        finishedMatchesCount += 1;
+      if (partitRes.localCode || partitRes.visitantCode) {
+        codisMap.set(partitRes.numero, {
+          localCode: partitRes.localCode,
+          visitantCode: partitRes.visitantCode,
+        });
+      }
+
+      if (isPublishedForCurrentDate) {
+        resultatsMap.set(partitRes.numero, partitRes.signe);
+        if (partitRes.signe !== '-') {
+          finishedMatchesCount += 1;
+        }
       }
     }
   }
@@ -81,16 +92,29 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
               const isPleno15 = partit.numero === 15;
               const resultatSigne = resultatsMap.get(partit.numero) ?? null;
               const hasResult = resultatSigne !== null && resultatSigne !== '-';
+              const codis = codisMap.get(partit.numero);
+              const localShort = codis?.localCode ?? partit.local;
+              const visitantShort = codis?.visitantCode ?? partit.visitant;
 
               return (
                 <tr key={partit.numero} className={isPleno15 ? 'pleno-15-row' : ''}>
                   <td className="col-num sticky-num">
                     {isPleno15 ? 'P15' : partit.numero}
                   </td>
-                  <td className="col-match sticky-match">
-                    <span className="team">{partit.local}</span>
-                    <span className="vs"> - </span>
-                    <span className="team">{partit.visitant}</span>
+                  <td
+                    className="col-match sticky-match"
+                    title={`${partit.local} - ${partit.visitant}`}
+                  >
+                    <span className="match-full">
+                      <span className="team">{partit.local}</span>
+                      <span className="vs"> - </span>
+                      <span className="team">{partit.visitant}</span>
+                    </span>
+                    <span className="match-short">
+                      <span className="team">{localShort}</span>
+                      <span className="vs"> - </span>
+                      <span className="team">{visitantShort}</span>
+                    </span>
                   </td>
                   <td className="col-result sticky-result">
                     {isPleno15 ? (
