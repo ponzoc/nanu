@@ -24,6 +24,8 @@ export interface ResultatPartit {
   numero: number;
   local: string;
   visitant: string;
+  localCode?: string;
+  visitantCode?: string;
   signe: string;
   fixtureId?: number;
   dataInici?: string;
