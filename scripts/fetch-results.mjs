@@ -439,13 +439,12 @@ async function main() {
       apiKey,
     });
 
-    if (teams.length > 0) {
-      queriedLeagueSeasons.add(key);
-      for (const entry of teams) {
-        const teamId = entry?.team?.id;
-        if (typeof teamId === 'number') {
-          teamCodeById.set(teamId, sanitizeTeamCode(entry?.team?.code) ?? null);
-        }
+    queriedLeagueSeasons.add(key);
+    
+    for (const entry of teams) {
+      const teamId = entry?.team?.id;
+      if (typeof teamId === 'number') {
+        teamCodeById.set(teamId, sanitizeTeamCode(entry?.team?.code) ?? null);
       }
     }
   }
