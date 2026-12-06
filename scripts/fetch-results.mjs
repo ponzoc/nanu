@@ -1,7 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const API_BASE_URL = 'https://v3.football.api-sports.io/fixtures';
+const API_FIXTURES_URL = 'https://v3.football.api-sports.io/fixtures';
+const API_TEAMS_URL = 'https://v3.football.api-sports.io/teams';
 const JORNADA_PATH = resolve('public/data/jornadaEnJoc.json');
 const RESULTATS_PATH = resolve('public/data/resultats.json');
 
@@ -27,6 +28,16 @@ const TOKEN_ALIASES = {
 function sanitizeText(value, maxLength = 60) {
   if (typeof value !== 'string') return '';
   return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLength);
+}
+
+function sanitizeTeamCode(value) {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .toUpperCase()
+    .slice(0, 5);
+  return cleaned.length > 0 ? cleaned : undefined;
 }
 
 function parseDateUTC(dataJornada) {
@@ -73,6 +84,16 @@ function tokenizeTeamName(name) {
     .split(/\s+/)
     .map((word) => TOKEN_ALIASES[word] ?? word)
     .filter((word) => word.length > 0 && !STOP_WORDS.has(word));
+}
+
+function deriveFallbackTeamCode(name) {
+  const tokens = tokenizeTeamName(name);
+  const base =
+    tokens.length > 0
+      ? tokens.join('')
+      : sanitizeText(name, 20).replace(/[^a-zA-Z0-9]/g, '');
+  const code = base.slice(0, 3).toUpperCase();
+  return code.length > 0 ? code : undefined;
 }
 
 function teamsMatch(expectedName, apiTeamName) {
@@ -141,10 +162,15 @@ async function loadPreviousState(dataJornada, expectedPartits) {
       const dataInici =
         rawDataInici && !Number.isNaN(Date.parse(rawDataInici)) ? rawDataInici : undefined;
 
+      const localCode = sanitizeTeamCode(item?.localCode);
+      const visitantCode = sanitizeTeamCode(item?.visitantCode);
+
       saved.set(numero, {
         signe,
         ...(fixtureId !== undefined ? { fixtureId } : {}),
         ...(dataInici !== undefined ? { dataInici } : {}),
+        ...(localCode !== undefined ? { localCode } : {}),
+        ...(visitantCode !== undefined ? { visitantCode } : {}),
       });
     }
   } catch {
@@ -163,8 +189,8 @@ function computeSigne(numeroPartit, homeGoals, awayGoals) {
   return 'X';
 }
 
-async function fetchFixturesRequest({ params, label, apiKey }) {
-  const url = new URL(API_BASE_URL);
+async function fetchApiRequest({ baseUrl, params, label, apiKey }) {
+  const url = new URL(baseUrl);
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
   }
@@ -215,6 +241,8 @@ function hasMeaningfulChanges(rawPrevious, nextOutput) {
       prev.numero !== curr.numero ||
       prev.local !== curr.local ||
       prev.visitant !== curr.visitant ||
+      prev.localCode !== curr.localCode ||
+      prev.visitantCode !== curr.visitantCode ||
       prev.signe !== curr.signe ||
       prev.fixtureId !== curr.fixtureId ||
       prev.dataInici !== curr.dataInici
@@ -246,8 +274,14 @@ async function main() {
   );
 
   const alreadyFinishedCount = [...previousState.values()].filter((s) => s.signe !== null).length;
-  if (alreadyFinishedCount === 15) {
-    console.log('Els 15 partits de la jornada ja estan finalitzats. No es fan peticions a l’API.');
+  const allCodesSaved =
+    previousState.size === 15 &&
+    [...previousState.values()].every((s) => Boolean(s.localCode && s.visitantCode));
+
+  if (alreadyFinishedCount === 15 && allCodesSaved) {
+    console.log(
+      'Els 15 partits de la jornada ja estan finalitzats i tenen els codis desats. No es fan peticions a l’API.'
+    );
     return;
   }
 
@@ -278,10 +312,8 @@ async function main() {
   const datesToQuery = [];
   if (missingFixtureIdsCount > 0) {
     if (isManualOrPush || missingFixtureIdsCount === 15) {
-      // Primera passada de la jornada o execució manual/push: descobrim tota la finestra
       datesToQuery.push(...jornadaDates);
     } else {
-      // En execució programada, només repesquem avui (i ahir de matinada) si falta algun partit
       if (jornadaDatesSet.has(yesterdayISO) && isCatchUpWindowUTC) {
         datesToQuery.push(yesterdayISO);
       }
@@ -309,7 +341,8 @@ async function main() {
 
   for (const dateISO of datesToQuery) {
     apiCallsCount += 1;
-    const fixtures = await fetchFixturesRequest({
+    const fixtures = await fetchApiRequest({
+      baseUrl: API_FIXTURES_URL,
       params: { date: dateISO },
       label: `date=${dateISO}`,
       apiKey,
@@ -325,29 +358,33 @@ async function main() {
     }
   }
 
-  // 2. Consulta agrupada per ids només per als partits pendents que ja han superat inici + 115 min
-  const pendingFixtureIdsToQuery = [];
+  // 2. Consulta agrupada per ids per als partits pendents (+115 min) o que encara no tenen codis desats
+  const fixtureIdsToQuery = [];
   for (let idx = 0; idx < jornadaRaw.partits.length; idx++) {
     const p = jornadaRaw.partits[idx];
     const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
     const prev = previousState.get(numero);
-    if (!prev || prev.signe !== null || prev.fixtureId === undefined) continue;
+    if (!prev || prev.fixtureId === undefined) continue;
     if (seenFixtureIds.has(prev.fixtureId)) continue;
+
+    const needsCodes = !prev.localCode || !prev.visitantCode;
+    if (prev.signe !== null && !needsCodes) continue;
 
     const kickoffMs = prev.dataInici ? Date.parse(prev.dataInici) : Number.NaN;
     const isDueForResult =
       Number.isNaN(kickoffMs) || nowMs >= kickoffMs + KICKOFF_FINISH_OFFSET_MS;
 
-    if (isDueForResult || isManualOrPush) {
-      pendingFixtureIdsToQuery.push(prev.fixtureId);
+    if (needsCodes || isDueForResult || isManualOrPush) {
+      fixtureIdsToQuery.push(prev.fixtureId);
     }
   }
 
-  for (let i = 0; i < pendingFixtureIdsToQuery.length; i += MAX_IDS_PER_QUERY) {
-    const chunk = pendingFixtureIdsToQuery.slice(i, i + MAX_IDS_PER_QUERY);
+  for (let i = 0; i < fixtureIdsToQuery.length; i += MAX_IDS_PER_QUERY) {
+    const chunk = fixtureIdsToQuery.slice(i, i + MAX_IDS_PER_QUERY);
     const idsParam = chunk.join('-');
     apiCallsCount += 1;
-    const fixtures = await fetchFixturesRequest({
+    const fixtures = await fetchApiRequest({
+      baseUrl: API_FIXTURES_URL,
       params: { ids: idsParam },
       label: `ids=${idsParam}`,
       apiKey,
@@ -359,22 +396,8 @@ async function main() {
     }
   }
 
-  console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
-  console.log(
-    `Partits sense fixtureId desat: ${missingFixtureIdsCount} · Partits pendents en finestra de resultat (+115 min): ${pendingFixtureIdsToQuery.length}`
-  );
-  console.log(
-    `Peticions realitzades a l’API: ${apiCallsCount} · Partits rebuts: ${totalReceivedCount} · Filtrats útils: ${candidateFixtures.length}`
-  );
-  for (const f of candidateFixtures) {
-    console.log(
-      `  [API] [#${f?.fixture?.id} · ${f?.fixture?.date}] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.goals?.home ?? f?.score?.fulltime?.home}-${f?.goals?.away ?? f?.score?.fulltime?.away})`
-    );
-  }
-
-  let finishedCount = 0;
-
-  const partits = jornadaRaw.partits.map((p, idx) => {
+  // 3. Emparellament dels 15 partits i obtenció dels codis curts (/teams) per lliga i temporada
+  const resolvedMatches = jornadaRaw.partits.map((p, idx) => {
     const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
     const local = sanitizeText(p.local, 60);
     const visitant = sanitizeText(p.visitant, 60);
@@ -386,6 +409,63 @@ async function main() {
         (f) => teamsMatch(local, f?.teams?.home?.name) && teamsMatch(visitant, f?.teams?.away?.name)
       );
 
+    return { numero, local, visitant, prev, matched };
+  });
+
+  const leagueSeasonsToQuery = new Map();
+  for (const item of resolvedMatches) {
+    const needsCodes = !item.prev?.localCode || !item.prev?.visitantCode;
+    if (!needsCodes) continue;
+
+    const leagueId = item.matched?.league?.id;
+    const season = item.matched?.league?.season;
+    if (typeof leagueId === 'number' && typeof season === 'number') {
+      const key = `${leagueId}-${season}`;
+      if (!leagueSeasonsToQuery.has(key)) {
+        leagueSeasonsToQuery.set(key, { leagueId, season });
+      }
+    }
+  }
+
+  const teamCodeById = new Map();
+  const queriedLeagueSeasons = new Set();
+
+  for (const [key, { leagueId, season }] of leagueSeasonsToQuery.entries()) {
+    apiCallsCount += 1;
+    const teams = await fetchApiRequest({
+      baseUrl: API_TEAMS_URL,
+      params: { league: String(leagueId), season: String(season) },
+      label: `teams league=${leagueId}&season=${season}`,
+      apiKey,
+    });
+
+    if (teams.length > 0) {
+      queriedLeagueSeasons.add(key);
+      for (const entry of teams) {
+        const teamId = entry?.team?.id;
+        if (typeof teamId === 'number') {
+          teamCodeById.set(teamId, sanitizeTeamCode(entry?.team?.code) ?? null);
+        }
+      }
+    }
+  }
+
+  console.log(`Dates de la jornada: ${jornadaDates.join(', ')}`);
+  console.log(
+    `Partits sense fixtureId desat: ${missingFixtureIdsCount} · Consultats per id: ${fixtureIdsToQuery.length} · Lligues consultades a /teams: ${leagueSeasonsToQuery.size}`
+  );
+  console.log(
+    `Peticions totals a l’API: ${apiCallsCount} · Partits rebuts: ${totalReceivedCount} · Filtrats útils: ${candidateFixtures.length}`
+  );
+  for (const f of candidateFixtures) {
+    console.log(
+      `  [API] [#${f?.fixture?.id} · ${f?.fixture?.date}] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.goals?.home ?? f?.score?.fulltime?.home}-${f?.goals?.away ?? f?.score?.fulltime?.away})`
+    );
+  }
+
+  let finishedCount = 0;
+
+  const partits = resolvedMatches.map(({ numero, local, visitant, prev, matched }) => {
     const fixtureId =
       typeof matched?.fixture?.id === 'number' ? matched.fixture.id : prev?.fixtureId;
 
@@ -395,7 +475,27 @@ async function main() {
         ? rawMatchedDate
         : prev?.dataInici;
 
+    const homeTeamId = matched?.teams?.home?.id;
+    const awayTeamId = matched?.teams?.away?.id;
+    const leagueSeasonKey =
+      typeof matched?.league?.id === 'number' && typeof matched?.league?.season === 'number'
+        ? `${matched.league.id}-${matched.league.season}`
+        : null;
+    const wasLeagueQueried = leagueSeasonKey !== null && queriedLeagueSeasons.has(leagueSeasonKey);
+
+    const apiHomeCode = typeof homeTeamId === 'number' ? teamCodeById.get(homeTeamId) : undefined;
+    const apiAwayCode = typeof awayTeamId === 'number' ? teamCodeById.get(awayTeamId) : undefined;
+
+    const localCode =
+      prev?.localCode ??
+      (apiHomeCode ?? (wasLeagueQueried ? deriveFallbackTeamCode(local) : undefined));
+    const visitantCode =
+      prev?.visitantCode ??
+      (apiAwayCode ?? (wasLeagueQueried ? deriveFallbackTeamCode(visitant) : undefined));
+
     const metadata = {
+      ...(localCode !== undefined ? { localCode } : {}),
+      ...(visitantCode !== undefined ? { visitantCode } : {}),
       ...(fixtureId !== undefined ? { fixtureId } : {}),
       ...(dataInici !== undefined ? { dataInici } : {}),
     };
