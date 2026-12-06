@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "06/12/2026",
-  "dataActualitzacio": "2026-12-05T20:20:41.134Z",
+  "dataActualitzacio": "2026-12-06T00:29:19.622Z",
   "partits": [
     {
       "numero": 1,
@@ -31,7 +31,7 @@
       "numero": 4,
       "local": "Barcelona (M)",
       "visitant": "Celta (M)",
-      "signe": "-",
+      "signe": "1",
       "fixtureId": 1570476,
       "dataInici": "2026-12-05T20:00:00+00:00"
     },
@@ -71,7 +71,9 @@
       "numero": 9,
       "local": "Burgos (M)",
       "visitant": "Cádiz (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570048,
+      "dataInici": "2026-12-07T15:15:00+00:00"
     },
     {
       "numero": 10,
@@ -93,7 +95,9 @@
       "numero": 12,
       "local": "Córdoba (M)",
       "visitant": "Las Palmas (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570052,
+      "dataInici": "2026-12-07T17:30:00+00:00"
     },
     {
       "numero": 13,
@@ -115,7 +119,9 @@
       "numero": 15,
       "local": "Sevilla (M)",
       "visitant": "Málaga (M)",
-      "signe": "-"
+      "signe": "-",
+      "fixtureId": 1570481,
+      "dataInici": "2026-12-07T20:00:00+00:00"
     }
   ]
 }
