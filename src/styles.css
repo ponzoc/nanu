@@ -469,14 +469,35 @@ body {
   display: none;
 }
 
-/* Adaptació de columnes fixes de la butlleta en mòbils estrets */
+/* Adaptació de columnes i mides de la butlleta en mòbils estrets (360px - 430px) */
 @media (max-width: 640px) {
+  .app-shell {
+    padding: 0.5rem;
+  }
+
+  .quiniela-table {
+    font-size: 0.78rem;
+  }
+
+  .quiniela-table th,
+  .quiniela-table td {
+    padding: 0.35rem 0.25rem;
+  }
+
   .quiniela-table .sticky-num,
   .quiniela-table .sticky-match,
   .quiniela-table .sticky-result {
     position: static;
     left: auto;
     z-index: auto;
+  }
+
+  .quiniela-table .col-num {
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    padding-left: 0.15rem;
+    padding-right: 0.15rem;
   }
 
   .quiniela-table .match-full {
@@ -488,9 +509,36 @@ body {
   }
 
   .quiniela-table .col-match {
-    width: auto;
-    min-width: 92px;
-    max-width: none;
+    width: 88px;
+    min-width: 88px;
+    max-width: 88px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .quiniela-table .result-boxes {
+    gap: 2px;
+  }
+
+  .quiniela-table .result-sign-box {
+    min-width: 19px;
+    padding: 0.05rem 0.15rem;
+    font-size: 0.72rem;
+  }
+
+  .quiniela-table .sign-box {
+    min-width: 21px;
+    padding: 0.05rem 0.2rem;
+    font-size: 0.75rem;
+  }
+
+  .quiniela-table .sign-pleno {
+    min-width: 30px;
+  }
+
+  .quiniela-table .col-bet {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
   }
 }
 
