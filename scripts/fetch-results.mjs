@@ -195,6 +195,8 @@ async function fetchApiRequest({ baseUrl, params, label, apiKey }) {
     url.searchParams.set(key, value);
   }
 
+  console.log(`[API GET] ${url.toString()}`);
+  
   const response = await fetch(url, {
     signal: AbortSignal.timeout(15000),
     headers: {
