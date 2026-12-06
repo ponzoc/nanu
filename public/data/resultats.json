@@ -1,13 +1,15 @@
 {
   "publicat": true,
   "dataJornada": "06/12/2026",
-  "dataActualitzacio": "2026-12-06T00:29:19.622Z",
+  "dataActualitzacio": "2026-12-06T23:11:57.129Z",
   "partits": [
     {
       "numero": 1,
       "local": "Racing Santander (M)",
       "visitant": "Deportivo (M)",
       "signe": "2",
+      "localCode": "SAN",
+      "visitantCode": "COR",
       "fixtureId": 1570479,
       "dataInici": "2026-12-05T13:00:00+00:00"
     },
@@ -16,6 +18,8 @@
       "local": "Rayo Vallecano (M)",
       "visitant": "Levante (M)",
       "signe": "1",
+      "localCode": "RAY",
+      "visitantCode": "LEV",
       "fixtureId": 1570480,
       "dataInici": "2026-12-05T15:15:00+00:00"
     },
@@ -24,6 +28,8 @@
       "local": "Villarreal (M)",
       "visitant": "Real Sociedad (M)",
       "signe": "1",
+      "localCode": "VIL",
+      "visitantCode": "RSO",
       "fixtureId": 1570482,
       "dataInici": "2026-12-05T17:30:00+00:00"
     },
@@ -32,6 +38,8 @@
       "local": "Barcelona (M)",
       "visitant": "Celta (M)",
       "signe": "1",
+      "localCode": "BAR",
+      "visitantCode": "CEL",
       "fixtureId": 1570476,
       "dataInici": "2026-12-05T20:00:00+00:00"
     },
@@ -39,7 +47,9 @@
       "numero": 5,
       "local": "Osasuna (M)",
       "visitant": "Elche (M)",
-      "signe": "-",
+      "signe": "1",
+      "localCode": "OSA",
+      "visitantCode": "ELC",
       "fixtureId": 1570478,
       "dataInici": "2026-12-06T13:00:00+00:00"
     },
@@ -47,7 +57,9 @@
       "numero": 6,
       "local": "Athletic Club (M)",
       "visitant": "Real Madrid (M)",
-      "signe": "-",
+      "signe": "X",
+      "localCode": "BIL",
+      "visitantCode": "REA",
       "fixtureId": 1570474,
       "dataInici": "2026-12-06T15:15:00+00:00"
     },
@@ -55,7 +67,9 @@
       "numero": 7,
       "local": "Getafe (M)",
       "visitant": "Valencia (M)",
-      "signe": "-",
+      "signe": "2",
+      "localCode": "GET",
+      "visitantCode": "VAL",
       "fixtureId": 1570477,
       "dataInici": "2026-12-06T17:30:00+00:00"
     },
@@ -63,7 +77,9 @@
       "numero": 8,
       "local": "At. Madrid (M)",
       "visitant": "Betis (M)",
-      "signe": "-",
+      "signe": "2",
+      "localCode": "ATM",
+      "visitantCode": "BET",
       "fixtureId": 1570475,
       "dataInici": "2026-12-06T20:00:00+00:00"
     },
@@ -72,6 +88,8 @@
       "local": "Burgos (M)",
       "visitant": "Cádiz (M)",
       "signe": "-",
+      "localCode": "BUR",
+      "visitantCode": "CAD",
       "fixtureId": 1570048,
       "dataInici": "2026-12-07T15:15:00+00:00"
     },
@@ -79,7 +97,9 @@
       "numero": 10,
       "local": "Castellón (M)",
       "visitant": "Almería (M)",
-      "signe": "-",
+      "signe": "1",
+      "localCode": "CAS",
+      "visitantCode": "ALM",
       "fixtureId": 1570049,
       "dataInici": "2026-12-06T15:15:00+00:00"
     },
@@ -87,7 +107,9 @@
       "numero": 11,
       "local": "Ceuta (M)",
       "visitant": "Albacete (M)",
-      "signe": "-",
+      "signe": "X",
+      "localCode": "CEU",
+      "visitantCode": "ALB",
       "fixtureId": 1570051,
       "dataInici": "2026-12-06T17:30:00+00:00"
     },
@@ -96,6 +118,8 @@
       "local": "Córdoba (M)",
       "visitant": "Las Palmas (M)",
       "signe": "-",
+      "localCode": "COR",
+      "visitantCode": "PAL",
       "fixtureId": 1570052,
       "dataInici": "2026-12-07T17:30:00+00:00"
     },
@@ -104,6 +128,8 @@
       "local": "Sabadell (M)",
       "visitant": "Eibar (M)",
       "signe": "X",
+      "localCode": "SAB",
+      "visitantCode": "EIB",
       "fixtureId": 1570056,
       "dataInici": "2026-12-05T15:15:00+00:00"
     },
@@ -111,7 +137,9 @@
       "numero": 14,
       "local": "Sporting (M)",
       "visitant": "Granada (M)",
-      "signe": "-",
+      "signe": "X",
+      "localCode": "GIJ",
+      "visitantCode": "GRA",
       "fixtureId": 1570053,
       "dataInici": "2026-12-06T17:30:00+00:00"
     },
@@ -120,6 +148,8 @@
       "local": "Sevilla (M)",
       "visitant": "Málaga (M)",
       "signe": "-",
+      "localCode": "SEV",
+      "visitantCode": "MAL",
       "fixtureId": 1570481,
       "dataInici": "2026-12-07T20:00:00+00:00"
     }
