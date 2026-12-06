@@ -465,6 +465,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.match-short {
+  display: none;
+}
+
 /* Adaptació de columnes fixes de la butlleta en mòbils estrets */
 @media (max-width: 640px) {
   .quiniela-table .sticky-num,
@@ -475,9 +479,17 @@ body {
     z-index: auto;
   }
 
+  .quiniela-table .match-full {
+    display: none;
+  }
+
+  .quiniela-table .match-short {
+    display: inline;
+  }
+
   .quiniela-table .col-match {
     width: auto;
-    min-width: 175px;
+    min-width: 92px;
     max-width: none;
   }
 }
