@@ -4,6 +4,7 @@ export interface Partit {
   numero: number; // 1..15
   local: string;
   visitant: string;
+  dataInici?: string;
 }
 
 export interface ApostaPersona {
