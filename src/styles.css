@@ -428,21 +428,30 @@ body {
 
 .result-sign-active {
   font-weight: 700;
-  /*
-  background: #fef08a;
-  color: var(--quiniela-red-dark);
-  */
   background: var(--quiniela-red);
   color: #ffffff;
   border-color: var(--quiniela-red);
 }
 
+.result-schedule-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 80px; /* Amplada equivalent a 3 caselles (24px) + 2 separacions (0.25rem) */
+  padding: 0.05rem 0.2rem;
+  font-size: 0.65rem;
+  font-weight: 400;
+  line-height: 1.05;
+  vertical-align: middle;
+}
+
+.result-schedule-date,
+.result-schedule-time {
+  display: block;
+}
+
 .bet-hit {
-  /*
-  background: #dcfce7;
-  border-color: #15803d;
-  color: #14532d;
-  */
   background: #2aad5e;
   border-color: #2aad5e;
   color: #ffffff;
