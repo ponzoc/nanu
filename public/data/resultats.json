@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "06/12/2026",
-  "dataActualitzacio": "2026-12-06T23:11:57.129Z",
+  "dataActualitzacio": "2026-12-07T20:24:08.606Z",
   "partits": [
     {
       "numero": 1,
@@ -87,7 +87,7 @@
       "numero": 9,
       "local": "Burgos (M)",
       "visitant": "Cádiz (M)",
-      "signe": "-",
+      "signe": "1",
       "localCode": "BUR",
       "visitantCode": "CAD",
       "fixtureId": 1570048,
@@ -117,7 +117,7 @@
       "numero": 12,
       "local": "Córdoba (M)",
       "visitant": "Las Palmas (M)",
-      "signe": "-",
+      "signe": "1",
       "localCode": "COR",
       "visitantCode": "PAL",
       "fixtureId": 1570052,
