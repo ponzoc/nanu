@@ -97,9 +97,9 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
               const visitantShort = codis?.visitantCode ?? partit.visitant;
 
               return (
-                <tr key={partit.numero} className={isPleno15 ? 'pleno-15-row' : ''}>
+                <tr key={partit.numero} className="">
                   <td className="col-num sticky-num">
-                    {isPleno15 ? 'P15' : partit.numero}
+                    {partit.numero}
                   </td>
                   <td
                     className="col-match sticky-match"
