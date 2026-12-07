@@ -9,6 +9,24 @@ interface JornadaTabProps {
 }
 
 const OPCIONS_1X2 = ['1', 'X', '2'] as const;
+const DIES_SETMANA = ['Dg', 'Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds'] as const;
+
+function formatDataInici(isoDate?: string): { data: string; hora: string } | null {
+  if (!isoDate) return null;
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const diaSetmana = DIES_SETMANA[date.getDay()];
+  const dia = date.getDate();
+  const mes = date.getMonth() + 1;
+  const hores = String(date.getHours()).padStart(2, '0');
+  const minuts = String(date.getMinutes()).padStart(2, '0');
+
+  return {
+    data: `${diaSetmana} ${dia}/${mes}`,
+    hora: `${hores}:${minuts}h`,
+  };
+}
 
 export function JornadaTab({ loading, data, resultats, resultatsError, error }: JornadaTabProps) {
   if (loading) return <p className="status-msg">Carregant la jornada actual...</p>;
@@ -25,6 +43,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
 
   const resultatsMap = new Map<number, string>();
   const codisMap = new Map<number, { localCode?: string; visitantCode?: string }>();
+  const dataIniciMap = new Map<number, string>();
   let finishedMatchesCount = 0;
 
   if (isSameJornada) {
@@ -34,6 +53,10 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
           localCode: partitRes.localCode,
           visitantCode: partitRes.visitantCode,
         });
+      }
+
+      if (partitRes.dataInici) {
+        dataIniciMap.set(partitRes.numero, partitRes.dataInici);
       }
 
       if (isPublishedForCurrentDate) {
@@ -92,6 +115,9 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
               const isPleno15 = partit.numero === 15;
               const resultatSigne = resultatsMap.get(partit.numero) ?? null;
               const hasResult = resultatSigne !== null && resultatSigne !== '-';
+              const horariInici = !hasResult
+                ? formatDataInici(dataIniciMap.get(partit.numero))
+                : null;
               const codis = codisMap.get(partit.numero);
               const localShort = codis?.localCode ?? partit.local;
               const visitantShort = codis?.visitantCode ?? partit.visitant;
@@ -117,7 +143,15 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
                     </span>
                   </td>
                   <td className="col-result sticky-result">
-                    {isPleno15 ? (
+                    {!hasResult && horariInici ? (
+                      <div
+                        className="sign-box result-schedule-box"
+                        title={`Inici del partit: ${horariInici.data} ${horariInici.hora}`}
+                      >
+                        <span className="result-schedule-date">{horariInici.data}</span>
+                        <span className="result-schedule-time">{horariInici.hora}</span>
+                      </div>
+                    ) : isPleno15 ? (
                       hasResult ? (
                         <span className="sign-box sign-pleno result-sign-active">
                           {resultatSigne}
