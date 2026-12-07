@@ -97,7 +97,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
               const visitantShort = codis?.visitantCode ?? partit.visitant;
 
               return (
-                <tr key={partit.numero} className="">
+                <tr key={partit.numero} className={isPleno15 ? 'pleno-15-row' : ''}>
                   <td className="col-num sticky-num">
                     {partit.numero}
                   </td>
