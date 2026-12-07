@@ -535,6 +535,13 @@ body {
     font-size: 0.72rem;
   }
 
+  .quiniela-table .result-schedule-box {
+    width: 61px; /* Amplada equivalent a 3 caselles (19px) + 2 separacions (2px) */
+    padding: 0.05rem 0.1rem;
+    font-size: 0.58rem;
+    line-height: 1.05;
+  }
+  
   .quiniela-table .sign-box {
     min-width: 21px;
     padding: 0.05rem 0.2rem;
