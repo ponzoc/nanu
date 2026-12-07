@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "06/12/2026",
-  "dataActualitzacio": "2026-12-07T20:24:08.606Z",
+  "dataActualitzacio": "2026-12-07T21:57:57.799Z",
   "partits": [
     {
       "numero": 1,
@@ -147,7 +147,7 @@
       "numero": 15,
       "local": "Sevilla (M)",
       "visitant": "Málaga (M)",
-      "signe": "-",
+      "signe": "6-1",
       "localCode": "SEV",
       "visitantCode": "MAL",
       "fixtureId": 1570481,
