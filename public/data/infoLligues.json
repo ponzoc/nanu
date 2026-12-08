@@ -53,28 +53,28 @@
         {
           "id": 497,
           "name": "AS Roma",
-          "code": "",
+          "code": "ROM",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/497.png"
         },
         {
           "id": 228,
           "name": "Sporting CP",
-          "code": "",
+          "code": "SPO",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/228.png"
         },
         {
           "id": 66,
           "name": "Aston Villa",
-          "code": "",
+          "code": "AST",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/66.png"
         },
         {
           "id": 85,
           "name": "Paris Saint Germain",
-          "code": "",
+          "code": "PSG",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/85.png"
         },
@@ -123,14 +123,14 @@
         {
           "id": 492,
           "name": "Napoli",
-          "code": "",
+          "code": "NAP",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/492.png"
         },
         {
           "id": 569,
           "name": "Club Brugge KV",
-          "code": "",
+          "code": "CLU",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/569.png"
         },
@@ -221,28 +221,28 @@
         {
           "id": 40,
           "name": "Liverpool",
-          "code": "",
+          "code": "LIV",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/40.png"
         },
         {
           "id": 212,
           "name": "FC Porto",
-          "code": "",
+          "code": "POR",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/212.png"
         },
         {
           "id": 197,
           "name": "PSV Eindhoven",
-          "code": "",
+          "code": "PSV",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/197.png"
         },
         {
           "id": 530,
           "name": "Atletico Madrid",
-          "code": "",
+          "code": "ATM",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/530.png"
         },

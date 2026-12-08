@@ -1,7 +1,7 @@
 {
   "publicat": false,
   "dataJornada": "09/12/2026",
-  "dataActualitzacio": "2026-12-08T18:20:46.690Z",
+  "dataActualitzacio": "2026-12-08T18:29:31.046Z",
   "partits": [
     {
       "numero": 1,
@@ -25,25 +25,37 @@
     },
     {
       "numero": 3,
-      "local": "Roma",
-      "visitant": "Sporting Lisboa",
-      "signe": "-"
+      "local": "AS Roma",
+      "visitant": "Sporting CP",
+      "signe": "-",
+      "localCode": "ROM",
+      "visitantCode": "SPO",
+      "fixtureId": 1635615,
+      "dataInici": "2026-12-08T20:00:00+00:00"
     },
     {
       "numero": 4,
-      "local": "Aston Villa FC",
-      "visitant": "PSG",
-      "signe": "-"
+      "local": "Aston Villa",
+      "visitant": "Paris Saint Germain",
+      "signe": "-",
+      "localCode": "AST",
+      "visitantCode": "PSG",
+      "fixtureId": 1635618,
+      "dataInici": "2026-12-08T20:00:00+00:00"
     },
     {
       "numero": 5,
-      "local": "Nápoles",
-      "visitant": "Brujas",
-      "signe": "-"
+      "local": "Napoli",
+      "visitant": "Club Brugge",
+      "signe": "-",
+      "localCode": "NAP",
+      "visitantCode": "CLU",
+      "fixtureId": 1635699,
+      "dataInici": "2026-12-08T20:00:00+00:00"
     },
     {
       "numero": 6,
-      "local": "Betis",
+      "local": "Real Betis",
       "visitant": "Como 1907",
       "signe": "-",
       "localCode": "BET",
@@ -54,25 +66,33 @@
     {
       "numero": 7,
       "local": "Borusia Dortmund",
-      "visitant": "Inter Milan",
+      "visitant": "Inter",
       "signe": "-"
     },
     {
       "numero": 8,
       "local": "PSV Eindhoven",
-      "visitant": "Cádiz (M)",
-      "signe": "-"
+      "visitant": "Atletico Madrid",
+      "signe": "-",
+      "localCode": "PSV",
+      "visitantCode": "ATM",
+      "fixtureId": 1635706,
+      "dataInici": "2026-12-09T20:00:00+00:00"
     },
     {
       "numero": 9,
       "local": "Liverpool",
-      "visitant": "Oporto",
-      "signe": "-"
+      "visitant": "FC Porto",
+      "signe": "-",
+      "localCode": "LIV",
+      "visitantCode": "POR",
+      "fixtureId": 1635687,
+      "dataInici": "2026-12-09T20:00:00+00:00"
     },
     {
       "numero": 10,
       "local": "Lens",
-      "visitant": "Bodo-Glimt",
+      "visitant": "Bodo/Glimt",
       "signe": "-",
       "localCode": "LEN",
       "visitantCode": "BOD",
