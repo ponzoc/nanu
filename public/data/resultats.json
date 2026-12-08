@@ -1,18 +1,22 @@
 {
   "publicat": false,
   "dataJornada": "09/12/2026",
-  "dataActualitzacio": "2026-12-08T18:17:09.672Z",
+  "dataActualitzacio": "2026-12-08T18:20:46.690Z",
   "partits": [
     {
       "numero": 1,
       "local": "Villarreal",
-      "visitant": "",
-      "signe": "-"
+      "visitant": "Sabah FA",
+      "signe": "-",
+      "localCode": "VIL",
+      "visitantCode": "SAB",
+      "fixtureId": 1635749,
+      "dataInici": "2026-12-08T17:45:00+00:00"
     },
     {
       "numero": 2,
       "local": "Manchester United",
-      "visitant": "Leipzig",
+      "visitant": "RB Leipzig",
       "signe": "-",
       "localCode": "MUN",
       "visitantCode": "LEI",
