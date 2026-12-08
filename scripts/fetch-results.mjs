@@ -6,6 +6,7 @@ const API_TEAMS_URL = 'https://v3.football.api-sports.io/teams';
 const JORNADA_PATH = resolve('public/data/jornadaEnJoc.json');
 const RESULTATS_PATH = resolve('public/data/resultats.json');
 const INFO_LLIGUES_PATH = resolve('public/data/infoLligues.json');
+const RANQUING_PATH = resolve('public/data/ranquing.json');
 
 const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN']);
 const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
@@ -148,6 +149,21 @@ async function loadInfoLligues() {
 }
 
 /**
+ * Carrega public/data/ranquing.json. Si no existeix, retorna { participants: [] }.
+ */
+async function loadRanquing() {
+  try {
+    const raw = JSON.parse(await readFile(RANQUING_PATH, 'utf8'));
+    if (raw && Array.isArray(raw.participants)) {
+      return raw;
+    }
+  } catch {
+    // Si encara no existeix ranquing.json o no és llegible, comencem des de zero
+  }
+  return { participants: [] };
+}
+
+/**
  * Busca el codi d'un equip dins de infoLligues.json pel seu ID.
  */
 function findTeamCodeInInfoLligues(infoLligues, teamId) {
@@ -173,7 +189,6 @@ function upsertLeagueAndTeamsFromFixture(infoLligues, fixture) {
 
   let changed = false;
 
-  // 1. Buscar o crear la lliga per id + season
   let leagueEntry = infoLligues.leagues.find(
     (l) => l.id === apiLeague.id && l.season === apiLeague.season
   );
@@ -197,7 +212,6 @@ function upsertLeagueAndTeamsFromFixture(infoLligues, fixture) {
     changed = true;
   }
 
-  // 2. Afegir els equips (local i visitant) si encara no existeixen en aquesta lliga
   const fixtureTeams = [fixture?.teams?.home, fixture?.teams?.away];
   for (const apiTeam of fixtureTeams) {
     if (typeof apiTeam?.id !== 'number') continue;
@@ -396,6 +410,130 @@ function hasMeaningfulChanges(rawPrevious, nextOutput) {
   return false;
 }
 
+function hasRanquingChanges(rawPrevious, nextParticipants) {
+  if (!rawPrevious || typeof rawPrevious !== 'object') return true;
+  if (typeof rawPrevious.dataActualitzacio !== 'string' || !rawPrevious.dataActualitzacio) {
+    return true;
+  }
+  if (!Array.isArray(rawPrevious.participants)) return true;
+  if (rawPrevious.participants.length !== nextParticipants.length) return true;
+
+  for (let i = 0; i < nextParticipants.length; i++) {
+    const prev = rawPrevious.participants[i];
+    const curr = nextParticipants[i];
+    if (!prev) return true;
+    if (prev.nom !== curr.nom || prev.premis !== curr.premis) return true;
+    if (!Array.isArray(prev.jornades) || prev.jornades.length !== curr.jornades.length) {
+      return true;
+    }
+    for (let j = 0; j < curr.jornades.length; j++) {
+      if (prev.jornades[j] !== curr.jornades[j]) return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Calcula els encerts de la jornada actual (1 punt per cada partit encertat, inclòs el Ple al 15)
+ * i actualitza public/data/ranquing.json amb la longitud exacta de numeroJornada.
+ */
+async function syncRanquing({ jornadaRaw, numeroJornada, partits }) {
+  const ranquingRaw = await loadRanquing();
+
+  const signeByNumero = new Map();
+  for (const p of partits) {
+    if (typeof p.numero === 'number' && typeof p.signe === 'string' && p.signe !== '-') {
+      signeByNumero.set(p.numero, p.signe.trim().toUpperCase());
+    }
+  }
+
+  const apostesList = Array.isArray(jornadaRaw.apostes) ? jornadaRaw.apostes : [];
+  const encertsByNom = new Map();
+
+  for (const aposta of apostesList) {
+    const nom = sanitizeText(aposta?.nom, 30);
+    if (!nom) continue;
+
+    const signes = Array.isArray(aposta?.signes) ? aposta.signes : [];
+    let encerts = 0;
+
+    for (let idx = 0; idx < jornadaRaw.partits.length; idx++) {
+      const numero =
+        typeof jornadaRaw.partits[idx]?.numero === 'number'
+          ? jornadaRaw.partits[idx].numero
+          : idx + 1;
+      const signeOficial = signeByNumero.get(numero);
+      if (!signeOficial) continue;
+
+      const signeAposta =
+        typeof signes[idx] === 'string' ? signes[idx].trim().toUpperCase() : '';
+      if (signeAposta === signeOficial) {
+        encerts += 1;
+      }
+    }
+
+    encertsByNom.set(nom, encerts);
+  }
+
+  const seenParticipants = new Set();
+  const updatedParticipants = [];
+
+  // 1. Actualitzem els participants ja existents a ranquing.json
+  for (const p of ranquingRaw.participants) {
+    const nom = sanitizeText(p?.nom, 30);
+    if (!nom || seenParticipants.has(nom)) continue;
+    seenParticipants.add(nom);
+
+    const premis = typeof p?.premis === 'number' && Number.isFinite(p.premis) ? p.premis : 0;
+    const prevJornades = Array.isArray(p?.jornades) ? p.jornades : [];
+
+    const nextJornades = Array.from({ length: numeroJornada - 1 }, (_, i) => {
+      const val = prevJornades[i];
+      return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+    });
+
+    nextJornades.push(encertsByNom.get(nom) ?? 0);
+
+    updatedParticipants.push({
+      nom,
+      premis,
+      jornades: nextJornades,
+    });
+  }
+
+  // 2. Afegim els nous participants d'apostes que encara no existien a ranquing.json
+  for (const aposta of apostesList) {
+    const nom = sanitizeText(aposta?.nom, 30);
+    if (!nom || seenParticipants.has(nom)) continue;
+    seenParticipants.add(nom);
+
+    const nextJornades = Array.from({ length: numeroJornada - 1 }, () => 0);
+    nextJornades.push(encertsByNom.get(nom) ?? 0);
+
+    updatedParticipants.push({
+      nom,
+      premis: 0,
+      jornades: nextJornades,
+    });
+  }
+
+  if (!hasRanquingChanges(ranquingRaw, updatedParticipants)) {
+    console.log('Sense canvis nous a desar a ranquing.json.');
+    return;
+  }
+
+  const nextRanquing = {
+    dataActualitzacio: new Date().toISOString(),
+    participants: updatedParticipants,
+  };
+
+  await writeFile(RANQUING_PATH, `${JSON.stringify(nextRanquing, null, 2)}\n`, 'utf8');
+  console.log(
+    `Fitxer public/data/ranquing.json actualitzat (Jornada ${numeroJornada}, ${updatedParticipants.length} participants).`
+  );
+}
+
 async function main() {
   const apiKey = process.env.API_FOOTBALL_KEY?.trim();
   if (!apiKey) {
@@ -405,9 +543,17 @@ async function main() {
   const jornadaRaw = JSON.parse(await readFile(JORNADA_PATH, 'utf8'));
   const dataJornada = typeof jornadaRaw.dataJornada === 'string' ? jornadaRaw.dataJornada.trim() : '';
   const baseDate = parseDateUTC(dataJornada);
+  const numeroJornada =
+    typeof jornadaRaw.numeroJornada === 'number' &&
+    Number.isInteger(jornadaRaw.numeroJornada) &&
+    jornadaRaw.numeroJornada > 0
+      ? jornadaRaw.numeroJornada
+      : null;
 
-  if (!baseDate || !Array.isArray(jornadaRaw.partits) || jornadaRaw.partits.length !== 15) {
-    throw new Error('El fitxer jornadaEnJoc.json no té una data o llista de 15 partits vàlida.');
+  if (!baseDate || !numeroJornada || !Array.isArray(jornadaRaw.partits) || jornadaRaw.partits.length !== 15) {
+    throw new Error(
+      'El fitxer jornadaEnJoc.json no té un número de jornada, data o llista de 15 partits vàlida.'
+    );
   }
 
   const infoLligues = await loadInfoLligues();
@@ -427,6 +573,19 @@ async function main() {
     console.log(
       'Els 15 partits de la jornada ja estan finalitzats i tenen els codis desats. No es fan peticions a l’API.'
     );
+
+    const completedPartits = jornadaRaw.partits.map((p, idx) => {
+      const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
+      const prev = previousState.get(numero);
+      return {
+        numero,
+        local: sanitizeText(p.local, 60),
+        visitant: sanitizeText(p.visitant, 60),
+        signe: prev?.signe ?? '-',
+      };
+    });
+
+    await syncRanquing({ jornadaRaw, numeroJornada, partits: completedPartits });
     return;
   }
 
@@ -449,7 +608,7 @@ async function main() {
 
   // 1. Agrupació dels partits pendents (nous, sense codi o que ja han superat +2h des de l'inici)
   const datesToQuerySet = new Set();
-  const dueKickoffSlots = new Map(); // dataInici -> llista de números de partit
+  const dueKickoffSlots = new Map();
   let pendingMatchesCount = 0;
 
   for (let idx = 0; idx < jornadaRaw.partits.length; idx++) {
@@ -534,7 +693,6 @@ async function main() {
       }
       registerFixture(f);
 
-      // Aprofitem les dades del partit per mantenir public/data/infoLligues.json
       if (upsertLeagueAndTeamsFromFixture(infoLligues, f)) {
         infoLliguesChanged = true;
       }
@@ -558,7 +716,7 @@ async function main() {
   });
 
   // 3. Obtenció de codis curts: primer des de infoLligues.json i només si falta, via /teams?id=...
-  const teamsToQuery = new Map(); // teamId -> fallbackName
+  const teamsToQuery = new Map();
   const teamCodeById = new Map();
 
   for (const { local, visitant, prev, matched } of resolvedMatches) {
@@ -629,7 +787,6 @@ async function main() {
     );
   }
 
-  // Desem infoLligues.json si hi ha hagut noves lligues, equips o codis
   if (infoLliguesChanged) {
     await writeFile(INFO_LLIGUES_PATH, `${JSON.stringify(infoLligues, null, 2)}\n`, 'utf8');
     console.log('Fitxer public/data/infoLligues.json actualitzat.');
@@ -650,7 +807,6 @@ async function main() {
     const homeTeamId = matched?.teams?.home?.id;
     const awayTeamId = matched?.teams?.away?.id;
 
-    // Prioritzem el codi de infoLligues.json / API i, si no, mantenim el que ja tenia resultats.json
     const localCode =
       (typeof homeTeamId === 'number' ? teamCodeById.get(homeTeamId) ?? undefined : undefined) ??
       prev?.localCode;
@@ -717,15 +873,17 @@ async function main() {
     partits,
   };
 
-  if (!hasMeaningfulChanges(rawPrevious, output)) {
+  if (hasMeaningfulChanges(rawPrevious, output)) {
+    await writeFile(RESULTATS_PATH, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
+    console.log(`Resultats desats: ${finishedCount}/15 partits finalitzats.`);
+  } else {
     console.log(
       `Sense canvis nous a desar (${finishedCount}/15 partits finalitzats). No es modifica resultats.json.`
     );
-    return;
   }
 
-  await writeFile(RESULTATS_PATH, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
-  console.log(`Resultats desats: ${finishedCount}/15 partits finalitzats.`);
+  // Sincronitzem public/data/ranquing.json amb els encerts de la jornada actual
+  await syncRanquing({ jornadaRaw, numeroJornada, partits });
 }
 
 main().catch((err) => {
