@@ -78,7 +78,7 @@ export function RanquingTab({ loading, data, ranquing, numeroJornadaActual, resu
         <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           <span className="quiniela-meta">
-            Jornada {numJornades} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
+            Jornada {numeroJornadaActual} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
           </span>
         </div>
       </div>
