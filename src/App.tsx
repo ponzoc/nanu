@@ -107,9 +107,9 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="logo-slot" aria-label="Logo pilota punxada">
+        <div className="logo-slot" aria-label="Logo NANU">
           {/* Espai per substituir per una imatge si es vol, amb SVG per defecte */}
-          {logoTactica}
+          <img src={logoTactica} alt="" width={76} height={76} aria-hidden="true" className="logo-svg" />
         </div>
         <div className="header-titles">
           <h1>NANU</h1>
