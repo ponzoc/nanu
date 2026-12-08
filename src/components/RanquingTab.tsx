@@ -1,9 +1,11 @@
-import type { RanquingData } from '../types';
+import type { JornadaEnJoc, RanquingData, ResultatsJornada } from '../types';
 
 interface RanquingTabProps {
   loading: boolean;
+  data: JornadaEnJoc | null;
   ranquing: RanquingData | null;
   numeroJornadaActual: number | null;
+  resultats: ResultatsJornada | null;
   error: string | null;
 }
 
@@ -26,7 +28,17 @@ function formatDataActualitzacio(isoDate?: string): string | null {
   return `${dia}/${mes}/${any} ${hores}:${minuts}h`;
 }
 
-export function RanquingTab({ loading, ranquing, numeroJornadaActual, error }: RanquingTabProps) {
+function isJornadaFinalitzada(data: JornadaEnJoc | null, resultats: ResultatsJornada | null): boolean {
+  if (!data || !resultats) return false;
+  if (resultats.dataJornada !== data.dataJornada) return false;
+  if (!resultats.publicat || resultats.partits.length !== data.partits.length) return false;
+  if (data.partits.length === 0) return false;
+
+  const finishedMatchesCount = resultats.partits.filter((p) => p.signe !== '-').length;
+  return finishedMatchesCount === data.partits.length;
+}
+
+export function RanquingTab({ loading, data, ranquing, numeroJornadaActual, resultats, error }: RanquingTabProps) {
   if (loading) return <p className="status-msg">Carregant el rànquing...</p>;
   if (error || !ranquing || numeroJornadaActual === null) {
     return <p className="status-msg error">{error ?? 'No hi ha dades del rànquing.'}</p>;
@@ -37,9 +49,8 @@ export function RanquingTab({ loading, ranquing, numeroJornadaActual, error }: R
     { length: totalJornades },
     (_, i) => `J${i + 1}`
   );
-
   const ultimaActualitzacio = formatDataActualitzacio(ranquing.dataActualitzacio);
-
+  const finalitzada = isJornadaFinalitzada(data, resultats);
   const filesOrdenades = ranquing.participants
     .map((participant) => {
       const punts = columnesJornada.reduce(
@@ -67,7 +78,7 @@ export function RanquingTab({ loading, ranquing, numeroJornadaActual, error }: R
         <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           <span className="quiniela-meta">
-            Jornada {numeroJornadaActual} · {ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'FINALITZADA'}
+            Jornada {numJornades} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
           </span>
         </div>
       </div>
