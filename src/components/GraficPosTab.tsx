@@ -23,6 +23,20 @@ interface HoveredPoint {
   color: string;
 }
 
+function formatDataActualitzacio(isoDate?: string): string | null {
+  if (!isoDate) return null;
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const dia = String(date.getDate()).padStart(2, '0');
+  const mes = String(date.getMonth() + 1).padStart(2, '0');
+  const any = date.getFullYear();
+  const hores = String(date.getHours()).padStart(2, '0');
+  const minuts = String(date.getMinutes()).padStart(2, '0');
+
+  return `${dia}/${mes}/${any} ${hores}:${minuts}h`;
+}
+
 export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabProps) {
   const [selectedParticipant, setSelectedParticipant] = useState<string | null>(null);
   const [hoveredPoint, setHoveredPoint] = useState<HoveredPoint | null>(null);
@@ -31,6 +45,8 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
   if (error || !data) return <p className="status-msg error">{error ?? 'No hi ha dades de la jornada.'}</p>;
   if (!ranquing) return <p className="status-msg error">No s'han pogut carregar les dades.</p>;
 
+  const ultimaActualitzacio = formatDataActualitzacio(ranquing.dataActualitzacio);
+  
   const numJornades = ranquing.participants[0]?.jornades.length ?? 0;
 
   if (numJornades === 0) {
@@ -104,8 +120,7 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
       <div className="quiniela-banner">
         <span className="quiniela-brand">La Quiniela</span>
         <span className="quiniela-meta">
-          Progressió després de {numJornades}{' '}
-          {numJornades === 1 ? 'jornada' : 'jornades'}
+          Jornada {numJornades} · {ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'FINALITZADA'}
         </span>
       </div>
 
