@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { JornadaEnJoc, RanquingData } from '../types';
+import type { JornadaEnJoc, RanquingData, ResultatsJornada } from '../types';
 import { PARTICIPANT_COLORS, sortParticipantsForChart } from '../utils/chartConfig';
 import { EvolutionLineChart, type ChartSeriesItem } from './EvolutionLineChart';
 
@@ -7,6 +7,7 @@ interface GraficPosTabProps {
   loading: boolean;
   data: JornadaEnJoc | null;
   ranquing: RanquingData | null;
+  resultats: ResultatsJornada | null;
   error: string | null;
 }
 
@@ -37,7 +38,17 @@ function formatDataActualitzacio(isoDate?: string): string | null {
   return `${dia}/${mes}/${any} ${hores}:${minuts}h`;
 }
 
-export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabProps) {
+function isJornadaFinalitzada(data: JornadaEnJoc | null, resultats: ResultatsJornada | null): boolean {
+  if (!data || !resultats) return false;
+  if (resultats.dataJornada !== data.dataJornada) return false;
+  if (!resultats.publicat || resultats.partits.length !== data.partits.length) return false;
+  if (data.partits.length === 0) return false;
+
+  const finishedMatchesCount = resultats.partits.filter((p) => p.signe !== '-').length;
+  return finishedMatchesCount === data.partits.length;
+}
+
+export function GraficPosTab({ loading, data, ranquing, resultats, error }: GraficPosTabProps) {
   const [selectedParticipant, setSelectedParticipant] = useState<string | null>(null);
   const [hoveredPoint, setHoveredPoint] = useState<HoveredPoint | null>(null);
 
@@ -46,7 +57,7 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
   if (!ranquing) return <p className="status-msg error">No s'han pogut carregar les dades.</p>;
 
   const ultimaActualitzacio = formatDataActualitzacio(ranquing.dataActualitzacio);
-  
+  const finalitzada = isJornadaFinalitzada(data, resultats);
   const numJornades = ranquing.participants[0]?.jornades.length ?? 0;
 
   if (numJornades === 0) {
@@ -120,7 +131,7 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
       <div className="quiniela-banner">
         <span className="quiniela-brand">La Quiniela</span>
         <span className="quiniela-meta">
-          Jornada {numJornades} · {ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'FINALITZADA'}
+          Jornada {numJornades} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
         </span>
       </div>
 
