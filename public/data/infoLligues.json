@@ -1,1 +1,266 @@
-
+{
+  "leagues": [
+    {
+      "id": 2,
+      "name": "UEFA Champions League",
+      "country": "World",
+      "logo": "https://media.api-sports.io/football/leagues/2.png",
+      "flag": "",
+      "season": 2026,
+      "teams": [
+        {
+          "id": 759,
+          "name": "Viking",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/759.png"
+        },
+        {
+          "id": 209,
+          "name": "Feyenoord",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/209.png"
+        },
+        {
+          "id": 533,
+          "name": "Villarreal",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/533.png"
+        },
+        {
+          "id": 13976,
+          "name": "Sabah FA",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/13976.png"
+        },
+        {
+          "id": 575,
+          "name": "AEK Athens FC",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/575.png"
+        },
+        {
+          "id": 645,
+          "name": "Galatasaray",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/645.png"
+        },
+        {
+          "id": 497,
+          "name": "AS Roma",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/497.png"
+        },
+        {
+          "id": 228,
+          "name": "Sporting CP",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/228.png"
+        },
+        {
+          "id": 66,
+          "name": "Aston Villa",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/66.png"
+        },
+        {
+          "id": 85,
+          "name": "Paris Saint Germain",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/85.png"
+        },
+        {
+          "id": 529,
+          "name": "Barcelona",
+          "code": "BAR",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/529.png"
+        },
+        {
+          "id": 50,
+          "name": "Manchester City",
+          "code": "MCI",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/50.png"
+        },
+        {
+          "id": 157,
+          "name": "Bayern München",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/157.png"
+        },
+        {
+          "id": 560,
+          "name": "Slavia Praha",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/560.png"
+        },
+        {
+          "id": 33,
+          "name": "Manchester United",
+          "code": "MUN",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/33.png"
+        },
+        {
+          "id": 173,
+          "name": "RB Leipzig",
+          "code": "LEI",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/173.png"
+        },
+        {
+          "id": 492,
+          "name": "Napoli",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/492.png"
+        },
+        {
+          "id": 569,
+          "name": "Club Brugge KV",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/569.png"
+        },
+        {
+          "id": 543,
+          "name": "Real Betis",
+          "code": "BET",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/543.png"
+        },
+        {
+          "id": 895,
+          "name": "Como",
+          "code": "COM",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/895.png"
+        },
+        {
+          "id": 656,
+          "name": "Slovan Bratislava",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/656.png"
+        },
+        {
+          "id": 550,
+          "name": "Shakhtar Donetsk",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/550.png"
+        },
+        {
+          "id": 42,
+          "name": "Arsenal",
+          "code": "ARS",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/42.png"
+        },
+        {
+          "id": 541,
+          "name": "Real Madrid",
+          "code": "REA",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/541.png"
+        },
+        {
+          "id": 165,
+          "name": "Borussia Dortmund",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/165.png"
+        },
+        {
+          "id": 505,
+          "name": "Inter",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/505.png"
+        },
+        {
+          "id": 1026,
+          "name": "Lask Linz",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/1026.png"
+        },
+        {
+          "id": 611,
+          "name": "Fenerbahçe",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/611.png"
+        },
+        {
+          "id": 116,
+          "name": "Lens",
+          "code": "LEN",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/116.png"
+        },
+        {
+          "id": 327,
+          "name": "Bodo/Glimt",
+          "code": "BOD",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/327.png"
+        },
+        {
+          "id": 40,
+          "name": "Liverpool",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/40.png"
+        },
+        {
+          "id": 212,
+          "name": "FC Porto",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/212.png"
+        },
+        {
+          "id": 197,
+          "name": "PSV Eindhoven",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/197.png"
+        },
+        {
+          "id": 530,
+          "name": "Atletico Madrid",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/530.png"
+        },
+        {
+          "id": 172,
+          "name": "VfB Stuttgart",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/172.png"
+        },
+        {
+          "id": 79,
+          "name": "Lille",
+          "code": "",
+          "country": "World",
+          "logo": "https://media.api-sports.io/football/teams/79.png"
+        }
+      ]
+    }
+  ]
+}
