@@ -128,8 +128,8 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
         {hoveredPoint ? (
           <span>
             <strong style={{ color: hoveredPoint.color }}>{hoveredPoint.nom}</strong> ·{' '}
-            <strong>J{hoveredPoint.jornadaIndex + 1}</strong>: +{hoveredPoint.diferencia} punts
-            sobre l'últim ({hoveredPoint.acumulat} acumulats · mínim: {hoveredPoint.minJornada})
+            <strong>J{hoveredPoint.jornadaIndex + 1}</strong> · {hoveredPoint.acumulat} punts
+            ({hoveredPoint.diferencia} punts sobre l'últim classificat amb {hoveredPoint.minJornada} punts)
           </span>
         ) : (
           <span className="chart-hint">
