@@ -12,17 +12,33 @@ const euroFormatter = new Intl.NumberFormat('ca-ES', {
   currency: 'EUR',
 });
 
-export function RanquingTab({ loading, ranquing, numeroJornadaActual, error, }: RanquingTabProps) {
+function formatDataActualitzacio(isoDate?: string): string | null {
+  if (!isoDate) return null;
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const dia = String(date.getDate()).padStart(2, '0');
+  const mes = String(date.getMonth() + 1).padStart(2, '0');
+  const any = date.getFullYear();
+  const hores = String(date.getHours()).padStart(2, '0');
+  const minuts = String(date.getMinutes()).padStart(2, '0');
+
+  return `${dia}/${mes}/${any} ${hores}:${minuts}h`;
+}
+
+export function RanquingTab({ loading, ranquing, numeroJornadaActual, error }: RanquingTabProps) {
   if (loading) return <p className="status-msg">Carregant el rànquing...</p>;
   if (error || !ranquing || numeroJornadaActual === null) {
     return <p className="status-msg error">{error ?? 'No hi ha dades del rànquing.'}</p>;
   }
 
-  const totalJornadesAnteriors = Math.max(0, numeroJornadaActual - 1);
+  const totalJornades = Math.max(0, numeroJornadaActual);
   const columnesJornada = Array.from(
-    { length: totalJornadesAnteriors },
+    { length: totalJornades },
     (_, i) => `J${i + 1}`
   );
+
+  const ultimaActualitzacio = formatDataActualitzacio(ranquing.dataActualitzacio);
 
   const filesOrdenades = ranquing.participants
     .map((participant) => {
@@ -51,7 +67,9 @@ export function RanquingTab({ loading, ranquing, numeroJornadaActual, error, }: 
         <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           <span className="quiniela-meta">
-            Rànquing actual
+            {ultimaActualitzacio
+              ? `Actualitzat: ${ultimaActualitzacio}`
+              : 'Rànquing actual'}
           </span>
         </div>
       </div>
