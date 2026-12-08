@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Consultar API-Football i generar resultats.json
+      - name: Consultar API-Football i generar resultats.json i infoLligues.json
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: node scripts/fetch-results.mjs
@@ -33,11 +33,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "$(git status --porcelain public/data/resultats.json)" ]; then
+          if [ -n "$(git status --porcelain public/data/resultats.json public/data/infoLligues.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/data/resultats.json
-            git commit -m "chore: actualitza resultats oficials"
+            git add public/data/resultats.json public/data/infoLligues.json
+            git commit -m "chore: actualitza resultats oficials i infoLligues"
             git push
             gh workflow run deploy.yml
           fi
