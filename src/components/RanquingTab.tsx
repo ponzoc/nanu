@@ -1,10 +1,10 @@
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from '../types';
+import { formatDataActualitzacio, isJornadaFinalitzada } from '../utils/funcionsUtils';
 
 interface RanquingTabProps {
   loading: boolean;
   data: JornadaEnJoc | null;
   ranquing: RanquingData | null;
-  numeroJornadaActual: number | null;
   resultats: ResultatsJornada | null;
   error: string | null;
 }
@@ -14,37 +14,13 @@ const euroFormatter = new Intl.NumberFormat('ca-ES', {
   currency: 'EUR',
 });
 
-function formatDataActualitzacio(isoDate?: string): string | null {
-  if (!isoDate) return null;
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return null;
-
-  const dia = String(date.getDate()).padStart(2, '0');
-  const mes = String(date.getMonth() + 1).padStart(2, '0');
-  const any = date.getFullYear();
-  const hores = String(date.getHours()).padStart(2, '0');
-  const minuts = String(date.getMinutes()).padStart(2, '0');
-
-  return `${dia}/${mes}/${any} ${hores}:${minuts}h`;
-}
-
-function isJornadaFinalitzada(data: JornadaEnJoc | null, resultats: ResultatsJornada | null): boolean {
-  if (!data || !resultats) return false;
-  if (resultats.dataJornada !== data.dataJornada) return false;
-  if (!resultats.publicat || resultats.partits.length !== data.partits.length) return false;
-  if (data.partits.length === 0) return false;
-
-  const finishedMatchesCount = resultats.partits.filter((p) => p.signe !== '-').length;
-  return finishedMatchesCount === data.partits.length;
-}
-
-export function RanquingTab({ loading, data, ranquing, numeroJornadaActual, resultats, error }: RanquingTabProps) {
+export function RanquingTab({ loading, data, ranquing, resultats, error }: RanquingTabProps) {
   if (loading) return <p className="status-msg">Carregant el rànquing...</p>;
-  if (error || !ranquing || numeroJornadaActual === null) {
+  if (error || !ranquing || !data) {
     return <p className="status-msg error">{error ?? 'No hi ha dades del rànquing.'}</p>;
   }
 
-  const totalJornades = Math.max(0, numeroJornadaActual);
+  const totalJornades = Math.max(0, data.numeroJornada);
   const columnesJornada = Array.from(
     { length: totalJornades },
     (_, i) => `J${i + 1}`
@@ -78,7 +54,7 @@ export function RanquingTab({ loading, data, ranquing, numeroJornadaActual, resu
         <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           <span className="quiniela-meta">
-            Jornada {numeroJornadaActual} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
+            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
           </span>
         </div>
       </div>
