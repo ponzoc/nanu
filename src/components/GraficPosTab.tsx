@@ -134,7 +134,7 @@ export function GraficPosTab({ loading, data, ranquing, error }: GraficPosTabPro
         ) : (
           <span className="chart-hint">
             Passa el ratolí per un punt per veure el detall o clica un nom a la llegenda per
-            destacar-lo.
+            destacar la seva progressió.
           </span>
         )}
       </div>
