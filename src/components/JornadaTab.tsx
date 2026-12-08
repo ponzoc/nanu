@@ -9,7 +9,7 @@ interface JornadaTabProps {
 }
 
 const OPCIONS_1X2 = ['1', 'X', '2'] as const;
-const DIES_SETMANA = ['Dg', 'Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds'] as const;
+const DIES_SETMANA = ['dg.', 'dl.', 'dt.', 'dc.', 'dj.', 'dv.', 'ds.'] as const;
 
 function formatDataInici(isoDate?: string): { data: string; hora: string } | null {
   if (!isoDate) return null;
