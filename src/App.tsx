@@ -240,7 +240,7 @@ export default function App() {
           className={`tab-btn ${activeTab === 'grafic-pos' ? 'active' : ''}`}
           onClick={() => setActiveTab('grafic-pos')}
         >
-          Moviments
+          Progrés
         </button>
       </nav>
 
