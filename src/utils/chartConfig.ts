@@ -5,14 +5,14 @@ export const PARTICIPANT_COLORS = [
   '#ff8800', // Taronja
   '#ffff00', // Groc
   '#00ff00', // Verd
+  '#00ff88', // Verd-Cian
   '#00ffff', // Cian
-  '#ff0fff', // Rosa
   '#0000ff', // Blau
-  '#4d7c0f', // Verd oliva
+  '#000088', // Blau fosc
+  '#ff00ff', // Rosa
+  '#8800ff', // Lila
   '#b45309', // Marró torrat
-  '#4338ca', // Indi
   '#0f766e', // Verd maragda
-  '#334155', // Pissarra
 ] as const;
 
 export const CHART_MARGIN = {
