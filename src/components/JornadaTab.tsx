@@ -1,5 +1,5 @@
 import type { JornadaEnJoc, ResultatsJornada } from '../types';
-import { isJornadaFinalitzada } from '../utils/jornadaUtils';
+import { isJornadaFinalitzada } from '../utils/funcionsUtils';
 
 interface JornadaTabProps {
   loading: boolean;
