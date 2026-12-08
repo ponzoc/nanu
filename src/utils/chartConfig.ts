@@ -8,9 +8,9 @@ export const PARTICIPANT_COLORS = [
   '#00ff00', // Verd
   '#ff8800', // Taronja
   '#00ffff', // Cian
-  '#C77138', // Marró clar
+  '#007500', // Verd fosc
   '#8800ff', // Lila
-  '#b45309', // Marró torrat
+  '#b45309', // Marró
   '#00ff88', // Verd-Cian
   '#0f766e', // Verd maragda
 ] as const;
