@@ -1,13 +1,13 @@
 import type { RanquingParticipant } from '../types';
 
 export const PARTICIPANT_COLORS = [
-  '#c8102e', // Vermell Quiniela
-  '#1d4ed8', // Blau intens
-  '#15803d', // Verd fosc
-  '#d97706', // Ambre
-  '#7c3aed', // Violeta
-  '#0891b2', // Cian fosc
-  '#be185d', // Magenta
+  '#ff0000', // Vermell
+  '#ff8800', // Taronja
+  '#ffff00', // Groc
+  '#00ff00', // Verd
+  '#00ffff', // Cian
+  '#ff0fff', // Rosa
+  '#0000ff', // Blau
   '#4d7c0f', // Verd oliva
   '#b45309', // Marró torrat
   '#4338ca', // Indi
