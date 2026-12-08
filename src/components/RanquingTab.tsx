@@ -25,7 +25,6 @@ export function RanquingTab({ loading, data, ranquing, resultats, error }: Ranqu
     { length: totalJornades },
     (_, i) => `J${i + 1}`
   );
-  const ultimaActualitzacio = formatDataActualitzacio(ranquing.dataActualitzacio);
   const finalitzada = isJornadaFinalitzada(data, resultats);
   const filesOrdenades = ranquing.participants
     .map((participant) => {
@@ -54,7 +53,7 @@ export function RanquingTab({ loading, data, ranquing, resultats, error }: Ranqu
         <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           <span className="quiniela-meta">
-            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
+            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : 'EN JOC'}
           </span>
         </div>
       </div>
