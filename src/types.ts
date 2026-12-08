@@ -47,6 +47,7 @@ export interface RanquingParticipant {
 }
 
 export interface RanquingData {
+  dataActualitzacio?: string;
   participants: RanquingParticipant[];
 }
 
