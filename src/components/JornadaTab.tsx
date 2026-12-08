@@ -1,4 +1,5 @@
 import type { JornadaEnJoc, ResultatsJornada } from '../types';
+import { isJornadaFinalitzada } from '../utils/jornadaUtils';
 
 interface JornadaTabProps {
   loading: boolean;
@@ -40,7 +41,8 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
     resultats.partits.length === 15;
 
   const isPublishedForCurrentDate = isSameJornada && resultats.publicat;
-
+  const finalitzada = isJornadaFinalitzada(data, resultats);
+  
   const resultatsMap = new Map<number, string>();
   const codisMap = new Map<number, { localCode?: string; visitantCode?: string }>();
   const dataIniciMap = new Map<number, string>();
@@ -68,9 +70,6 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
     }
   }
 
-  const isJornadaFinalitzada =
-    data.partits.length > 0 && finishedMatchesCount === data.partits.length;
-
   const encertsPerParticipant = data.apostes.map((aposta) =>
     data.partits.reduce((acc, partit, idx) => {
       const signeOficial = resultatsMap.get(partit.numero);
@@ -94,7 +93,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
             </span>
           )}
           <span className="quiniela-meta">
-            Jornada {data.numeroJornada} · {isJornadaFinalitzada ? 'FINALITZADA' : 'EN JOC'}
+            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : 'EN JOC'}
           </span>
         </div>
       </div>
