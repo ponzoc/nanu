@@ -1,13 +1,13 @@
 {
-  "publicat": false,
+  "publicat": true,
   "dataJornada": "09/12/2026",
-  "dataActualitzacio": "2026-12-08T18:35:33.346Z",
+  "dataActualitzacio": "2026-12-08T21:17:58.318Z",
   "partits": [
     {
       "numero": 1,
       "local": "Villarreal",
       "visitant": "Sabah FA",
-      "signe": "-",
+      "signe": "1",
       "localCode": "VIL",
       "visitantCode": "SAB",
       "fixtureId": 1635749,
