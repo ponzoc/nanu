@@ -1,18 +1,18 @@
 import type { RanquingParticipant } from '../types';
 
 export const PARTICIPANT_COLORS = [
-  '#ff3030', // Vermell
-  '#ff8030', // Taronja
-  '#ffff30', // Groc
-  '#80ff30', // Verd clar
-  '#30ff30', // Verd
-  '#30ff80', // Cian
-  '#30ffff', // Blau clar
-  '#3080ff', // Blau mig
-  '#3030ff', // Blau fosc
-  '#8030ff', // Lila
-  '#ff30ff', // Rosa clar
-  '#ff3080', // Rosa
+  '#cc3030', // Vermell
+  '#cc8030', // Taronja
+  '#cccc30', // Groc
+  '#80cc30', // Verd clar
+  '#30cc30', // Verd
+  '#30cc80', // Cian
+  '#30cccc', // Blau clar
+  '#3080cc', // Blau mig
+  '#3030cc', // Blau fosc
+  '#8030cc', // Lila
+  '#cc30cc', // Rosa clar
+  '#cc3080', // Rosa
 ] as const;
 
 export const CHART_MARGIN = {
