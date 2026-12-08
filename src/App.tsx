@@ -258,8 +258,9 @@ export default function App() {
         {activeTab === 'ranquing' && (
           <RanquingTab
             loading={ranquingState.loading || jornadaState.loading}
+			data={jornadaState.data}
             ranquing={ranquingState.data}
-            numeroJornadaActual={jornadaState.data?.numeroJornada ?? null}
+            resultats={resultatsState.resultats}
             error={ranquingState.error ?? jornadaState.error}
           />
         )}
@@ -269,7 +270,7 @@ export default function App() {
             loading={ranquingState.loading}
             data={jornadaState.data}
             ranquing={ranquingState.data}
-			resultats={ranquingState.resultats}
+			resultats={resultatsState.resultats}
             error={ranquingState.error}
           />
         )}
