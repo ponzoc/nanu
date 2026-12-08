@@ -68,6 +68,9 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
     }
   }
 
+  const isJornadaFinalitzada =
+    data.partits.length > 0 && finishedMatchesCount === data.partits.length;
+
   const encertsPerParticipant = data.apostes.map((aposta) =>
     data.partits.reduce((acc, partit, idx) => {
       const signeOficial = resultatsMap.get(partit.numero);
@@ -91,7 +94,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
             </span>
           )}
           <span className="quiniela-meta">
-            Jornada {data.numeroJornada} · {data.dataJornada}
+            Jornada {data.numeroJornada} · {isJornadaFinalitzada ? 'FINALITZADA' : 'EN JOC'}
           </span>
         </div>
       </div>
