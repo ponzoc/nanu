@@ -1,5 +1,5 @@
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from '../types';
-import { formatDataActualitzacio, isJornadaFinalitzada } from '../utils/funcionsUtils';
+import { isJornadaFinalitzada } from '../utils/funcionsUtils';
 
 interface RanquingTabProps {
   loading: boolean;
