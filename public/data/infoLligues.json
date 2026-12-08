@@ -179,14 +179,14 @@
         {
           "id": 165,
           "name": "Borussia Dortmund",
-          "code": "",
+          "code": "DOR",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/165.png"
         },
         {
           "id": 505,
           "name": "Inter",
-          "code": "",
+          "code": "INT",
           "country": "World",
           "logo": "https://media.api-sports.io/football/teams/505.png"
         },

@@ -1,7 +1,7 @@
 {
   "publicat": false,
   "dataJornada": "09/12/2026",
-  "dataActualitzacio": "2026-12-08T18:29:31.046Z",
+  "dataActualitzacio": "2026-12-08T18:35:33.346Z",
   "partits": [
     {
       "numero": 1,
@@ -65,9 +65,13 @@
     },
     {
       "numero": 7,
-      "local": "Borusia Dortmund",
+      "local": "Borussia Dortmund",
       "visitant": "Inter",
-      "signe": "-"
+      "signe": "-",
+      "localCode": "DOR",
+      "visitantCode": "INT",
+      "fixtureId": 1635650,
+      "dataInici": "2026-12-09T20:00:00+00:00"
     },
     {
       "numero": 8,
