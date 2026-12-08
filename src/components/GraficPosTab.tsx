@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada } from '../types';
 import { PARTICIPANT_COLORS, sortParticipantsForChart } from '../utils/chartConfig';
-import { formatDataActualitzacio, isJornadaFinalitzada } from '../utils/funcionsUtils';
+import { isJornadaFinalitzada } from '../utils/funcionsUtils';
 import { EvolutionLineChart, type ChartSeriesItem } from './EvolutionLineChart';
 
 interface GraficPosTabProps {
@@ -33,7 +33,6 @@ export function GraficPosTab({ loading, data, ranquing, resultats, error }: Graf
   if (error || !data) return <p className="status-msg error">{error ?? 'No hi ha dades de la jornada.'}</p>;
   if (!ranquing) return <p className="status-msg error">No s'han pogut carregar les dades.</p>;
 
-  const ultimaActualitzacio = formatDataActualitzacio(ranquing.dataActualitzacio);
   const finalitzada = isJornadaFinalitzada(data, resultats);
   const numJornades = ranquing.participants[0]?.jornades.length ?? 0;
 
@@ -108,7 +107,7 @@ export function GraficPosTab({ loading, data, ranquing, resultats, error }: Graf
       <div className="quiniela-banner">
         <span className="quiniela-brand">La Quiniela</span>
         <span className="quiniela-meta">
-          Jornada {numJornades} · {finalitzada ? 'FINALITZADA' : ultimaActualitzacio ? `EN JOC [última actualització: ${ultimaActualitzacio}]` : 'EN JOC'}
+          Jornada {numJornades} · {finalitzada ? 'FINALITZADA' : 'EN JOC'}
         </span>
       </div>
 
