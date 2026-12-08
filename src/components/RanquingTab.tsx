@@ -17,7 +17,7 @@ const euroFormatter = new Intl.NumberFormat('ca-ES', {
 export function RanquingTab({ loading, data, ranquing, resultats, error }: RanquingTabProps) {
   if (loading) return <p className="status-msg">Carregant el rànquing...</p>;
   if (error || !ranquing || !data) {
-    return <p className="status-msg error">{error ?? '.No hi ha dades del rànquing.'}</p>;
+    return <p className="status-msg error">{error ?? 'No hi ha dades del rànquing.'}</p>;
   }
 
   const totalJornades = Math.max(0, data.numeroJornada);
