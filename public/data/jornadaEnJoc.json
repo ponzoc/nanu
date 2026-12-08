@@ -23,7 +23,7 @@
     { "numero": 4, "local": "Aston Villa", "visitant": "Paris Saint Germain"},
     { "numero": 5, "local": "Napoli", "visitant": "Club Brugge"},
     { "numero": 6, "local": "Real Betis", "visitant": "Como 1907"},
-    { "numero": 7, "local": "Borusia Dortmund", "visitant": "Inter"},
+    { "numero": 7, "local": "Borussia Dortmund", "visitant": "Inter"},
     { "numero": 8, "local": "PSV Eindhoven", "visitant": "Atletico Madrid"},
     { "numero": 9, "local": "Liverpool", "visitant": "FC Porto"},
     { "numero": 10, "local": "Lens", "visitant": "Bodo/Glimt"},
