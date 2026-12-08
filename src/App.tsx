@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { logoTactica } from './img/logo-tactica.svg'
+import logoTactica from './img/logo-tactica.svg'
 import { JornadaTab } from './components/JornadaTab';
 import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
