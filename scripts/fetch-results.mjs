@@ -5,6 +5,7 @@ const API_FIXTURES_URL = 'https://v3.football.api-sports.io/fixtures';
 const API_TEAMS_URL = 'https://v3.football.api-sports.io/teams';
 const JORNADA_PATH = resolve('public/data/jornadaEnJoc.json');
 const RESULTATS_PATH = resolve('public/data/resultats.json');
+const INFO_LLIGUES_PATH = resolve('public/data/infoLligues.json');
 
 const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN']);
 const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
@@ -34,6 +35,11 @@ const TOKEN_ALIASES = {
 function sanitizeText(value, maxLength = 60) {
   if (typeof value !== 'string') return '';
   return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLength);
+}
+
+function sanitizeUrl(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
 }
 
 function sanitizeTeamCode(value) {
@@ -124,6 +130,115 @@ function hasApiErrors(errorsField) {
 function isValidSavedSigne(numero, signe) {
   if (typeof signe !== 'string') return false;
   return numero < 15 ? VALID_SIGNES_1_14.has(signe) : PLENO_15_REGEX.test(signe);
+}
+
+/**
+ * Carrega public/data/infoLligues.json. Si no existeix, retorna { leagues: [] }.
+ */
+async function loadInfoLligues() {
+  try {
+    const raw = JSON.parse(await readFile(INFO_LLIGUES_PATH, 'utf8'));
+    if (raw && Array.isArray(raw.leagues)) {
+      return raw;
+    }
+  } catch {
+    // Si encara no existeix infoLligues.json o no és llegible, comencem des de zero
+  }
+  return { leagues: [] };
+}
+
+/**
+ * Busca el codi d'un equip dins de infoLligues.json pel seu ID.
+ */
+function findTeamCodeInInfoLligues(infoLligues, teamId) {
+  if (typeof teamId !== 'number') return undefined;
+  for (const league of infoLligues.leagues) {
+    if (!Array.isArray(league.teams)) continue;
+    const found = league.teams.find((t) => t.id === teamId);
+    const code = sanitizeTeamCode(found?.code);
+    if (code) return code;
+  }
+  return undefined;
+}
+
+/**
+ * Afegeix la lliga (id + season) i els equips (home/away) d'un partit a infoLligues
+ * si encara no existeixen. Retorna true si s'ha modificat alguna dada.
+ */
+function upsertLeagueAndTeamsFromFixture(infoLligues, fixture) {
+  const apiLeague = fixture?.league;
+  if (typeof apiLeague?.id !== 'number' || typeof apiLeague?.season !== 'number') {
+    return false;
+  }
+
+  let changed = false;
+
+  // 1. Buscar o crear la lliga per id + season
+  let leagueEntry = infoLligues.leagues.find(
+    (l) => l.id === apiLeague.id && l.season === apiLeague.season
+  );
+
+  if (!leagueEntry) {
+    leagueEntry = {
+      id: apiLeague.id,
+      name: sanitizeText(apiLeague.name, 80),
+      country: sanitizeText(apiLeague.country, 60),
+      logo: sanitizeUrl(apiLeague.logo),
+      flag: sanitizeUrl(apiLeague.flag),
+      season: apiLeague.season,
+      teams: [],
+    };
+    infoLligues.leagues.push(leagueEntry);
+    changed = true;
+  }
+
+  if (!Array.isArray(leagueEntry.teams)) {
+    leagueEntry.teams = [];
+    changed = true;
+  }
+
+  // 2. Afegir els equips (local i visitant) si encara no existeixen en aquesta lliga
+  const fixtureTeams = [fixture?.teams?.home, fixture?.teams?.away];
+  for (const apiTeam of fixtureTeams) {
+    if (typeof apiTeam?.id !== 'number') continue;
+
+    const exists = leagueEntry.teams.some((t) => t.id === apiTeam.id);
+    if (!exists) {
+      leagueEntry.teams.push({
+        id: apiTeam.id,
+        name: sanitizeText(apiTeam.name, 80),
+        code: '',
+        country: leagueEntry.country,
+        logo: sanitizeUrl(apiTeam.logo),
+      });
+      changed = true;
+    }
+  }
+
+  return changed;
+}
+
+/**
+ * Completa el codi (i el país, si cal) d'un equip a infoLligues.json sense sobreescriure
+ * mai un codi que ja existeixi.
+ */
+function updateTeamDetailsInInfoLligues(infoLligues, teamId, { code, country }) {
+  let changed = false;
+  for (const league of infoLligues.leagues) {
+    if (!Array.isArray(league.teams)) continue;
+    const team = league.teams.find((t) => t.id === teamId);
+    if (!team) continue;
+
+    if (!sanitizeTeamCode(team.code) && code) {
+      team.code = code;
+      changed = true;
+    }
+    if (!team.country && country) {
+      team.country = country;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 async function loadPreviousState(dataJornada, expectedPartits) {
@@ -295,6 +410,9 @@ async function main() {
     throw new Error('El fitxer jornadaEnJoc.json no té una data o llista de 15 partits vàlida.');
   }
 
+  const infoLligues = await loadInfoLligues();
+  let infoLliguesChanged = false;
+
   const { saved: previousState, rawPrevious } = await loadPreviousState(
     dataJornada,
     jornadaRaw.partits
@@ -415,6 +533,11 @@ async function main() {
         continue;
       }
       registerFixture(f);
+
+      // Aprofitem les dades del partit per mantenir public/data/infoLligues.json
+      if (upsertLeagueAndTeamsFromFixture(infoLligues, f)) {
+        infoLliguesChanged = true;
+      }
     }
   }
 
@@ -434,21 +557,32 @@ async function main() {
     return { numero, local, visitant, prev, matched };
   });
 
-  // 3. Obtenció individual dels codis curts (/teams?id=...) per als equips sense codi desat (màx. 30)
+  // 3. Obtenció de codis curts: primer des de infoLligues.json i només si falta, via /teams?id=...
   const teamsToQuery = new Map(); // teamId -> fallbackName
+  const teamCodeById = new Map();
+
   for (const { local, visitant, prev, matched } of resolvedMatches) {
     const homeTeamId = matched?.teams?.home?.id;
-    if (!prev?.localCode && typeof homeTeamId === 'number' && !teamsToQuery.has(homeTeamId)) {
-      teamsToQuery.set(homeTeamId, local);
+    if (typeof homeTeamId === 'number') {
+      const savedCode = findTeamCodeInInfoLligues(infoLligues, homeTeamId);
+      if (savedCode) {
+        teamCodeById.set(homeTeamId, savedCode);
+      } else if (!prev?.localCode && !teamsToQuery.has(homeTeamId)) {
+        teamsToQuery.set(homeTeamId, local);
+      }
     }
 
     const awayTeamId = matched?.teams?.away?.id;
-    if (!prev?.visitantCode && typeof awayTeamId === 'number' && !teamsToQuery.has(awayTeamId)) {
-      teamsToQuery.set(awayTeamId, visitant);
+    if (typeof awayTeamId === 'number') {
+      const savedCode = findTeamCodeInInfoLligues(infoLligues, awayTeamId);
+      if (savedCode) {
+        teamCodeById.set(awayTeamId, savedCode);
+      } else if (!prev?.visitantCode && !teamsToQuery.has(awayTeamId)) {
+        teamsToQuery.set(awayTeamId, visitant);
+      }
     }
   }
 
-  const teamCodeById = new Map();
   for (const [teamId, fallbackName] of teamsToQuery.entries()) {
     apiCallsCount += 1;
     const teams = await fetchApiRequest({
@@ -460,7 +594,19 @@ async function main() {
 
     if (teams.length > 0) {
       const apiCode = sanitizeTeamCode(teams[0]?.team?.code);
-      teamCodeById.set(teamId, apiCode ?? deriveFallbackTeamCode(fallbackName) ?? null);
+      const apiCountry = sanitizeText(teams[0]?.team?.country, 60);
+      const finalCode = apiCode ?? deriveFallbackTeamCode(fallbackName) ?? null;
+
+      teamCodeById.set(teamId, finalCode);
+
+      if (
+        updateTeamDetailsInInfoLligues(infoLligues, teamId, {
+          code: finalCode ?? '',
+          country: apiCountry,
+        })
+      ) {
+        infoLliguesChanged = true;
+      }
     }
   }
 
@@ -479,8 +625,14 @@ async function main() {
   );
   for (const f of candidateFixtures) {
     console.log(
-      `  [API] [#${f?.fixture?.id} · ${f?.fixture?.date}] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.goals?.home ?? f?.score?.fulltime?.home}-${f?.goals?.away ?? f?.score?.fulltime?.away})`
+      ` [API] [#${f?.fixture?.id} · ${f?.fixture?.date}] [${f?.league?.id} · ${f?.league?.name}] ${f?.teams?.home?.name} vs ${f?.teams?.away?.name} (${f?.fixture?.status?.short}: ${f?.goals?.home ?? f?.score?.fulltime?.home}-${f?.goals?.away ?? f?.score?.fulltime?.away})`
     );
+  }
+
+  // Desem infoLligues.json si hi ha hagut noves lligues, equips o codis
+  if (infoLliguesChanged) {
+    await writeFile(INFO_LLIGUES_PATH, `${JSON.stringify(infoLligues, null, 2)}\n`, 'utf8');
+    console.log('Fitxer public/data/infoLligues.json actualitzat.');
   }
 
   let finishedCount = 0;
@@ -498,12 +650,13 @@ async function main() {
     const homeTeamId = matched?.teams?.home?.id;
     const awayTeamId = matched?.teams?.away?.id;
 
+    // Prioritzem el codi de infoLligues.json / API i, si no, mantenim el que ja tenia resultats.json
     const localCode =
-      prev?.localCode ??
-      (typeof homeTeamId === 'number' ? teamCodeById.get(homeTeamId) ?? undefined : undefined);
+      (typeof homeTeamId === 'number' ? teamCodeById.get(homeTeamId) ?? undefined : undefined) ??
+      prev?.localCode;
     const visitantCode =
-      prev?.visitantCode ??
-      (typeof awayTeamId === 'number' ? teamCodeById.get(awayTeamId) ?? undefined : undefined);
+      (typeof awayTeamId === 'number' ? teamCodeById.get(awayTeamId) ?? undefined : undefined) ??
+      prev?.visitantCode;
 
     const metadata = {
       ...(localCode !== undefined ? { localCode } : {}),
