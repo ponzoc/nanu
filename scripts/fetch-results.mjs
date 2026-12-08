@@ -552,7 +552,7 @@ async function main() {
 
   if (!baseDate || !numeroJornada || !Array.isArray(jornadaRaw.partits) || jornadaRaw.partits.length !== 15) {
     throw new Error(
-      'El fitxer jornadaEnJoc.json no té un número de jornada, data o llista de 15 partits vàlida.'
+      'El fitxer jornadaEnJoc.json no té un valor vàlid a numeroJornada, dataJornada o una llista de 15 partits vàlida.'
     );
   }
 
