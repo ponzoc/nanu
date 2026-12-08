@@ -269,7 +269,7 @@ export default function App() {
             loading={ranquingState.loading}
             data={jornadaState.data}
             ranquing={ranquingState.data}
-			resultats={resultatsState.resultats}
+			resultats={resultatsState.data}
             error={ranquingState.error}
           />
         )}
