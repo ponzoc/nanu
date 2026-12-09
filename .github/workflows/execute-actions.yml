@@ -2,6 +2,16 @@ name: Executar accions des de cron-job.org
 
 on:
   workflow_dispatch:
+    inputs:
+      action:
+        description: 'Acció a executar (ex: action1, actualitza-resultats)'
+        required: true
+        type: string
+      isTest:
+        description: 'Executar en mode test'
+        required: false
+        default: 'false'
+        type: string
 
 permissions:
   contents: write
@@ -17,7 +27,14 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Executar accions - actualitza-resultats actualitza-ranquing 
+      # IMPORTANT: Assegura't que @actions/core estigui instal·lat (si ja el tens al package.json, pots fer servir 'npm ci')
+      - name: Instal·lar dependències
+        run: npm install @actions/core
+
+      - name: Executar accions - ${{ inputs.action }}
+        env:
+          INPUT_ACTION: ${{ inputs.action }}
+          INPUT_ISTEST: ${{ inputs.isTest }}
         run: node scripts/cronActions.mjs
 
       - name: Desar canvis i republicar web si hi ha novetats
