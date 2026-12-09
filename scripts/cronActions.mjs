@@ -14,27 +14,6 @@ try {
   const isTest = core.getBooleanInput('isTest');
 	
   console.log(`----- ACCIÓ: ${action} ( MODE TEST: ${isTest} ) -----`);
-
-  function parseDateUTC(dataJornada) {
-    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dataJornada);
-    if (!match) return null;
-    const day = Number(match[1]);
-    const month = Number(match[2]);
-    const year = Number(match[3]);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-      return null;
-    }
-    return date;
-  }
-	
-  async function main() {
-	  const jornadaRaw = JSON.parse(await readFile(JORNADA_PATH, 'utf8'));
-	  const dataJornada = typeof jornadaRaw.dataJornada === 'string' ? jornadaRaw.dataJornada.trim() : '';
-      const baseDate = parseDateUTC(dataJornada);
-
-	  console.log(`- baseDate: ${baseDate}`);
-  }
 } catch (error) {
   core.setFailed(error.message);
 }
