@@ -1,145 +1,127 @@
 {
-  "publicat": true,
+  "publicat": false,
   "dataJornada": "09/12/2026",
-  "dataActualitzacio": "2026-12-08T21:55:54.522Z",
+  "dataActualitzacio": "2026-12-09T23:38:34.213Z",
   "partits": [
     {
       "numero": 1,
-      "local": "Villarreal",
-      "visitant": "Sabah FA",
-      "signe": "1",
-      "localCode": "VIL",
-      "visitantCode": "SAB",
-      "fixtureId": 1635749,
-      "dataInici": "2026-12-08T17:45:00+00:00"
+      "local": "Levante",
+      "visitant": "Deportivo Alavés",
+      "signe": "-",
+      "localCode": "LEV",
+      "visitantCode": "ALA"
     },
     {
       "numero": 2,
-      "local": "Manchester United",
-      "visitant": "RB Leipzig",
-      "signe": "X",
-      "localCode": "MUN",
-      "visitantCode": "LEI",
-      "fixtureId": 1635696,
-      "dataInici": "2026-12-08T20:00:00+00:00"
+      "local": "Villarreal",
+      "visitant": "Rayo Vallecano",
+      "signe": "-",
+      "localCode": "VLR",
+      "visitantCode": "RAY"
     },
     {
       "numero": 3,
-      "local": "AS Roma",
-      "visitant": "Sporting CP",
-      "signe": "X",
-      "localCode": "ROM",
-      "visitantCode": "SPO",
-      "fixtureId": 1635615,
-      "dataInici": "2026-12-08T20:00:00+00:00"
+      "local": "Málaga",
+      "visitant": "Barcelona",
+      "signe": "-",
+      "localCode": "MAL",
+      "visitantCode": "FCB"
     },
     {
       "numero": 4,
-      "local": "Aston Villa",
-      "visitant": "Paris Saint Germain",
-      "signe": "X",
-      "localCode": "AST",
-      "visitantCode": "PSG",
-      "fixtureId": 1635618,
-      "dataInici": "2026-12-08T20:00:00+00:00"
+      "local": "Real Betis",
+      "visitant": "Racing de Santander",
+      "signe": "-",
+      "localCode": "BET",
+      "visitantCode": "RAC"
     },
     {
       "numero": 5,
-      "local": "Napoli",
-      "visitant": "Club Brugge",
-      "signe": "1",
-      "localCode": "NAP",
-      "visitantCode": "CLU",
-      "fixtureId": 1635699,
-      "dataInici": "2026-12-08T20:00:00+00:00"
+      "local": "Atlético Madrid",
+      "visitant": "Valencia",
+      "signe": "-",
+      "localCode": "ATM",
+      "visitantCode": "VAL"
     },
     {
       "numero": 6,
-      "local": "Real Betis",
-      "visitant": "Como 1907",
+      "local": "Deportivo de A Coruña",
+      "visitant": "Athletic Bilbao",
       "signe": "-",
-      "localCode": "BET",
-      "visitantCode": "COM",
-      "fixtureId": 1635637,
-      "dataInici": "2026-12-09T17:45:00+00:00"
+      "localCode": "DEP",
+      "visitantCode": "ATH"
     },
     {
       "numero": 7,
-      "local": "Borussia Dortmund",
-      "visitant": "Inter",
+      "local": "Real Sociedad",
+      "visitant": "Getafe",
       "signe": "-",
-      "localCode": "DOR",
-      "visitantCode": "INT",
-      "fixtureId": 1635650,
-      "dataInici": "2026-12-09T20:00:00+00:00"
+      "localCode": "SOC",
+      "visitantCode": "GET"
     },
     {
       "numero": 8,
-      "local": "PSV Eindhoven",
-      "visitant": "Atletico Madrid",
+      "local": "Granada",
+      "visitant": "Girona",
       "signe": "-",
-      "localCode": "PSV",
-      "visitantCode": "ATM",
-      "fixtureId": 1635706,
-      "dataInici": "2026-12-09T20:00:00+00:00"
+      "localCode": "GRN",
+      "visitantCode": "GIR"
     },
     {
       "numero": 9,
-      "local": "Liverpool",
-      "visitant": "FC Porto",
+      "local": "Córdoba",
+      "visitant": "Castellón",
       "signe": "-",
-      "localCode": "LIV",
-      "visitantCode": "POR",
-      "fixtureId": 1635687,
-      "dataInici": "2026-12-09T20:00:00+00:00"
+      "localCode": "COR",
+      "visitantCode": "CAS"
     },
     {
       "numero": 10,
-      "local": "Lens",
-      "visitant": "Bodo/Glimt",
+      "local": "Mallorca",
+      "visitant": "Burgos",
       "signe": "-",
-      "localCode": "LEN",
-      "visitantCode": "BOD",
-      "fixtureId": 1635680,
-      "dataInici": "2026-12-09T20:00:00+00:00"
+      "localCode": "MLA",
+      "visitantCode": "BUR"
     },
     {
       "numero": 11,
-      "local": "Arsenal",
-      "visitant": "Real Madrid",
+      "local": "Valencia Femenino",
+      "visitant": "Barcelona Femení",
       "signe": "-",
-      "localCode": "ARS",
-      "visitantCode": "REA",
-      "fixtureId": 1635610,
-      "dataInici": "2026-12-09T20:00:00+00:00"
+      "localCode": "VAL",
+      "visitantCode": "FCB"
     },
     {
       "numero": 12,
-      "local": "Marseille",
-      "visitant": "Celta de Vigo",
-      "signe": "-"
+      "local": "Alavés Gloriosas",
+      "visitant": "Real Madrid Femenino",
+      "signe": "-",
+      "localCode": "ALA",
+      "visitantCode": "MAD"
     },
     {
       "numero": 13,
-      "local": "Real Sociedad",
-      "visitant": "Torreense",
-      "signe": "-"
+      "local": "Real Sociedad Femenino",
+      "visitant": "Atlético Madrid Femenino",
+      "signe": "-",
+      "localCode": "SOC",
+      "visitantCode": "ATM"
     },
     {
       "numero": 14,
-      "local": "Getafe",
-      "visitant": "Inter Club d'Escaldes",
-      "signe": "-"
+      "local": "Espanyol Femení",
+      "visitant": "Sevilla Women",
+      "signe": "-",
+      "localCode": "ESP",
+      "visitantCode": "SEV"
     },
     {
       "numero": 15,
-      "local": "FC Barcelona",
-      "visitant": "Manchester City",
-      "signe": "2-1",
-      "localCode": "BAR",
-      "visitantCode": "MCI",
-      "fixtureId": 1635626,
-      "dataInici": "2026-12-08T20:00:00+00:00"
+      "local": "Real Madrid",
+      "visitant": "Osasuna",
+      "signe": "-",
+      "localCode": "MAD",
+      "visitantCode": "OSA"
     }
   ]
 }
