@@ -2,9 +2,9 @@
   "numeroJornada": 15,
   "dataJornada": "09/12/2026",
   "_comentari_ids_lligues": [
-    { "id":  "4335", "lliga": "La Liga" },
-    { "id":  "4400", "lliga": "Segunda División" },
-    { "id":  "5106", "lliga": "Primera División Femenina" },
+    { "id":  "4335", "lliga": "https://www.thesportsdb.com/league/4335-spanish-la-liga" },
+    { "id":  "4400", "lliga": "https://www.thesportsdb.com/league/4400-spanish-la-liga-2" },
+    { "id":  "5106", "lliga": "https://www.thesportsdb.com/league/5106-spanish-liga-f" },
     { "id":     "1", "lliga": "Copa del Rey" },
     { "id":     "2", "lliga": "Super Cup" },
     { "id":     "3", "lliga": "Copa Federación" },
@@ -27,10 +27,10 @@
     { "numero": 8, "local": "Granada", "visitant": "Girona"},
     { "numero": 9, "local": "Córdoba", "visitant": "Castellón"},
     { "numero": 10, "local": "Mallorca", "visitant": "Burgos"},
-    { "numero": 11, "local": "Valencia (F)", "visitant": "Barcelona (F)"},
-    { "numero": 12, "local": "Alavés (F)", "visitant": "Real Madrid (F)"},
-    { "numero": 13, "local": "Real Sociedad (F)", "visitant": "Atlético Madrid (F)"},
-    { "numero": 14, "local": "Espanyol (F)", "visitant": "Sevilla (F)"},
+    { "numero": 11, "local": "Valencia Femenino", "visitant": "Barcelona Femení"},
+    { "numero": 12, "local": "Alavés Gloriosas", "visitant": "Real Madrid Femenino"},
+    { "numero": 13, "local": "Real Sociedad Femenino", "visitant": "Atlético Madrid Femenino"},
+    { "numero": 14, "local": "Espanyol Femení", "visitant": "Sevilla Women"},
     { "numero": 15, "local": "Real Madrid", "visitant": "Osasuna"}
   ],
   "apostes": [
