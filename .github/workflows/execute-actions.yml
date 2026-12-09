@@ -1,0 +1,34 @@
+name: Executar accions des de cron-job.org
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  execute-actions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Executar accions - actualitza-resultats actualitza-ranquing 
+        run: node scripts/cronActions.mjs
+
+      - name: Desar canvis i republicar web si hi ha novetats
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git status --porcelain public/data/resultats.json public/data/ranquing.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/data/resultats.json public/data/infoLligues.json public/data/ranquing.json
+            git commit -m "chore: actualitza resultats oficials, infoLligues i ranquing"
+            git push
+            gh workflow run deploy.yml
+          fi
