@@ -1,0 +1,12 @@
+{
+  "teams": [
+    {
+	  "idTeam": "133739",
+	  "strTeam": "Barcelona",
+	  "strTeamAlternate": "FC Barcelona",
+	  "strTeamShort": "FCB",
+	  "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/wq9sir1639406443.png",
+      "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/vsqdh71536400613.png"
+	}
+  ]
+}  

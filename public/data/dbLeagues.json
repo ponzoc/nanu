@@ -1,0 +1,38 @@
+{
+  "leagues": [
+    {
+	  "idLeague": "4335",
+	  "strLeague": "Spanish La Liga",
+	  "strLeagueAlternate": "LaLiga EA Sports, La Liga, Campeonato Nacional de Liga de Primera División",
+	  "strCurrentSeason": "2026-2027",
+	  "strGender": "Male",
+	  "strCountry": "Spain",
+	  "strBadge": "https://r2.thesportsdb.com/images/media/league/badge/ja4it51687628717.png",
+      "strLogo": "https://r2.thesportsdb.com/images/media/league/logo/gq4b1r1687707889.png",
+	  "teamsList": [133722,133724,133725,133726,133727,133728,133729,133730,133731,133732,133734,133735,133736,133738,133739,133740,133816,133937,134221,134384]
+	},
+	{
+	  "idLeague": "4400",
+	  "strLeague": "Spanish La Liga 2",
+	  "strLeagueAlternate": "Segunda División, LaLiga SmartBank, LaLiga 123",
+	  "strCurrentSeason": "2026-2027",
+	  "strGender": "Male",
+	  "strCountry": "Spain",
+	  "strBadge": "https://r2.thesportsdb.com/images/media/league/badge/r7u6821688425700.png",
+      "strLogo": "https://r2.thesportsdb.com/images/media/league/logo/2du5zf1688425710.png",
+	  "teamsList": [134232,133817,138161,134222,138286,137826,144243,134627,134626,144246,138280,134700,133721,134259,134701,133733,135455,138160,133841,134704,133723,133840]
+	},
+	{
+	  "idLeague": "5106",
+	  "strLeague": "Spanish Liga F",
+	  "strLeagueAlternate": "Primera División de la Liga de Fútbol Femenino, Primera División Femenina de Fútbol, Liga F",
+	  "strCurrentSeason": "2026-2027",
+	  "strGender": "Female",
+	  "strCountry": "Spain",
+	  "strBadge": "https://r2.thesportsdb.com/images/media/league/badge/xa4s481664007070.png",
+      "strLogo": "https://r2.thesportsdb.com/images/media/league/logo/yree4d1664006970.png",
+	  "teamsList": [144771,144772,144773,146807,144766,146411,144775,144784,147383,146759,144777,143688,144779,144780,144776,144782]
+	}
+  ]
+}  
+	  
