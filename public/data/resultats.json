@@ -88,32 +88,32 @@
       "local": "Valencia Femenino",
       "visitant": "Barcelona Femení",
       "signe": "-",
-      "localCode": "VAL(f)",
-      "visitantCode": "FCB(f)"
+      "localCode": "VAL f",
+      "visitantCode": "FCB f"
     },
     {
       "numero": 12,
       "local": "Alavés Gloriosas",
       "visitant": "Real Madrid Femenino",
       "signe": "-",
-      "localCode": "ALA(f)",
-      "visitantCode": "RMA(f)"
+      "localCode": "ALA f",
+      "visitantCode": "RMA f"
     },
     {
       "numero": 13,
       "local": "Real Sociedad Femenino",
       "visitant": "Atlético Madrid Femenino",
       "signe": "-",
-      "localCode": "RSO(f)",
-      "visitantCode": "ATM(f)"
+      "localCode": "RSO f",
+      "visitantCode": "ATM f"
     },
     {
       "numero": 14,
       "local": "Espanyol Femení",
       "visitant": "Sevilla Women",
       "signe": "-",
-      "localCode": "ESP(f)",
-      "visitantCode": "SEV(f)"
+      "localCode": "ESP f",
+      "visitantCode": "SEV f"
     },
     {
       "numero": 15,
