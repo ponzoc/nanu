@@ -518,9 +518,9 @@ body {
   }
 
   .quiniela-table .col-match {
-    width: 96px;
-    min-width: 96px;
-    max-width: 96px;
+    width: 92px;
+    min-width: 92px;
+    max-width: 92px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
