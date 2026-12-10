@@ -1,7 +1,7 @@
 {
   "publicat": false,
-  "dataJornada": "09/12/2026",
-  "dataActualitzacio": "2026-12-10T15:32:30.231Z",
+  "dataJornada": "13/12/2026",
+  "dataActualitzacio": "2026-12-10T16:22:15.765Z",
   "partits": [
     {
       "numero": 1,
@@ -9,7 +9,9 @@
       "visitant": "Deportivo Alavés",
       "signe": "-",
       "localCode": "LEV",
-      "visitantCode": "ALA"
+      "visitantCode": "ALA",
+      "fixtureId": 2506322,
+      "dataInici": "2026-12-12T13:00:00.000Z"
     },
     {
       "numero": 2,
@@ -17,7 +19,9 @@
       "visitant": "Rayo Vallecano",
       "signe": "-",
       "localCode": "VLR",
-      "visitantCode": "RAY"
+      "visitantCode": "RAY",
+      "fixtureId": 2506320,
+      "dataInici": "2026-12-12T15:15:00.000Z"
     },
     {
       "numero": 3,
@@ -25,7 +29,9 @@
       "visitant": "Barcelona",
       "signe": "-",
       "localCode": "MAL",
-      "visitantCode": "FCB"
+      "visitantCode": "FCB",
+      "fixtureId": 2506321,
+      "dataInici": "2026-12-12T17:30:00.000Z"
     },
     {
       "numero": 4,
@@ -33,7 +39,9 @@
       "visitant": "Racing de Santander",
       "signe": "-",
       "localCode": "BET",
-      "visitantCode": "RAC"
+      "visitantCode": "RAC",
+      "fixtureId": 2506325,
+      "dataInici": "2026-12-12T20:00:00.000Z"
     },
     {
       "numero": 5,
@@ -41,7 +49,9 @@
       "visitant": "Valencia",
       "signe": "-",
       "localCode": "ATM",
-      "visitantCode": "VAL"
+      "visitantCode": "VAL",
+      "fixtureId": 2506319,
+      "dataInici": "2026-12-13T13:00:00.000Z"
     },
     {
       "numero": 6,
@@ -49,7 +59,9 @@
       "visitant": "Athletic Bilbao",
       "signe": "-",
       "localCode": "DEP",
-      "visitantCode": "ATH"
+      "visitantCode": "ATH",
+      "fixtureId": 2506326,
+      "dataInici": "2026-12-13T15:15:00.000Z"
     },
     {
       "numero": 7,
@@ -65,7 +77,9 @@
       "visitant": "Girona",
       "signe": "-",
       "localCode": "GRN",
-      "visitantCode": "GIR"
+      "visitantCode": "GIR",
+      "fixtureId": 2505898,
+      "dataInici": "2026-12-13T15:15:00.000Z"
     },
     {
       "numero": 9,
@@ -73,7 +87,9 @@
       "visitant": "Castellón",
       "signe": "-",
       "localCode": "COR",
-      "visitantCode": "CAS"
+      "visitantCode": "CAS",
+      "fixtureId": 2505897,
+      "dataInici": "2026-12-13T17:30:00.000Z"
     },
     {
       "numero": 10,
@@ -81,7 +97,9 @@
       "visitant": "Burgos",
       "signe": "-",
       "localCode": "MLL",
-      "visitantCode": "BUR"
+      "visitantCode": "BUR",
+      "fixtureId": 2505903,
+      "dataInici": "2026-12-13T17:30:00.000Z"
     },
     {
       "numero": 11,
@@ -121,7 +139,9 @@
       "visitant": "Osasuna",
       "signe": "-",
       "localCode": "RMA",
-      "visitantCode": "OSA"
+      "visitantCode": "OSA",
+      "fixtureId": 2506324,
+      "dataInici": "2026-12-13T20:00:00.000Z"
     }
   ]
 }
