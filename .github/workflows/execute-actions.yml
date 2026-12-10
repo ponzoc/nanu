@@ -1,6 +1,11 @@
 name: Executar accions des de cron-job.org
 
 on:
+  push:
+    paths:
+      - 'public/data/jornadaEnJoc.json'
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       action:
