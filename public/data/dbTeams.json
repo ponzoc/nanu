@@ -20,7 +20,7 @@
       "idTeam": "133724",
       "strTeam": "Real Sociedad",
       "strTeamAlternate": "Sociedad",
-      "strTeamShort": "SOC",
+      "strTeamShort": "RSO",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/vptvpr1473502986.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/lfmra31532346455.png"
     },
@@ -116,7 +116,7 @@
       "idTeam": "133738",
       "strTeam": "Real Madrid",
       "strTeamAlternate": "Real Madrid",
-      "strTeamShort": "MAD",
+      "strTeamShort": "RMA",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/vwvwrw1473502969.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/yxxprt1447431088.png"
     },
@@ -140,7 +140,7 @@
       "idTeam": "133937",
       "strTeam": "Celta Vigo",
       "strTeamAlternate": "Celta",
-      "strTeamShort": "VIG",
+      "strTeamShort": "CEL",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/xfjtku1690436219.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/609lkl1775220384.png"
     },
@@ -204,7 +204,7 @@
       "idTeam": "137826",
       "strTeam": "Celta Fortuna",
       "strTeamAlternate": "Celta B, Celta Vigo B",
-      "strTeamShort": "CEL",
+      "strTeamShort": "CEL B",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/t22qex1690436192.png",
       "strLogo": ""
     },
@@ -268,7 +268,7 @@
       "idTeam": "134259",
       "strTeam": "Las Palmas",
       "strTeamAlternate": "Las Palmas",
-      "strTeamShort": "PAL",
+      "strTeamShort": "LPA",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/mmhyb11616443601.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/gmgqfr1616443601.png"
     },
@@ -284,7 +284,7 @@
       "idTeam": "133733",
       "strTeam": "Mallorca",
       "strTeamAlternate": "Real Mallorca",
-      "strTeamShort": "MLA",
+      "strTeamShort": "MLL",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/ssptsx1473503730.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/lm8o641562702695.png"
     },
@@ -292,7 +292,7 @@
       "idTeam": "135455",
       "strTeam": "Real Oviedo",
       "strTeamAlternate": "Real Oviedo Club de Fútbol, Oviedo",
-      "strTeamShort": "REA",
+      "strTeamShort": "OVI",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/yuwqus1447590681.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/tvif541762604687.png"
     },
@@ -300,7 +300,7 @@
       "idTeam": "138160",
       "strTeam": "Real Sociedad B",
       "strTeamAlternate": "Real Sociedad B",
-      "strTeamShort": "REA",
+      "strTeamShort": "RSO B",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/hliq4n1579632023.png",
       "strLogo": ""
     },
@@ -308,7 +308,7 @@
       "idTeam": "133841",
       "strTeam": "Real Valladolid",
       "strTeamAlternate": "Valladolid",
-      "strTeamShort": "REA",
+      "strTeamShort": "VAD",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/bnhu8b1719983736.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/0vzykf1534962300.png"
     },
@@ -340,7 +340,7 @@
       "idTeam": "144771",
       "strTeam": "Alavés Gloriosas",
       "strTeamAlternate": "",
-      "strTeamShort": "ALA",
+      "strTeamShort": "ALA(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/0aaifo1734673843.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/8ndfiw1641551528.png"
     },
@@ -348,7 +348,7 @@
       "idTeam": "144772",
       "strTeam": "Athletic Club Women",
       "strTeamAlternate": "Athletic Bilbao Women",
-      "strTeamShort": "ATH",
+      "strTeamShort": "ATH(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/y4dp9v1641554845.png",
       "strLogo": ""
     },
@@ -356,7 +356,7 @@
       "idTeam": "144773",
       "strTeam": "Atlético Madrid Femenino",
       "strTeamAlternate": "Atlético de Madrid",
-      "strTeamShort": "ATL",
+      "strTeamShort": "ATM(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/n50qxy1719566251.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/wn4nim1719566226.png"
     },
@@ -364,7 +364,7 @@
       "idTeam": "146807",
       "strTeam": "Badalona Women",
       "strTeamAlternate": "Levante Badalona, Levante Las Planas",
-      "strTeamShort": "BAD",
+      "strTeamShort": "BAD(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/hqgbe91753204520.png",
       "strLogo": ""
     },
@@ -372,7 +372,7 @@
       "idTeam": "144766",
       "strTeam": "Barcelona Femení",
       "strTeamAlternate": "",
-      "strTeamShort": "BAR",
+      "strTeamShort": "FCB(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/2we5kr1641409884.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/8wt4on1641409895.png"
     },
@@ -380,7 +380,7 @@
       "idTeam": "146411",
       "strTeam": "Deportivo de La Coruña Women",
       "strTeamAlternate": "",
-      "strTeamShort": "DEP",
+      "strTeamShort": "DEP(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/e0d1cf1783013166.png",
       "strLogo": ""
     },
@@ -388,7 +388,7 @@
       "idTeam": "144775",
       "strTeam": "Eibar Women",
       "strTeamAlternate": "",
-      "strTeamShort": "EIB",
+      "strTeamShort": "EIB(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/n2g9mp1641560234.png",
       "strLogo": ""
     },
@@ -396,7 +396,7 @@
       "idTeam": "144784",
       "strTeam": "Espanyol Femení",
       "strTeamAlternate": "",
-      "strTeamShort": "ESP",
+      "strTeamShort": "ESP(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/wwdohe1641563745.png",
       "strLogo": ""
     },
@@ -404,7 +404,7 @@
       "idTeam": "147383",
       "strTeam": "Granada Femenino",
       "strTeamAlternate": "Granada Women",
-      "strTeamShort": "GRA",
+      "strTeamShort": "GRA(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/xecwzu1685869518.png",
       "strLogo": ""
     },
@@ -412,7 +412,7 @@
       "idTeam": "146759",
       "strTeam": "Logroño United",
       "strTeamAlternate": "DUX Logroño",
-      "strTeamShort": "LOG",
+      "strTeamShort": "LOG(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/w8j6th1784540525.png",
       "strLogo": ""
     },
@@ -420,7 +420,7 @@
       "idTeam": "144777",
       "strTeam": "Madrid CFF",
       "strTeamAlternate": "",
-      "strTeamShort": "MAD",
+      "strTeamShort": "MAD(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/tuo56b1753205791.png",
       "strLogo": ""
     },
@@ -428,7 +428,7 @@
       "idTeam": "143688",
       "strTeam": "Real Madrid Femenino",
       "strTeamAlternate": "Real Madrid Women",
-      "strTeamShort": "REA",
+      "strTeamShort": "RMA(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/buhef11664011241.png",
       "strLogo": ""
     },
@@ -436,7 +436,7 @@
       "idTeam": "144779",
       "strTeam": "Real Sociedad Femenino",
       "strTeamAlternate": "Real Sociedad Women",
-      "strTeamShort": "REA",
+      "strTeamShort": "RSO(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/l2728s1641561085.png",
       "strLogo": ""
     },
@@ -444,7 +444,7 @@
       "idTeam": "144780",
       "strTeam": "Sevilla Women",
       "strTeamAlternate": "Sevilla FC (women)",
-      "strTeamShort": "SEV",
+      "strTeamShort": "SEV(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/l0ir711641561238.png",
       "strLogo": ""
     },
@@ -452,7 +452,7 @@
       "idTeam": "144776",
       "strTeam": "Tenerife Femenino",
       "strTeamAlternate": "Granadilla",
-      "strTeamShort": "TEN",
+      "strTeamShort": "TEN(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/qp0plf1751994935.png",
       "strLogo": "https://r2.thesportsdb.com/images/media/team/logo/3mdynh1641560653.png"
     },
@@ -460,7 +460,7 @@
       "idTeam": "144782",
       "strTeam": "Valencia Femenino",
       "strTeamAlternate": "Valencia Women",
-      "strTeamShort": "VAL",
+      "strTeamShort": "VAL(f)",
       "strBadge": "https://r2.thesportsdb.com/images/media/team/badge/alvi3a1661511071.png",
       "strLogo": ""
     }
