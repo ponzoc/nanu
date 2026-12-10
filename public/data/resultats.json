@@ -56,7 +56,7 @@
       "local": "Real Sociedad",
       "visitant": "Getafe",
       "signe": "-",
-      "localCode": "SOC",
+      "localCode": "RSO",
       "visitantCode": "GET"
     },
     {
@@ -80,7 +80,7 @@
       "local": "Mallorca",
       "visitant": "Burgos",
       "signe": "-",
-      "localCode": "MLA",
+      "localCode": "MLL",
       "visitantCode": "BUR"
     },
     {
@@ -88,39 +88,39 @@
       "local": "Valencia Femenino",
       "visitant": "Barcelona Femení",
       "signe": "-",
-      "localCode": "VAL",
-      "visitantCode": "FCB"
+      "localCode": "VAL(f)",
+      "visitantCode": "FCB(f)"
     },
     {
       "numero": 12,
       "local": "Alavés Gloriosas",
       "visitant": "Real Madrid Femenino",
       "signe": "-",
-      "localCode": "ALA",
-      "visitantCode": "MAD"
+      "localCode": "ALA(f)",
+      "visitantCode": "RMA(f)"
     },
     {
       "numero": 13,
       "local": "Real Sociedad Femenino",
       "visitant": "Atlético Madrid Femenino",
       "signe": "-",
-      "localCode": "SOC",
-      "visitantCode": "ATM"
+      "localCode": "RSO(f)",
+      "visitantCode": "ATM(f)"
     },
     {
       "numero": 14,
       "local": "Espanyol Femení",
       "visitant": "Sevilla Women",
       "signe": "-",
-      "localCode": "ESP",
-      "visitantCode": "SEV"
+      "localCode": "ESP(f)",
+      "visitantCode": "SEV(f)"
     },
     {
       "numero": 15,
       "local": "Real Madrid",
       "visitant": "Osasuna",
       "signe": "-",
-      "localCode": "MAD",
+      "localCode": "RMA",
       "visitantCode": "OSA"
     }
   ]
