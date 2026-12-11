@@ -190,8 +190,8 @@ function parseEventKickoffISO(event) {
 }
 
 /**
- * Petició GET a TheSportsDB v1 amb control de rate-limit (màx 10 peticions/minut).
- */
+* Petició GET a TheSportsDB v1 amb control de rate-limit (màx 10 peticions/minut).
+*/
 async function fetchSportsDbV1({ endpoint, params, label }) {
  const elapsedMs = Date.now() - lastRequestTimestampMs;
  if (lastRequestTimestampMs > 0 && elapsedMs < MIN_REQUEST_INTERVAL_MS) {
@@ -212,12 +212,12 @@ async function fetchSportsDbV1({ endpoint, params, label }) {
  });
 
  if (response.status === 429) {
- console.warn(`Límit de peticions per minut assolit (HTTP 429) a (${label}). S'ajorna la resta.`);
+ console.warn(`[WARN] Límit de peticions per minut assolit (HTTP 429) a (${label}). S'ajorna la resta.`);
  return null;
  }
 
  if (!response.ok) {
- throw new Error(`Error HTTP ${response.status} en consultar TheSportsDB (${label}).`);
+ throw new Error(`[ERROR] Error HTTP ${response.status} en consultar TheSportsDB (${label}).`);
  }
 
  return response.json();
