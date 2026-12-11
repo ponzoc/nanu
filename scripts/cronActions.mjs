@@ -27,6 +27,8 @@ const STOP_WORDS = new Set([
  'club', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las', 'as', 'ac', 'sc',
 ]);
 
+const FEMALE_TOKENS = new Set(['femenino', 'femeni', 'women', 'cff', 'gloriosas']);
+
 const TOKEN_ALIASES = {
  at: 'atletico',
  ath: 'athletic',
@@ -134,25 +136,35 @@ function deriveFallbackTeamCode(name) {
  return code.length > 0 ? code : undefined;
 }
 
+function hasFemaleMarker(tokens) {
+  return tokens.some((t) => FEMALE_TOKENS.has(t));
+}
+
 function teamsMatch(expectedName, candidateNames = []) {
- const targetTokens = tokenizeTeamName(expectedName);
- if (targetTokens.length === 0) return false;
+  const targetTokens = tokenizeTeamName(expectedName);
+  if (targetTokens.length === 0) return false;
+  const targetIsFemale = hasFemaleMarker(targetTokens);
 
- for (const rawCandidate of candidateNames) {
- if (!rawCandidate) continue;
- const variants = String(rawCandidate).split(',');
- for (const variant of variants) {
- const candidateTokens = tokenizeTeamName(variant);
- if (candidateTokens.length === 0) continue;
+  for (const rawCandidate of candidateNames) {
+    if (!rawCandidate) continue;
+    const variants = String(rawCandidate).split(',');
+    for (const variant of variants) {
+      const candidateTokens = tokenizeTeamName(variant);
+      if (candidateTokens.length === 0) continue;
 
- const targetInsideCandidate = targetTokens.every((t) => candidateTokens.includes(t));
- const candidateInsideTarget = candidateTokens.every((t) => targetTokens.includes(t));
- if (targetInsideCandidate || candidateInsideTarget) {
- return true;
- }
- }
- }
- return false;
+      // Evita creuar equips masculins amb femenins (ex: "Valencia" vs "Valencia Femenino")
+      if (targetIsFemale !== hasFemaleMarker(candidateTokens)) {
+        continue;
+      }
+
+      const targetInsideCandidate = targetTokens.every((t) => candidateTokens.includes(t));
+      const candidateInsideTarget = candidateTokens.every((t) => targetTokens.includes(t));
+      if (targetInsideCandidate || candidateInsideTarget) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /**
