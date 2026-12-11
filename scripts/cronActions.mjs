@@ -69,12 +69,12 @@ async function readJsonFile(filePath, fallbackValue = null) {
 async function persistJson(filePath, relativeLabel, dataObject, isTest) {
  const serialized = `${JSON.stringify(dataObject, null, 2)}\n`;
  if (isTest) {
- console.log(`\n[MODE TEST] Contingut que s'hauria escrit a ${relativeLabel}:`);
+ console.log(`\n[TEST] Contingut que s'hauria escrit a ${relativeLabel}:`);
  console.log(serialized);
  return;
  }
  await writeFile(filePath, serialized, 'utf8');
- console.log(`Fitxer ${relativeLabel} actualitzat correctament.`);
+ console.log(`[INFO] Fitxer ${relativeLabel} actualitzat correctament.`);
 }
 
 function parseDateUTC(dataJornada) {
@@ -224,9 +224,9 @@ async function fetchSportsDbV1({ endpoint, params, label }) {
 }
 
 /**
- * Sincronitza els equips de les lligues actives (teamsList a dbLeagues.json) amb dbTeams.json.
- * Si algun equip no existeix a dbTeams.json, el consulta a lookupteam.php i l'afegeix.
- */
+* Sincronitza els equips de les lligues actives (teamsList a dbLeagues.json) amb dbTeams.json.
+* Si algun equip no existeix a dbTeams.json, el consulta a lookupteam.php i l'afegeix.
+*/
 async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
  const existingTeamIds = new Set(
  dbTeams.teams.map((t) => String(t?.idTeam ?? '').trim()).filter(Boolean)
@@ -250,11 +250,11 @@ async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
  }
 
  if (missingTeamIds.size === 0) {
- console.log('Tots els equips de les lligues en joc ja existeixen a dbTeams.json.');
+ console.log('[INFO] Tots els equips de les lligues en joc ja existeixen a dbTeams.json.');
  return { addedCount: 0, apiCalls: 0 };
  }
 
- console.log(`Equips pendents d'afegir a dbTeams.json: ${missingTeamIds.size}`);
+ console.log(`[INFO] S'han trobat ${missingTeamIds.size} equips pendents d'afegir a dbTeams.json.`);
  let addedCount = 0;
  let apiCalls = 0;
 
@@ -272,7 +272,7 @@ async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
 
  const apiTeam = Array.isArray(payload?.teams) ? payload.teams[0] : null;
  if (!apiTeam) {
- console.warn(`No s'ha trobat informació a TheSportsDB per a l'equip id=${teamId}.`);
+ console.warn(`[ERROR] No s'ha trobat informació a TheSportsDB per a l'equip id=${teamId}.`);
  continue;
  }
 
@@ -288,7 +288,7 @@ async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
  dbTeams.teams.push(newTeamEntry);
  existingTeamIds.add(newTeamEntry.idTeam);
  addedCount += 1;
- console.log(` + Equip afegit: [${newTeamEntry.idTeam}] ${newTeamEntry.strTeam}`);
+ console.log(`[INFO] + Equip afegit: ${newTeamEntry.idTeam} = ${newTeamEntry.strTeam}`);
  }
 
  if (addedCount > 0) {
