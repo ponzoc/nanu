@@ -1,7 +1,7 @@
 {
   "publicat": false,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-11T00:12:21.007Z",
+  "dataActualitzacio": "2026-12-11T12:32:42.665Z",
   "partits": [
     {
       "numero": 1,
@@ -108,32 +108,40 @@
       "local": "Valencia Femenino",
       "visitant": "Barcelona Femení",
       "signe": "-",
-      "localCode": "VAL",
-      "visitantCode": "FCB"
+      "localCode": "VAL F",
+      "visitantCode": "FCB F",
+      "fixtureId": 2514600,
+      "dataInici": "2026-12-12T15:30:00.000Z"
     },
     {
       "numero": 12,
       "local": "Alavés Gloriosas",
       "visitant": "Real Madrid Femenino",
       "signe": "-",
-      "localCode": "ALA",
-      "visitantCode": "RMA"
+      "localCode": "ALA F",
+      "visitantCode": "RMA F",
+      "fixtureId": 2514606,
+      "dataInici": "2026-12-12T19:30:00.000Z"
     },
     {
       "numero": 13,
       "local": "Real Sociedad Femenino",
       "visitant": "Atlético Madrid Femenino",
       "signe": "-",
-      "localCode": "RSO",
-      "visitantCode": "ATM"
+      "localCode": "RSO F",
+      "visitantCode": "ATM F",
+      "fixtureId": 2514601,
+      "dataInici": "2026-12-13T11:00:00.000Z"
     },
     {
       "numero": 14,
       "local": "Espanyol Femení",
       "visitant": "Sevilla Women",
       "signe": "-",
-      "localCode": "ESP",
-      "visitantCode": "SEV"
+      "localCode": "ESP F",
+      "visitantCode": "SEV F",
+      "fixtureId": 2514603,
+      "dataInici": "2026-12-13T15:00:00.000Z"
     },
     {
       "numero": 15,
