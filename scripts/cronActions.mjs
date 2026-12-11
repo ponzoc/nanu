@@ -493,7 +493,7 @@ async function syncRanquing({ jornadaRaw, numeroJornada, partits, isTest }) {
  }
 
  if (!hasRanquingChanges(ranquingRaw, updatedParticipants)) {
- console.log('Sense canvis nous a desar a ranquing.json.');
+ console.log('[INFO] Sense canvis nous a desar a ranquing.json.');
  return;
  }
 
@@ -815,10 +815,10 @@ async function runNovaJornada(isTest) {
 
  if (hasMeaningfulChanges(rawPrevious, output)) {
  await persistJson(RESULTATS_PATH, 'public/data/resultats.json', output, isTest);
- console.log(`Resultats processats: ${finishedCount}/15 partits finalitzats.`);
+ console.log(`[INFO] Resultats processats: ${finishedCount}/15 partits finalitzats.`);
  } else {
  console.log(
- `Sense canvis nous a desar (${finishedCount}/15 partits finalitzats). No es modifica resultats.json.`
+ `[INFO] Sense canvis nous a desar (${finishedCount}/15 partits finalitzats). No es modifica resultats.json.`
  );
  }
 
@@ -829,7 +829,7 @@ async function main() {
  const action = core.getInput('action', { required: true }).trim();
  const isTest = core.getBooleanInput('isTest');
 
- console.log(`Acció a realitzar: ${action} (mode test: ${isTest})`);
+ console.log(`[INFO] Acció rebuda: ${action} (test: ${isTest})`);
 
  switch (action) {
  case 'nova-jornada':
