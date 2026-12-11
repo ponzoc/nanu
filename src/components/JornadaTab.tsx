@@ -1,5 +1,5 @@
 import type { JornadaEnJoc, ResultatsJornada } from '../types';
-import { isJornadaFinalitzada } from '../utils/funcionsUtils';
+import { abreujarNomEquip, isJornadaFinalitzada } from '../utils/funcionsUtils';
 
 interface JornadaTabProps {
   loading: boolean;
@@ -123,6 +123,8 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
               const codis = codisMap.get(partit.numero);
               const localShort = codis?.localCode ?? partit.local;
               const visitantShort = codis?.visitantCode ?? partit.visitant;
+              const localDisplay = abreujarNomEquip(partit.local);
+              const visitantDisplay = abreujarNomEquip(partit.visitant);
 
               return (
                 <tr key={partit.numero} className={isPleno15 ? 'pleno-15-row' : ''}>
@@ -131,12 +133,12 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
                   </td>
                   <td
                     className="col-match sticky-match"
-                    title={`${partit.local} - ${partit.visitant}`}
+                    title={`${localDisplay} - ${visitantDisplay}`}
                   >
                     <span className="match-full">
-                      <span className="team">{partit.local}</span>
+                      <span className="team">{localDisplay}</span>
                       <span className="vs"> - </span>
-                      <span className="team">{partit.visitant}</span>
+                      <span className="team">{visitantDisplay}</span>
                     </span>
                     <span className="match-short">
                       <span className="team">{localShort}</span>
