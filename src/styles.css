@@ -138,6 +138,10 @@ body {
   white-space: nowrap;
 }
 
+.quiniela-table thead tr {
+  border-bottom: 2px solid var(--quiniela-red);
+}
+
 .quiniela-table thead th,
 .ranking-table thead th {
   background: var(--quiniela-red-thead);
@@ -218,8 +222,8 @@ body {
 }
 
 .pleno-15-row td {
-  border-top: 3px solid var(--quiniela-red);
-  font-weight: 700;
+  border-top: 2px solid var(--quiniela-red);
+  /* font-weight: 700; */
 }
 
 .sign-box {
