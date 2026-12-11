@@ -1,7 +1,7 @@
 {
   "publicat": false,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-10T16:22:15.765Z",
+  "dataActualitzacio": "2026-12-11T00:12:21.007Z",
   "partits": [
     {
       "numero": 1,
@@ -69,7 +69,9 @@
       "visitant": "Getafe",
       "signe": "-",
       "localCode": "RSO",
-      "visitantCode": "GET"
+      "visitantCode": "GET",
+      "fixtureId": 2506327,
+      "dataInici": "2026-12-13T17:30:00.000Z"
     },
     {
       "numero": 8,
