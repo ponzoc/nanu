@@ -69,14 +69,14 @@ async function readJsonFile(filePath, fallbackValue = null) {
 }
 
 async function persistJson(filePath, relativeLabel, dataObject, isTest) {
- const serialized = `${JSON.stringify(dataObject, null, 2)}\n`;
- if (isTest) {
- console.log(`\n[TEST] Contingut que s'hauria escrit a ${relativeLabel}:`);
- console.log(serialized);
- return;
- }
- await writeFile(filePath, serialized, 'utf8');
- console.log(`[INFO] Fitxer ${relativeLabel} actualitzat correctament.`);
+  const serialized = `${JSON.stringify(dataObject, null, 2)}\n`;
+  if (isTest) {
+    console.log(`\n[INFO][TEST] Contingut que s'hauria escrit a ${relativeLabel}:`);
+    console.log(serialized);
+    return;
+  }
+  await writeFile(filePath, serialized, 'utf8');
+  console.log(`[INFO] Fitxer ${relativeLabel} actualitzat correctament.`);
 }
 
 function parseDateUTC(dataJornada) {
