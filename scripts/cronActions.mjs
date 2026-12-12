@@ -240,75 +240,75 @@ async function fetchSportsDbV1({ endpoint, params, label }) {
 * Si algun equip no existeix a dbTeams.json, el consulta a lookupteam.php i l'afegeix.
 */
 async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
- const existingTeamIds = new Set(
- dbTeams.teams.map((t) => String(t?.idTeam ?? '').trim()).filter(Boolean)
- );
- const missingTeamIds = new Set();
+  const existingTeamIds = new Set(
+    dbTeams.teams.map((t) => String(t?.idTeam ?? '').trim()).filter(Boolean)
+  );
+  const missingTeamIds = new Set();
 
- for (const leagueId of leagueIds) {
- const leagueObj = dbLeagues.leagues.find((l) => String(l?.idLeague ?? '').trim() === leagueId);
- if (!leagueObj) {
- console.warn(`Avís: La lliga amb id "${leagueId}" no s'ha trobat a dbLeagues.json.`);
- continue;
- }
+  for (const leagueId of leagueIds) {
+    const leagueObj = dbLeagues.leagues.find((l) => String(l?.idLeague ?? '').trim() === leagueId);
+    if (!leagueObj) {
+      console.warn(`[WARN] La lliga amb id "${leagueId}" no s'ha trobat a dbLeagues.json.`);
+      continue;
+    }
 
- const teamsList = Array.isArray(leagueObj.teamsList) ? leagueObj.teamsList : [];
- for (const rawTeamId of teamsList) {
- const teamIdStr = String(rawTeamId).trim();
- if (teamIdStr && !existingTeamIds.has(teamIdStr)) {
- missingTeamIds.add(teamIdStr);
- }
- }
- }
+    const teamsList = Array.isArray(leagueObj.teamsList) ? leagueObj.teamsList : [];
+    for (const rawTeamId of teamsList) {
+      const teamIdStr = String(rawTeamId).trim();
+      if (teamIdStr && !existingTeamIds.has(teamIdStr)) {
+        missingTeamIds.add(teamIdStr);
+      }
+    }
+  }
 
- if (missingTeamIds.size === 0) {
- console.log('[INFO] Tots els equips de les lligues en joc ja existeixen a dbTeams.json.');
- return { addedCount: 0, apiCalls: 0 };
- }
+  if (missingTeamIds.size === 0) {
+    console.log('[INFO] Tots els equips de les lligues en joc ja existeixen a dbTeams.json.');
+    return { addedCount: 0, apiCalls: 0 };
+  }
 
- console.log(`[INFO] S'han trobat ${missingTeamIds.size} equips pendents d'afegir a dbTeams.json.`);
- let addedCount = 0;
- let apiCalls = 0;
+  console.log(`[INFO] S'han trobat ${missingTeamIds.size} equips pendents d'afegir a dbTeams.json.`);
+  let addedCount = 0;
+  let apiCalls = 0;
 
- for (const teamId of missingTeamIds) {
- apiCalls += 1;
- const payload = await fetchSportsDbV1({
- endpoint: 'lookupteam.php',
- params: { id: teamId },
- label: `lookupteam id=${teamId}`,
- });
+  for (const teamId of missingTeamIds) {
+    apiCalls += 1;
+    const payload = await fetchSportsDbV1({
+      endpoint: 'lookupteam.php',
+      params: { id: teamId },
+      label: `lookupteam id=${teamId}`,
+    });
 
- if (payload === null) {
- break;
- }
+    if (payload === null) {
+      break;
+    }
 
- const apiTeam = Array.isArray(payload?.teams) ? payload.teams[0] : null;
- if (!apiTeam) {
- console.warn(`[ERROR] No s'ha trobat informació a TheSportsDB per a l'equip id=${teamId}.`);
- continue;
- }
+    const apiTeam = Array.isArray(payload?.teams) ? payload.teams[0] : null;
+    if (!apiTeam) {
+      console.warn(`[ERROR] No s'ha trobat informació a TheSportsDB per a l'equip id=${teamId}.`);
+      continue;
+    }
 
- const newTeamEntry = {
- idTeam: sanitizeText(String(apiTeam.idTeam ?? teamId), 20),
- strTeam: sanitizeText(apiTeam.strTeam, 80),
- strTeamAlternate: sanitizeText(apiTeam.strTeamAlternate, 120),
- strTeamShort: sanitizeTeamCode(apiTeam.strTeamShort) ?? deriveFallbackTeamCode(apiTeam.strTeam) ?? '',
- strBadge: sanitizeUrl(apiTeam.strBadge),
- strLogo: sanitizeUrl(apiTeam.strLogo),
- };
+    const newTeamEntry = {
+      idTeam: sanitizeText(String(apiTeam.idTeam ?? teamId), 20),
+      strTeam: sanitizeText(apiTeam.strTeam, 80),
+      strTeamAlternate: sanitizeText(apiTeam.strTeamAlternate, 120),
+      strTeamShort: sanitizeTeamCode(apiTeam.strTeamShort) ?? deriveFallbackTeamCode(apiTeam.strTeam) ?? '',
+      strBadge: sanitizeUrl(apiTeam.strBadge),
+      strLogo: sanitizeUrl(apiTeam.strLogo),
+    };
 
- dbTeams.teams.push(newTeamEntry);
- existingTeamIds.add(newTeamEntry.idTeam);
- addedCount += 1;
- console.log(`[INFO] + Equip afegit: ${newTeamEntry.idTeam} = ${newTeamEntry.strTeam}`);
- }
+    dbTeams.teams.push(newTeamEntry);
+    existingTeamIds.add(newTeamEntry.idTeam);
+    addedCount += 1;
+    console.log(`[INFO] + Equip afegit: ${newTeamEntry.idTeam} = ${newTeamEntry.strTeam}`);
+  }
 
- if (addedCount > 0) {
- await persistJson(DB_TEAMS_PATH, 'public/data/dbTeams.json', dbTeams, isTest);
- }
+  if (addedCount > 0) {
+    await persistJson(DB_TEAMS_PATH, 'public/data/dbTeams.json', dbTeams, isTest);
+  }
 
- return { addedCount, apiCalls };
-}
+  return { addedCount, apiCalls };
+} //End function syncMissingTeams 
 
 async function loadPreviousState(dataJornada, expectedPartits) {
  const saved = new Map();
