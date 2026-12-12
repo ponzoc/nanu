@@ -1,4 +1,4 @@
-import type { JornadaEnJoc, ResultatsJornada } from '../types';
+import type { JornadaEnJoc, ResultatPartit, ResultatsJornada } from '../types';
 import { abreujarNomEquip, isJornadaFinalitzada } from '../utils/funcionsUtils';
 
 interface JornadaTabProps {
@@ -11,6 +11,7 @@ interface JornadaTabProps {
 
 const OPCIONS_1X2 = ['1', 'X', '2'] as const;
 const DIES_SETMANA = ['dg.', 'dl.', 'dt.', 'dc.', 'dj.', 'dv.', 'ds.'] as const;
+const NOT_STARTED_STATUSES = new Set(['NS', 'TBD', 'PST', 'CANC', 'ABD']);
 
 function formatDataInici(isoDate?: string): { data: string; hora: string } | null {
   if (!isoDate) return null;
@@ -29,6 +30,29 @@ function formatDataInici(isoDate?: string): { data: string; hora: string } | nul
   };
 }
 
+function getLiveScore(partitRes: ResultatPartit | undefined, nowMs: number): string | null {
+  if (!partitRes || partitRes.signe !== '-') return null;
+
+  const { intHomeScore, intAwayScore, strStatus, dataInici } = partitRes;
+  if (typeof intHomeScore !== 'number' || typeof intAwayScore !== 'number') {
+    return null;
+  }
+
+  const status = strStatus?.trim().toUpperCase();
+  if (status && NOT_STARTED_STATUSES.has(status)) {
+    return null;
+  }
+
+  if (!status && dataInici) {
+    const kickoffMs = Date.parse(dataInici);
+    if (!Number.isNaN(kickoffMs) && nowMs < kickoffMs) {
+      return null;
+    }
+  }
+
+  return `${intHomeScore}-${intAwayScore}`;
+}
+
 export function JornadaTab({ loading, data, resultats, resultatsError, error }: JornadaTabProps) {
   if (loading) return <p className="status-msg">Carregant la jornada actual...</p>;
   if (error || !data) {
@@ -42,7 +66,9 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
 
   const isPublishedForCurrentDate = isSameJornada && resultats.publicat;
   const finalitzada = isJornadaFinalitzada(data, resultats);
-  
+  const nowMs = Date.now();
+
+  const resultatsPartitMap = new Map<number, ResultatPartit>();
   const resultatsMap = new Map<number, string>();
   const codisMap = new Map<number, { localCode?: string; visitantCode?: string }>();
   const dataIniciMap = new Map<number, string>();
@@ -50,6 +76,8 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
 
   if (isSameJornada) {
     for (const partitRes of resultats.partits) {
+      resultatsPartitMap.set(partitRes.numero, partitRes);
+
       if (partitRes.localCode || partitRes.visitantCode) {
         codisMap.set(partitRes.numero, {
           localCode: partitRes.localCode,
@@ -115,11 +143,14 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
           <tbody>
             {data.partits.map((partit, idx) => {
               const isPleno15 = partit.numero === 15;
+              const partitRes = resultatsPartitMap.get(partit.numero);
               const resultatSigne = resultatsMap.get(partit.numero) ?? null;
               const hasResult = resultatSigne !== null && resultatSigne !== '-';
-              const horariInici = !hasResult
-                ? formatDataInici(dataIniciMap.get(partit.numero))
-                : null;
+              const liveScore = !hasResult ? getLiveScore(partitRes, nowMs) : null;
+              const horariInici =
+                !hasResult && !liveScore
+                  ? formatDataInici(dataIniciMap.get(partit.numero))
+                  : null;
               const codis = codisMap.get(partit.numero);
               const localShort = codis?.localCode ?? partit.local;
               const visitantShort = codis?.visitantCode ?? partit.visitant;
@@ -147,7 +178,18 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
                     </span>
                   </td>
                   <td className="col-result sticky-result">
-                    {!hasResult && horariInici ? (
+                    {liveScore ? (
+                      <span
+                        className="sign-box sign-pleno "
+                        title={
+                          partitRes?.strStatus
+                            ? `Partit en joc (${partitRes.strStatus}): ${liveScore}`
+                            : `Partit en joc: ${liveScore}`
+                        }
+                      >
+                        {liveScore}
+                      </span>
+                    ) : !hasResult && horariInici ? (
                       <div
                         className="sign-box result-schedule-box"
                         title={`Inici del partit: ${horariInici.data} ${horariInici.hora}`}
