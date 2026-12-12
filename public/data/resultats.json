@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T20:12:27.502Z",
+  "dataActualitzacio": "2026-12-12T20:32:28.456Z",
   "partits": [
     {
       "numero": 1,
@@ -155,7 +155,7 @@
       "visitantCode": "RMA F",
       "fixtureId": 2514606,
       "dataInici": "2026-12-12T19:30:00.000Z",
-      "strStatus": "1H",
+      "strStatus": "HT",
       "intHomeScore": 2,
       "intAwayScore": 1
     },
