@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T20:32:28.456Z",
+  "dataActualitzacio": "2026-12-12T20:42:38.463Z",
   "partits": [
     {
       "numero": 1,
@@ -53,7 +53,7 @@
       "dataInici": "2026-12-12T20:00:00.000Z",
       "strStatus": "1H",
       "intHomeScore": 0,
-      "intAwayScore": 0
+      "intAwayScore": 1
     },
     {
       "numero": 5,
