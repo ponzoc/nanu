@@ -9,7 +9,7 @@ const RANQUING_PATH = resolve('public/data/ranquing.json');
 const DB_LEAGUES_PATH = resolve('public/data/dbLeagues.json');
 const DB_TEAMS_PATH = resolve('public/data/dbTeams.json');
 
-const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN', 'MATCH FINISHED', 'FINISHED']);
+const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN']); //FT=Final Time, AET=After Extra Time, PEN=After Penalty (https://www.thesportsdb.com/docs_api_data)
 const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 const KICKOFF_FINISH_OFFSET_MS = 2 * 60 * 60 * 1000; // 2 hores després de l'inici del partit
