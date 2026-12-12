@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T17:12:48.196Z",
+  "dataActualitzacio": "2026-12-12T17:22:49.070Z",
   "partits": [
     {
       "numero": 1,
@@ -20,12 +20,12 @@
       "numero": 2,
       "local": "Villarreal",
       "visitant": "Rayo Vallecano",
-      "signe": "-",
+      "signe": "1",
       "localCode": "VLR",
       "visitantCode": "RAY",
       "fixtureId": 2506320,
       "dataInici": "2026-12-12T15:15:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 2,
       "intAwayScore": 0
     },
