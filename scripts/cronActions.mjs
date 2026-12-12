@@ -9,63 +9,81 @@ const RANQUING_PATH = resolve('public/data/ranquing.json');
 const DB_LEAGUES_PATH = resolve('public/data/dbLeagues.json');
 const DB_TEAMS_PATH = resolve('public/data/dbTeams.json');
 
-const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN']); //FT=Final Time, AET=After Extra Time, PEN=After Penalty (https://www.thesportsdb.com/docs_api_data)
+// FT=Final Time, AET=After Extra Time, PEN=After Penalty, AWD=Technical Loss, WO=WalkOver
+const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN', 'AWD', 'WO']);
 const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
-const KICKOFF_FINISH_OFFSET_MS = 2 * 60 * 60 * 1000; // 2 hores després de l'inici del partit
 
 // Límit de TheSportsDB v1: 10 consultes/minut -> 6.5 segons entre peticions (~9.2 req/min)
 const MIN_REQUEST_INTERVAL_MS = 6500;
 let lastRequestTimestampMs = 0;
 
 function sleep(ms) {
- return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+  return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
 }
 
 const STOP_WORDS = new Set([
- 'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad', 'm',
- 'club', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las', 'as', 'ac', 'sc',
+  'fc', 'cf', 'cd', 'ud', 'rcd', 'rc', 'sd', 'ca', 'ad', 'm',
+  'club', 'balompie', 'futbol', 'de', 'del', 'la', 'los', 'las', 'as', 'ac', 'sc',
 ]);
 
 const FEMALE_TOKENS = new Set(['femenino', 'femeni', 'women', 'cff', 'gloriosas']);
 
 const TOKEN_ALIASES = {
- at: 'atletico',
- ath: 'athletic',
- r: 'real',
- dep: 'deportivo',
- sp: 'sporting',
- psg: 'paris saint germain',
+  at: 'atletico',
+  ath: 'athletic',
+  r: 'real',
+  dep: 'deportivo',
+  sp: 'sporting',
+  psg: 'paris saint germain',
 };
 
 function sanitizeText(value, maxLength = 80) {
- if (typeof value !== 'string') return '';
- return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLength);
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLength);
 }
 
 function sanitizeUrl(value) {
- if (typeof value !== 'string') return '';
- return value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
 }
 
 function sanitizeTeamCode(value) {
- if (typeof value !== 'string') return undefined;
- const cleaned = value
- .replace(/[\u0000-\u001F\u007F]/g, '')
- .trim()
- .toUpperCase()
- .slice(0, 5);
- return cleaned.length > 0 ? cleaned : undefined;
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .toUpperCase()
+    .slice(0, 5);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function normalizeStatus(rawStatus) {
+  if (typeof rawStatus !== 'string') return 'NS';
+  const cleaned = sanitizeText(rawStatus, 15).toUpperCase();
+  return cleaned.length > 0 ? cleaned : 'NS';
+}
+
+function normalizeScore(rawScore, strStatus) {
+  if (strStatus === 'NS' || rawScore === null || rawScore === undefined || rawScore === '') {
+    return 0;
+  }
+  const parsed = Number(rawScore);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+function isFinishedStatus(strStatus) {
+  return typeof strStatus === 'string' && FINISHED_STATUSES.has(strStatus.trim().toUpperCase());
 }
 
 async function readJsonFile(filePath, fallbackValue = null) {
- try {
- const rawText = await readFile(filePath, 'utf8');
- return JSON.parse(rawText);
- } catch (err) {
- if (fallbackValue !== null) return fallbackValue;
- throw new Error(`No s'ha pogut llegir o parsejar ${filePath}: ${err.message}`);
- }
+  try {
+    const rawText = await readFile(filePath, 'utf8');
+    return JSON.parse(rawText);
+  } catch (err) {
+    if (fallbackValue !== null) return fallbackValue;
+    throw new Error(`No s'ha pogut llegir o parsejar ${filePath}: ${err.message}`);
+  }
 }
 
 async function persistJson(filePath, relativeLabel, dataObject, isTest) {
@@ -80,60 +98,60 @@ async function persistJson(filePath, relativeLabel, dataObject, isTest) {
 }
 
 function parseDateUTC(dataJornada) {
- const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dataJornada);
- if (!match) return null;
- const day = Number(match[1]);
- const month = Number(match[2]);
- const year = Number(match[3]);
- const date = new Date(Date.UTC(year, month - 1, day));
- if (
- date.getUTCFullYear() !== year ||
- date.getUTCMonth() !== month - 1 ||
- date.getUTCDate() !== day
- ) {
- return null;
- }
- return date;
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dataJornada);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return date;
 }
 
 function formatDateISO(date, offsetDays = 0) {
- const copy = new Date(date.getTime());
- copy.setUTCDate(copy.getUTCDate() + offsetDays);
- return copy.toISOString().slice(0, 10);
+  const copy = new Date(date.getTime());
+  copy.setUTCDate(copy.getUTCDate() + offsetDays);
+  return copy.toISOString().slice(0, 10);
 }
 
 function parseLeagueIds(jornadaRaw) {
- if (!Array.isArray(jornadaRaw?.lligues)) return [];
- const uniqueIds = new Set();
- for (const id of jornadaRaw.lligues) {
- const strId = String(id).trim();
- if (strId && strId !== 'undefined' && strId !== 'null') {
- uniqueIds.add(strId);
- }
- }
- return [...uniqueIds];
+  if (!Array.isArray(jornadaRaw?.lligues)) return [];
+  const uniqueIds = new Set();
+  for (const id of jornadaRaw.lligues) {
+    const strId = String(id).trim();
+    if (strId && strId !== 'undefined' && strId !== 'null') {
+      uniqueIds.add(strId);
+    }
+  }
+  return [...uniqueIds];
 }
 
 function tokenizeTeamName(name) {
- if (typeof name !== 'string') return [];
- return name
- .normalize('NFD')
- .replace(/[\u0300-\u036f]/g, '')
- .toLowerCase()
- .replace(/[^a-z0-9\s]/g, ' ')
- .split(/\s+/)
- .map((word) => TOKEN_ALIASES[word] ?? word)
- .filter((word) => word.length > 0 && !STOP_WORDS.has(word));
+  if (typeof name !== 'string') return [];
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .map((word) => TOKEN_ALIASES[word] ?? word)
+    .filter((word) => word.length > 0 && !STOP_WORDS.has(word));
 }
 
 function deriveFallbackTeamCode(name) {
- const tokens = tokenizeTeamName(name);
- const base =
- tokens.length > 0
- ? tokens.join('')
- : sanitizeText(name, 20).replace(/[^a-zA-Z0-9]/g, '');
- const code = base.slice(0, 3).toUpperCase();
- return code.length > 0 ? code : undefined;
+  const tokens = tokenizeTeamName(name);
+  const base =
+    tokens.length > 0
+      ? tokens.join('')
+      : sanitizeText(name, 20).replace(/[^a-zA-Z0-9]/g, '');
+  const code = base.slice(0, 3).toUpperCase();
+  return code.length > 0 ? code : undefined;
 }
 
 function hasFemaleMarker(tokens) {
@@ -171,39 +189,39 @@ function teamsMatch(expectedName, candidateNames = []) {
  * Cerca un equip dins de dbTeams.json a partir del seu nom a jornadaEnJoc.json.
  */
 function findTeamInDbByName(expectedName, dbTeamsList) {
- return dbTeamsList.find((t) =>
- teamsMatch(expectedName, [t?.strTeam, t?.strTeamAlternate])
- );
+  return dbTeamsList.find((t) =>
+    teamsMatch(expectedName, [t?.strTeam, t?.strTeamAlternate])
+  );
 }
 
 function isValidSavedSigne(numero, signe) {
- if (typeof signe !== 'string') return false;
- return numero < 15 ? VALID_SIGNES_1_14.has(signe) : PLENO_15_REGEX.test(signe);
+  if (typeof signe !== 'string') return false;
+  return numero < 15 ? VALID_SIGNES_1_14.has(signe) : PLENO_15_REGEX.test(signe);
 }
 
 function computeSigne(numeroPartit, homeGoals, awayGoals) {
- if (numeroPartit === 15) {
- return `${homeGoals}-${awayGoals}`;
- }
- if (homeGoals > awayGoals) return '1';
- if (homeGoals < awayGoals) return '2';
- return 'X';
+  if (numeroPartit === 15) {
+    return `${homeGoals}-${awayGoals}`;
+  }
+  if (homeGoals > awayGoals) return '1';
+  if (homeGoals < awayGoals) return '2';
+  return 'X';
 }
 
 function parseEventKickoffISO(event) {
- if (typeof event?.strTimestamp === 'string' && event.strTimestamp.trim()) {
- const rawTs = event.strTimestamp.trim().replace(' ', 'T');
- const isoCandidate = rawTs.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(rawTs) ? rawTs : `${rawTs}Z`;
- if (!Number.isNaN(Date.parse(isoCandidate))) {
- return new Date(isoCandidate).toISOString();
- }
- }
- return undefined;
+  if (typeof event?.strTimestamp === 'string' && event.strTimestamp.trim()) {
+    const rawTs = event.strTimestamp.trim().replace(' ', 'T');
+    const isoCandidate = rawTs.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(rawTs) ? rawTs : `${rawTs}Z`;
+    if (!Number.isNaN(Date.parse(isoCandidate))) {
+      return new Date(isoCandidate).toISOString();
+    }
+  }
+  return undefined;
 }
 
 /**
-* Petició GET a TheSportsDB v1 amb control de rate-limit (màx 10 peticions/minut).
-*/
+ * Petició GET a TheSportsDB v1 amb control de rate-limit (màx 10 peticions/minut).
+ */
 async function fetchSportsDbV1({ endpoint, params, label }) {
   const elapsedMs = Date.now() - lastRequestTimestampMs;
   if (lastRequestTimestampMs > 0 && elapsedMs < MIN_REQUEST_INTERVAL_MS) {
@@ -236,9 +254,9 @@ async function fetchSportsDbV1({ endpoint, params, label }) {
 }
 
 /**
-* Sincronitza els equips de les lligues actives (teamsList a dbLeagues.json) amb dbTeams.json.
-* Si algun equip no existeix a dbTeams.json, el consulta a lookupteam.php i l'afegeix.
-*/
+ * Sincronitza els equips de les lligues actives (teamsList a dbLeagues.json) amb dbTeams.json.
+ * Si algun equip no existeix a dbTeams.json, el consulta a lookupteam.php i l'afegeix.
+ */
 async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
   const existingTeamIds = new Set(
     dbTeams.teams.map((t) => String(t?.idTeam ?? '').trim()).filter(Boolean)
@@ -308,7 +326,7 @@ async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
   }
 
   return { addedCount, apiCalls };
-} //End function syncMissingTeams 
+}
 
 async function loadPreviousState(dataJornada, expectedPartits) {
   const saved = new Map();
@@ -345,8 +363,8 @@ async function loadPreviousState(dataJornada, expectedPartits) {
 
       const fixtureId =
         item?.fixtureId !== undefined && String(item.fixtureId).trim() !== ''
-        ? Number(item.fixtureId) || String(item.fixtureId).trim()
-        : undefined;
+          ? Number(item.fixtureId) || String(item.fixtureId).trim()
+          : undefined;
 
       const rawDataInici = sanitizeText(item?.dataInici, 40);
       const dataInici =
@@ -354,6 +372,15 @@ async function loadPreviousState(dataJornada, expectedPartits) {
 
       const localCode = sanitizeTeamCode(item?.localCode);
       const visitantCode = sanitizeTeamCode(item?.visitantCode);
+      const strStatus = typeof item?.strStatus === 'string' ? normalizeStatus(item.strStatus) : undefined;
+      const intHomeScore =
+        typeof item?.intHomeScore === 'number' && Number.isInteger(item.intHomeScore) && item.intHomeScore >= 0
+          ? item.intHomeScore
+          : undefined;
+      const intAwayScore =
+        typeof item?.intAwayScore === 'number' && Number.isInteger(item.intAwayScore) && item.intAwayScore >= 0
+          ? item.intAwayScore
+          : undefined;
 
       saved.set(numero, {
         signe,
@@ -361,6 +388,9 @@ async function loadPreviousState(dataJornada, expectedPartits) {
         ...(dataInici !== undefined ? { dataInici } : {}),
         ...(localCode !== undefined ? { localCode } : {}),
         ...(visitantCode !== undefined ? { visitantCode } : {}),
+        ...(strStatus !== undefined ? { strStatus } : {}),
+        ...(intHomeScore !== undefined ? { intHomeScore } : {}),
+        ...(intAwayScore !== undefined ? { intAwayScore } : {}),
       });
     }
   } catch {
@@ -368,161 +398,164 @@ async function loadPreviousState(dataJornada, expectedPartits) {
   }
 
   return { saved, rawPrevious };
-} //End function loadPreviousState
+}
 
 function hasMeaningfulChanges(rawPrevious, nextOutput) {
- if (!rawPrevious || typeof rawPrevious !== 'object') return true;
- if (Boolean(rawPrevious.publicat) !== nextOutput.publicat) return true;
- if (rawPrevious.dataJornada !== nextOutput.dataJornada) return true;
- if (!Array.isArray(rawPrevious.partits) || rawPrevious.partits.length !== nextOutput.partits.length) {
- return true;
- }
+  if (!rawPrevious || typeof rawPrevious !== 'object') return true;
+  if (Boolean(rawPrevious.publicat) !== nextOutput.publicat) return true;
+  if (rawPrevious.dataJornada !== nextOutput.dataJornada) return true;
+  if (!Array.isArray(rawPrevious.partits) || rawPrevious.partits.length !== nextOutput.partits.length) {
+    return true;
+  }
 
- for (let i = 0; i < nextOutput.partits.length; i++) {
- const prev = rawPrevious.partits[i];
- const curr = nextOutput.partits[i];
- if (!prev) return true;
- if (
- prev.numero !== curr.numero ||
- prev.local !== curr.local ||
- prev.visitant !== curr.visitant ||
- prev.localCode !== curr.localCode ||
- prev.visitantCode !== curr.visitantCode ||
- prev.signe !== curr.signe ||
- String(prev.fixtureId ?? '') !== String(curr.fixtureId ?? '') ||
- prev.dataInici !== curr.dataInici
- ) {
- return true;
- }
- }
+  for (let i = 0; i < nextOutput.partits.length; i++) {
+    const prev = rawPrevious.partits[i];
+    const curr = nextOutput.partits[i];
+    if (!prev) return true;
+    if (
+      prev.numero !== curr.numero ||
+      prev.local !== curr.local ||
+      prev.visitant !== curr.visitant ||
+      prev.localCode !== curr.localCode ||
+      prev.visitantCode !== curr.visitantCode ||
+      prev.signe !== curr.signe ||
+      String(prev.fixtureId ?? '') !== String(curr.fixtureId ?? '') ||
+      prev.dataInici !== curr.dataInici ||
+      prev.strStatus !== curr.strStatus ||
+      prev.intHomeScore !== curr.intHomeScore ||
+      prev.intAwayScore !== curr.intAwayScore
+    ) {
+      return true;
+    }
+  }
 
- return false;
+  return false;
 }
 
 function hasRanquingChanges(rawPrevious, nextParticipants) {
- if (!rawPrevious || typeof rawPrevious !== 'object') return true;
- if (typeof rawPrevious.dataActualitzacio !== 'string' || !rawPrevious.dataActualitzacio) {
- return true;
- }
- if (!Array.isArray(rawPrevious.participants)) return true;
- if (rawPrevious.participants.length !== nextParticipants.length) return true;
+  if (!rawPrevious || typeof rawPrevious !== 'object') return true;
+  if (typeof rawPrevious.dataActualitzacio !== 'string' || !rawPrevious.dataActualitzacio) {
+    return true;
+  }
+  if (!Array.isArray(rawPrevious.participants)) return true;
+  if (rawPrevious.participants.length !== nextParticipants.length) return true;
 
- for (let i = 0; i < nextParticipants.length; i++) {
- const prev = rawPrevious.participants[i];
- const curr = nextParticipants[i];
- if (!prev) return true;
- if (prev.nom !== curr.nom || prev.premis !== curr.premis) return true;
- if (!Array.isArray(prev.jornades) || prev.jornades.length !== curr.jornades.length) {
- return true;
- }
- for (let j = 0; j < curr.jornades.length; j++) {
- if (prev.jornades[j] !== curr.jornades[j]) return true;
- }
- }
+  for (let i = 0; i < nextParticipants.length; i++) {
+    const prev = rawPrevious.participants[i];
+    const curr = nextParticipants[i];
+    if (!prev) return true;
+    if (prev.nom !== curr.nom || prev.premis !== curr.premis) return true;
+    if (!Array.isArray(prev.jornades) || prev.jornades.length !== curr.jornades.length) {
+      return true;
+    }
+    for (let j = 0; j < curr.jornades.length; j++) {
+      if (prev.jornades[j] !== curr.jornades[j]) return true;
+    }
+  }
 
- return false;
+  return false;
 }
 
 async function syncRanquing({ jornadaRaw, numeroJornada, partits, isTest }) {
- const ranquingRaw = await readJsonFile(RANQUING_PATH, { participants: [] });
- if (!Array.isArray(ranquingRaw.participants)) {
- ranquingRaw.participants = [];
- }
+  const ranquingRaw = await readJsonFile(RANQUING_PATH, { participants: [] });
+  if (!Array.isArray(ranquingRaw.participants)) {
+    ranquingRaw.participants = [];
+  }
 
- const signeByNumero = new Map();
- for (const p of partits) {
- if (typeof p.numero === 'number' && typeof p.signe === 'string' && p.signe !== '-') {
- signeByNumero.set(p.numero, p.signe.trim().toUpperCase());
- }
- }
+  const signeByNumero = new Map();
+  for (const p of partits) {
+    if (typeof p.numero === 'number' && typeof p.signe === 'string' && p.signe !== '-') {
+      signeByNumero.set(p.numero, p.signe.trim().toUpperCase());
+    }
+  }
 
- const apostesList = Array.isArray(jornadaRaw.apostes) ? jornadaRaw.apostes : [];
- const encertsByNom = new Map();
+  const apostesList = Array.isArray(jornadaRaw.apostes) ? jornadaRaw.apostes : [];
+  const encertsByNom = new Map();
 
- for (const aposta of apostesList) {
- const nom = sanitizeText(aposta?.nom, 30);
- if (!nom) continue;
+  for (const aposta of apostesList) {
+    const nom = sanitizeText(aposta?.nom, 30);
+    if (!nom) continue;
 
- const signes = Array.isArray(aposta?.signes) ? aposta.signes : [];
- let encerts = 0;
+    const signes = Array.isArray(aposta?.signes) ? aposta.signes : [];
+    let encerts = 0;
 
- for (let idx = 0; idx < jornadaRaw.partits.length; idx++) {
- const numero =
- typeof jornadaRaw.partits[idx]?.numero === 'number'
- ? jornadaRaw.partits[idx].numero
- : idx + 1;
- const signeOficial = signeByNumero.get(numero);
- if (!signeOficial) continue;
+    for (let idx = 0; idx < jornadaRaw.partits.length; idx++) {
+      const numero =
+        typeof jornadaRaw.partits[idx]?.numero === 'number'
+          ? jornadaRaw.partits[idx].numero
+          : idx + 1;
+      const signeOficial = signeByNumero.get(numero);
+      if (!signeOficial) continue;
 
- const signeAposta =
- typeof signes[idx] === 'string' ? signes[idx].trim().toUpperCase() : '';
- if (signeAposta === signeOficial) {
- encerts += 1;
- }
- }
+      const signeAposta =
+        typeof signes[idx] === 'string' ? signes[idx].trim().toUpperCase() : '';
+      if (signeAposta === signeOficial) {
+        encerts += 1;
+      }
+    }
 
- encertsByNom.set(nom, encerts);
- }
+    encertsByNom.set(nom, encerts);
+  }
 
- const seenParticipants = new Set();
- const updatedParticipants = [];
+  const seenParticipants = new Set();
+  const updatedParticipants = [];
 
- for (const p of ranquingRaw.participants) {
- const nom = sanitizeText(p?.nom, 30);
- if (!nom || seenParticipants.has(nom)) continue;
- seenParticipants.add(nom);
+  for (const p of ranquingRaw.participants) {
+    const nom = sanitizeText(p?.nom, 30);
+    if (!nom || seenParticipants.has(nom)) continue;
+    seenParticipants.add(nom);
 
- const premis = typeof p?.premis === 'number' && Number.isFinite(p.premis) ? p.premis : 0;
- const prevJornades = Array.isArray(p?.jornades) ? p.jornades : [];
+    const premis = typeof p?.premis === 'number' && Number.isFinite(p.premis) ? p.premis : 0;
+    const prevJornades = Array.isArray(p?.jornades) ? p.jornades : [];
 
- const nextJornades = Array.from({ length: numeroJornada - 1 }, (_, i) => {
- const val = prevJornades[i];
- return typeof val === 'number' && Number.isFinite(val) ? val : 0;
- });
+    const nextJornades = Array.from({ length: numeroJornada - 1 }, (_, i) => {
+      const val = prevJornades[i];
+      return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+    });
 
- nextJornades.push(encertsByNom.get(nom) ?? 0);
+    nextJornades.push(encertsByNom.get(nom) ?? 0);
 
- updatedParticipants.push({
- nom,
- premis,
- jornades: nextJornades,
- });
- }
+    updatedParticipants.push({
+      nom,
+      premis,
+      jornades: nextJornades,
+    });
+  }
 
- for (const aposta of apostesList) {
- const nom = sanitizeText(aposta?.nom, 30);
- if (!nom || seenParticipants.has(nom)) continue;
- seenParticipants.add(nom);
+  for (const aposta of apostesList) {
+    const nom = sanitizeText(aposta?.nom, 30);
+    if (!nom || seenParticipants.has(nom)) continue;
+    seenParticipants.add(nom);
 
- const nextJornades = Array.from({ length: numeroJornada - 1 }, () => 0);
- nextJornades.push(encertsByNom.get(nom) ?? 0);
+    const nextJornades = Array.from({ length: numeroJornada - 1 }, () => 0);
+    nextJornades.push(encertsByNom.get(nom) ?? 0);
 
- updatedParticipants.push({
- nom,
- premis: 0,
- jornades: nextJornades,
- });
- }
+    updatedParticipants.push({
+      nom,
+      premis: 0,
+      jornades: nextJornades,
+    });
+  }
 
- if (!hasRanquingChanges(ranquingRaw, updatedParticipants)) {
- console.log('[INFO] Sense canvis nous a desar a ranquing.json.');
- return;
- }
+  if (!hasRanquingChanges(ranquingRaw, updatedParticipants)) {
+    console.log('[INFO] Sense canvis nous a desar a ranquing.json.');
+    return;
+  }
 
- const nextRanquing = {
- dataActualitzacio: new Date().toISOString(),
- participants: updatedParticipants,
- };
+  const nextRanquing = {
+    dataActualitzacio: new Date().toISOString(),
+    participants: updatedParticipants,
+  };
 
- await persistJson(RANQUING_PATH, 'public/data/ranquing.json', nextRanquing, isTest);
+  await persistJson(RANQUING_PATH, 'public/data/ranquing.json', nextRanquing, isTest);
 }
 
 /**
-* Acció "nova-jornada":
-* 1. Comprova que tots els equips de les lligues en joc existeixin a dbTeams.json (i els afegeix si falten).
-* 2. Consulta els propers partits a TheSportsDB v1 (eventsnext.php?id={idTeam}) dins el marge [-1, 0, +1] dies
-* de dataJornada, estalviant consultar l'equip rival, i actualitza resultats.json i ranquing.json.
-*/
+ * Acció "nova-jornada":
+ * 1. Sincronitza els equips de les lligues en joc amb dbTeams.json.
+ * 2. Consulta els propers partits a TheSportsDB v1 (eventsnext.php?id={idTeam}) dins el marge [-1, 0, +1] dies
+ *    de dataJornada i genera/actualitza només resultats.json (incloent strStatus, intHomeScore i intAwayScore).
+ */
 async function runNovaJornada(isTest) {
   const jornadaRaw = await readJsonFile(JORNADA_PATH);
   const dbLeagues = await readJsonFile(DB_LEAGUES_PATH, { leagues: [] });
@@ -537,8 +570,8 @@ async function runNovaJornada(isTest) {
     typeof jornadaRaw.numeroJornada === 'number' &&
     Number.isInteger(jornadaRaw.numeroJornada) &&
     jornadaRaw.numeroJornada > 0
-    ? jornadaRaw.numeroJornada
-    : null;
+      ? jornadaRaw.numeroJornada
+      : null;
 
   if (!baseDate || !numeroJornada || !Array.isArray(jornadaRaw.partits) || jornadaRaw.partits.length !== 15) {
     throw new Error(
@@ -567,43 +600,15 @@ async function runNovaJornada(isTest) {
   }
 
   const { saved: previousState, rawPrevious } = await loadPreviousState(
-   dataJornada,
-   jornadaRaw.partits
+    dataJornada,
+    jornadaRaw.partits
   );
-
-  const alreadyFinishedCount = [...previousState.values()].filter((s) => s.signe !== null).length;
-  const allCodesAndDatesSaved =
-    previousState.size === 15 &&
-    [...previousState.values()].every((s) => Boolean(s.localCode && s.visitantCode && s.dataInici));
-
-  if (alreadyFinishedCount === 15 && allCodesAndDatesSaved) {
-    console.log('[INFO] Els 15 partits de la jornada ja estan finalitzats i tenen els codis i dates desats. No es fan peticions de partits.');
-
-    const completedPartits = jornadaRaw.partits.map((p, idx) => {
-      const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
-      const prev = previousState.get(numero);
-      return {
-        numero,
-        local: sanitizeText(p.local, 60),
-        visitant: sanitizeText(p.visitant, 60),
-        signe: prev?.signe ?? '-',
-      };
-    });
-
-    await syncRanquing({ jornadaRaw, numeroJornada, partits: completedPartits, isTest });
-    return;
-  }
 
   // Finestra de 3 dies de la quiniela: [-1, 0, +1] respecte a dataJornada (dia central)
   const jornadaDates = [-1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
   const jornadaDatesSet = new Set(jornadaDates);
 
-  const nowMs = Date.now();
-  const eventName = process.env.GITHUB_EVENT_NAME ?? '';
-  const isManualOrPush = eventName === 'workflow_dispatch' || eventName === 'push';
-
-  // Pas 2: Consultar eventsnext.php?id={idTeam} només pels partits pendents
-  // (prioritzant el local i estalviant consultar el rival)
+  // Pas 2: Consultar eventsnext.php?id={idTeam} pels partits que encara no tenen fixtureId o dades completes
   const seenEventIds = new Set();
   const eventsById = new Map();
   const candidateEvents = [];
@@ -633,28 +638,28 @@ async function runNovaJornada(isTest) {
     const local = sanitizeText(p.local, 60);
     const visitant = sanitizeText(p.visitant, 60);
     const prev = previousState.get(numero);
-    const isMissingFixture = !prev || prev.fixtureId === undefined;
-    const isMissingKickoff = !prev?.dataInici;
-    const needsCodes = !prev?.localCode || !prev?.visitantCode;
-    const isUnfinished = !prev || prev.signe === null;
-    const kickoffMs = prev?.dataInici ? Date.parse(prev.dataInici) : Number.NaN;
-    const isDueForResult =
-      isUnfinished &&
-      !isMissingFixture &&
-      (Number.isNaN(kickoffMs) || nowMs >= kickoffMs + KICKOFF_FINISH_OFFSET_MS);
 
-    if (!isMissingFixture && !isMissingKickoff && !needsCodes && !isDueForResult && !(isUnfinished && isManualOrPush)) {
+    const isAlreadyFinished = prev && (prev.signe !== null || isFinishedStatus(prev.strStatus));
+    const hasCompleteInitialData =
+      prev &&
+      prev.fixtureId !== undefined &&
+      Boolean(prev.dataInici) &&
+      Boolean(prev.localCode) &&
+      Boolean(prev.visitantCode) &&
+      prev.strStatus !== undefined &&
+      prev.intHomeScore !== undefined &&
+      prev.intAwayScore !== undefined;
+
+    if (isAlreadyFinished || hasCompleteInitialData) {
       continue;
     }
 
     pendingMatchesCount += 1;
 
-    // Si una consulta anterior (per exemple en un torneig o amistós) ja ha portat l'event, ens estalviem la petició
     if (findMatchingEventInCache(local, visitant, prev?.fixtureId) || rateLimitHit) {
       continue;
     }
 
-    // Busquem l'ID de l'equip local (o del visitant com a alternativa) a dbTeams.json
     const localTeamDb = findTeamInDbByName(local, dbTeams.teams);
     const awayTeamDb = findTeamInDbByName(visitant, dbTeams.teams);
     const teamIdToQuery = localTeamDb?.idTeam ?? awayTeamDb?.idTeam;
@@ -734,6 +739,7 @@ async function runNovaJornada(isTest) {
     const awayTeamId = String(matched?.idAwayTeam ?? '').trim();
     const homeDbTeam = (homeTeamId ? teamsById.get(homeTeamId) : undefined) ?? findTeamInDbByName(local, dbTeams.teams);
     const awayDbTeam = (awayTeamId ? teamsById.get(awayTeamId) : undefined) ?? findTeamInDbByName(visitant, dbTeams.teams);
+
     const localCode =
       sanitizeTeamCode(homeDbTeam?.strTeamShort) ??
       prev?.localCode ??
@@ -742,35 +748,46 @@ async function runNovaJornada(isTest) {
       sanitizeTeamCode(awayDbTeam?.strTeamShort) ??
       prev?.visitantCode ??
       (matched ? deriveFallbackTeamCode(visitant) : undefined);
+
+    const strStatus = matched
+      ? normalizeStatus(matched.strStatus)
+      : (prev?.strStatus ?? 'NS');
+
+    const intHomeScore = matched
+      ? normalizeScore(matched.intHomeScore, strStatus)
+      : (prev?.intHomeScore ?? 0);
+
+    const intAwayScore = matched
+      ? normalizeScore(matched.intAwayScore, strStatus)
+      : (prev?.intAwayScore ?? 0);
+
     const metadata = {
       ...(localCode !== undefined ? { localCode } : {}),
       ...(visitantCode !== undefined ? { visitantCode } : {}),
       ...(fixtureId !== undefined ? { fixtureId } : {}),
       ...(dataInici !== undefined ? { dataInici } : {}),
+      strStatus,
+      intHomeScore,
+      intAwayScore,
     };
-    const statusUpper = typeof matched?.strStatus === 'string' ? matched.strStatus.trim().toUpperCase() : '';
-    const homeGoals =
-      matched?.intHomeScore !== null && matched?.intHomeScore !== undefined && matched?.intHomeScore !== ''
-      ? Number(matched.intHomeScore)
-      : Number.NaN;
-    const awayGoals =
-      matched?.intAwayScore !== null && matched?.intAwayScore !== undefined && matched?.intAwayScore !== ''
-      ? Number(matched.intAwayScore)
-      : Number.NaN;
-    const isFinished =
-      FINISHED_STATUSES.has(statusUpper) &&
-      Number.isInteger(homeGoals) &&
-      homeGoals >= 0 &&
-      Number.isInteger(awayGoals) &&
-      awayGoals >= 0;
 
-    if (isFinished) {
+    const apiFinished =
+      Boolean(matched) &&
+      isFinishedStatus(strStatus) &&
+      matched?.intHomeScore !== null &&
+      matched?.intHomeScore !== undefined &&
+      matched?.intHomeScore !== '' &&
+      matched?.intAwayScore !== null &&
+      matched?.intAwayScore !== undefined &&
+      matched?.intAwayScore !== '';
+
+    if (apiFinished) {
       finishedCount += 1;
       return {
         numero,
         local,
         visitant,
-        signe: computeSigne(numero, homeGoals, awayGoals),
+        signe: computeSigne(numero, intHomeScore, intAwayScore),
         ...metadata,
       };
     }
@@ -808,9 +825,160 @@ async function runNovaJornada(isTest) {
   } else {
     console.log(`[INFO] Sense canvis nous a desar (${finishedCount}/15 partits finalitzats). No es modifica resultats.json.`);
   }
+}
 
-  await syncRanquing({ jornadaRaw, numeroJornada, partits, isTest });
-} //End function runNovaJornada
+/**
+ * Acció "actualitza-resultats":
+ * 1. Llegeix resultats.json i jornadaEnJoc.json.
+ * 2. Consulta lookupevent.php?id={fixtureId} només per als partits que NO han finalitzat
+ *    (segons strStatus) i que ja han arribat a la seva hora d'inici (dataInici).
+ * 3. Si el partit està en joc o pendent, actualitza strStatus, intHomeScore i intAwayScore (0 si null o "NS")
+ *    mantenint signe: "-". Quan finalitza, actualitza també la clau signe.
+ * 4. Desa resultats.json (amb dataActualitzacio) i sincronitza ranquing.json.
+ */
+async function runActualitzaResultats(isTest) {
+  const jornadaRaw = await readJsonFile(JORNADA_PATH);
+  const resultatsRaw = await readJsonFile(RESULTATS_PATH);
+
+  const numeroJornada =
+    typeof jornadaRaw?.numeroJornada === 'number' &&
+    Number.isInteger(jornadaRaw.numeroJornada) &&
+    jornadaRaw.numeroJornada > 0
+      ? jornadaRaw.numeroJornada
+      : null;
+
+  if (!numeroJornada || !Array.isArray(jornadaRaw?.partits)) {
+    throw new Error('El fitxer jornadaEnJoc.json no té un numeroJornada o llista de partits vàlida.');
+  }
+
+  if (!resultatsRaw || !Array.isArray(resultatsRaw.partits) || resultatsRaw.partits.length === 0) {
+    throw new Error('El fitxer resultats.json no existeix o no conté partits per actualitzar.');
+  }
+
+  const nowMs = Date.now();
+  const eventName = process.env.GITHUB_EVENT_NAME ?? '';
+  const isManualOrPush = eventName === 'workflow_dispatch' || eventName === 'push';
+
+  let apiCalls = 0;
+  let rateLimitHit = false;
+  let finishedCount = 0;
+  const updatedPartits = [];
+
+  for (const partit of resultatsRaw.partits) {
+    const numero = typeof partit?.numero === 'number' ? partit.numero : updatedPartits.length + 1;
+    const currentStatus = normalizeStatus(partit?.strStatus);
+    const currentSigne = typeof partit?.signe === 'string' ? partit.signe.trim().toUpperCase() : '-';
+    const alreadyFinished = isFinishedStatus(currentStatus) && isValidSavedSigne(numero, currentSigne);
+
+    // Si el partit ja ha finalitzat, no es modifiquen les seves dades ni es consulta l'API
+    if (alreadyFinished) {
+      finishedCount += 1;
+      updatedPartits.push(partit);
+      continue;
+    }
+
+    const fixtureId =
+      partit?.fixtureId !== undefined && String(partit.fixtureId).trim() !== ''
+        ? String(partit.fixtureId).trim()
+        : null;
+
+    if (!fixtureId) {
+      console.warn(`[WARN][Partit ${numero}]: No té fixtureId a resultats.json. S'omet la consulta.`);
+      updatedPartits.push(partit);
+      continue;
+    }
+
+    const kickoffMs = typeof partit?.dataInici === 'string' ? Date.parse(partit.dataInici) : Number.NaN;
+    const hasStarted = Number.isNaN(kickoffMs) || nowMs >= kickoffMs;
+
+    if (!hasStarted && !isManualOrPush) {
+      updatedPartits.push(partit);
+      continue;
+    }
+
+    if (rateLimitHit) {
+      updatedPartits.push(partit);
+      continue;
+    }
+
+    apiCalls += 1;
+    const payload = await fetchSportsDbV1({
+      endpoint: 'lookupevent.php',
+      params: { id: fixtureId },
+      label: `lookupevent id=${fixtureId} (partit ${numero}: ${partit.local} vs ${partit.visitant})`,
+    });
+
+    if (payload === null) {
+      rateLimitHit = true;
+      updatedPartits.push(partit);
+      continue;
+    }
+
+    const apiEvent = Array.isArray(payload?.events) ? payload.events[0] : null;
+    if (!apiEvent) {
+      console.warn(`[WARN][Partit ${numero}]: No s'ha trobat l'event id=${fixtureId} a lookupevent.php.`);
+      updatedPartits.push(partit);
+      continue;
+    }
+
+    const nextStatus = normalizeStatus(apiEvent.strStatus);
+    const nextHomeScore = normalizeScore(apiEvent.intHomeScore, nextStatus);
+    const nextAwayScore = normalizeScore(apiEvent.intAwayScore, nextStatus);
+    const updatedDataInici = parseEventKickoffISO(apiEvent) ?? partit.dataInici;
+
+    console.log(
+      `[API] [#${fixtureId}] ${partit.local} vs ${partit.visitant} -> ${nextStatus} (${nextHomeScore}-${nextAwayScore})`
+    );
+
+    const hasValidApiScores =
+      apiEvent.intHomeScore !== null &&
+      apiEvent.intHomeScore !== undefined &&
+      apiEvent.intHomeScore !== '' &&
+      apiEvent.intAwayScore !== null &&
+      apiEvent.intAwayScore !== undefined &&
+      apiEvent.intAwayScore !== '';
+
+    const isNowFinished = isFinishedStatus(nextStatus) && hasValidApiScores;
+    const nextSigne = isNowFinished
+      ? computeSigne(numero, nextHomeScore, nextAwayScore)
+      : '-';
+
+    if (isNowFinished) {
+      finishedCount += 1;
+    }
+
+    updatedPartits.push({
+      ...partit,
+      ...(updatedDataInici !== undefined ? { dataInici: updatedDataInici } : {}),
+      strStatus: nextStatus,
+      intHomeScore: nextHomeScore,
+      intAwayScore: nextAwayScore,
+      signe: nextSigne,
+    });
+  }
+
+  console.log(`[INFO] Consultes lookupevent.php realitzades: ${apiCalls} · Partits finalitzats: ${finishedCount}/${updatedPartits.length}`);
+
+  const nextOutput = {
+    ...resultatsRaw,
+    publicat: finishedCount > 0,
+    dataActualitzacio: new Date().toISOString(),
+    partits: updatedPartits,
+  };
+
+  if (hasMeaningfulChanges(resultatsRaw, nextOutput)) {
+    await persistJson(RESULTATS_PATH, 'public/data/resultats.json', nextOutput, isTest);
+  } else {
+    console.log('[INFO] Sense canvis nous als partits de resultats.json.');
+  }
+
+  await syncRanquing({
+    jornadaRaw,
+    numeroJornada,
+    partits: updatedPartits,
+    isTest,
+  });
+}
 
 async function main() {
   const action = core.getInput('action', { required: true }).trim();
@@ -826,12 +994,12 @@ async function main() {
     case 'actualitza-resultats':
       await runActualitzaResultats(isTest);
       break;
-    
+
     default:
-      throw new Error(`[ERROR] Acció desconeguda: "${action}". Accions suportades: nova-jornada actualitza-resultats`);
+      throw new Error(`[ERROR] Acció desconeguda: "${action}". Accions suportades: nova-jornada, actualitza-resultats`);
   }
 }
 
 main().catch((error) => {
- core.setFailed(error.message);
+  core.setFailed(error.message);
 });
