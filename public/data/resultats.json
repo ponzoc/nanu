@@ -1,17 +1,20 @@
 {
-  "publicat": false,
+  "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-11T12:32:42.665Z",
+  "dataActualitzacio": "2026-12-12T16:37:56.514Z",
   "partits": [
     {
       "numero": 1,
       "local": "Levante",
       "visitant": "Deportivo Alavés",
-      "signe": "-",
+      "signe": "X",
       "localCode": "LEV",
       "visitantCode": "ALA",
       "fixtureId": 2506322,
-      "dataInici": "2026-12-12T13:00:00.000Z"
+      "dataInici": "2026-12-12T13:00:00.000Z",
+      "strStatus": "FT",
+      "intHomeScore": 3,
+      "intAwayScore": 3
     },
     {
       "numero": 2,
@@ -21,7 +24,10 @@
       "localCode": "VLR",
       "visitantCode": "RAY",
       "fixtureId": 2506320,
-      "dataInici": "2026-12-12T15:15:00.000Z"
+      "dataInici": "2026-12-12T15:15:00.000Z",
+      "strStatus": "2H",
+      "intHomeScore": 1,
+      "intAwayScore": 0
     },
     {
       "numero": 3,
@@ -31,7 +37,10 @@
       "localCode": "MAL",
       "visitantCode": "FCB",
       "fixtureId": 2506321,
-      "dataInici": "2026-12-12T17:30:00.000Z"
+      "dataInici": "2026-12-12T17:30:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 4,
@@ -41,7 +50,10 @@
       "localCode": "BET",
       "visitantCode": "RAC",
       "fixtureId": 2506325,
-      "dataInici": "2026-12-12T20:00:00.000Z"
+      "dataInici": "2026-12-12T20:00:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 5,
@@ -51,7 +63,10 @@
       "localCode": "ATM",
       "visitantCode": "VAL",
       "fixtureId": 2506319,
-      "dataInici": "2026-12-13T13:00:00.000Z"
+      "dataInici": "2026-12-13T13:00:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 6,
@@ -61,7 +76,10 @@
       "localCode": "DEP",
       "visitantCode": "ATH",
       "fixtureId": 2506326,
-      "dataInici": "2026-12-13T15:15:00.000Z"
+      "dataInici": "2026-12-13T15:15:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 7,
@@ -71,7 +89,10 @@
       "localCode": "RSO",
       "visitantCode": "GET",
       "fixtureId": 2506327,
-      "dataInici": "2026-12-13T17:30:00.000Z"
+      "dataInici": "2026-12-13T17:30:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 8,
@@ -81,7 +102,10 @@
       "localCode": "GRN",
       "visitantCode": "GIR",
       "fixtureId": 2505898,
-      "dataInici": "2026-12-13T15:15:00.000Z"
+      "dataInici": "2026-12-13T15:15:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 9,
@@ -91,7 +115,10 @@
       "localCode": "COR",
       "visitantCode": "CAS",
       "fixtureId": 2505897,
-      "dataInici": "2026-12-13T17:30:00.000Z"
+      "dataInici": "2026-12-13T17:30:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 10,
@@ -101,7 +128,10 @@
       "localCode": "MLL",
       "visitantCode": "BUR",
       "fixtureId": 2505903,
-      "dataInici": "2026-12-13T17:30:00.000Z"
+      "dataInici": "2026-12-13T17:30:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 11,
@@ -111,7 +141,10 @@
       "localCode": "VAL F",
       "visitantCode": "FCB F",
       "fixtureId": 2514600,
-      "dataInici": "2026-12-12T15:30:00.000Z"
+      "dataInici": "2026-12-12T15:30:00.000Z",
+      "strStatus": "HT",
+      "intHomeScore": 1,
+      "intAwayScore": 1
     },
     {
       "numero": 12,
@@ -121,7 +154,10 @@
       "localCode": "ALA F",
       "visitantCode": "RMA F",
       "fixtureId": 2514606,
-      "dataInici": "2026-12-12T19:30:00.000Z"
+      "dataInici": "2026-12-12T19:30:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 13,
@@ -131,7 +167,10 @@
       "localCode": "RSO F",
       "visitantCode": "ATM F",
       "fixtureId": 2514601,
-      "dataInici": "2026-12-13T11:00:00.000Z"
+      "dataInici": "2026-12-13T11:00:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 14,
@@ -141,7 +180,10 @@
       "localCode": "ESP F",
       "visitantCode": "SEV F",
       "fixtureId": 2514603,
-      "dataInici": "2026-12-13T15:00:00.000Z"
+      "dataInici": "2026-12-13T15:00:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     },
     {
       "numero": 15,
@@ -151,7 +193,10 @@
       "localCode": "RMA",
       "visitantCode": "OSA",
       "fixtureId": 2506324,
-      "dataInici": "2026-12-13T20:00:00.000Z"
+      "dataInici": "2026-12-13T20:00:00.000Z",
+      "strStatus": "NS",
+      "intHomeScore": 0,
+      "intAwayScore": 0
     }
   ]
 }
