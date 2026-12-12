@@ -311,64 +311,64 @@ async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
 } //End function syncMissingTeams 
 
 async function loadPreviousState(dataJornada, expectedPartits) {
- const saved = new Map();
- let rawPrevious = null;
+  const saved = new Map();
+  let rawPrevious = null;
 
- try {
- rawPrevious = await readJsonFile(RESULTATS_PATH, null);
- if (!rawPrevious || rawPrevious?.dataJornada !== dataJornada || !Array.isArray(rawPrevious?.partits)) {
- return { saved, rawPrevious };
- }
+  try {
+    rawPrevious = await readJsonFile(RESULTATS_PATH, null);
+    if (!rawPrevious || rawPrevious?.dataJornada !== dataJornada || !Array.isArray(rawPrevious?.partits)) {
+      return { saved, rawPrevious };
+    }
 
- const expectedByNum = new Map(
- expectedPartits.map((p, idx) => [
- typeof p.numero === 'number' ? p.numero : idx + 1,
- { local: sanitizeText(p.local, 60), visitant: sanitizeText(p.visitant, 60) },
- ])
- );
+    const expectedByNum = new Map(
+      expectedPartits.map((p, idx) => [
+        typeof p.numero === 'number' ? p.numero : idx + 1,
+        { local: sanitizeText(p.local, 60), visitant: sanitizeText(p.visitant, 60) },
+      ])
+    );
 
- for (const item of rawPrevious.partits) {
- const numero = item?.numero;
- if (typeof numero !== 'number') continue;
+    for (const item of rawPrevious.partits) {
+      const numero = item?.numero;
+      if (typeof numero !== 'number') continue;
 
- const expected = expectedByNum.get(numero);
- if (!expected) continue;
+      const expected = expectedByNum.get(numero);
+      if (!expected) continue;
 
- const savedLocal = sanitizeText(item?.local, 60);
- const savedVisitant = sanitizeText(item?.visitant, 60);
- if (savedLocal !== expected.local || savedVisitant !== expected.visitant) {
- continue;
- }
+      const savedLocal = sanitizeText(item?.local, 60);
+      const savedVisitant = sanitizeText(item?.visitant, 60);
+      if (savedLocal !== expected.local || savedVisitant !== expected.visitant) {
+        continue;
+      }
 
- const rawSigne = typeof item?.signe === 'string' ? item.signe.trim().toUpperCase() : '-';
- const signe = isValidSavedSigne(numero, rawSigne) ? rawSigne : null;
+      const rawSigne = typeof item?.signe === 'string' ? item.signe.trim().toUpperCase() : '-';
+      const signe = isValidSavedSigne(numero, rawSigne) ? rawSigne : null;
 
- const fixtureId =
- item?.fixtureId !== undefined && String(item.fixtureId).trim() !== ''
- ? Number(item.fixtureId) || String(item.fixtureId).trim()
- : undefined;
+      const fixtureId =
+        item?.fixtureId !== undefined && String(item.fixtureId).trim() !== ''
+        ? Number(item.fixtureId) || String(item.fixtureId).trim()
+        : undefined;
 
- const rawDataInici = sanitizeText(item?.dataInici, 40);
- const dataInici =
- rawDataInici && !Number.isNaN(Date.parse(rawDataInici)) ? rawDataInici : undefined;
+      const rawDataInici = sanitizeText(item?.dataInici, 40);
+      const dataInici =
+        rawDataInici && !Number.isNaN(Date.parse(rawDataInici)) ? rawDataInici : undefined;
 
- const localCode = sanitizeTeamCode(item?.localCode);
- const visitantCode = sanitizeTeamCode(item?.visitantCode);
+      const localCode = sanitizeTeamCode(item?.localCode);
+      const visitantCode = sanitizeTeamCode(item?.visitantCode);
 
- saved.set(numero, {
- signe,
- ...(fixtureId !== undefined ? { fixtureId } : {}),
- ...(dataInici !== undefined ? { dataInici } : {}),
- ...(localCode !== undefined ? { localCode } : {}),
- ...(visitantCode !== undefined ? { visitantCode } : {}),
- });
- }
- } catch {
- // Si encara no existeix resultats.json, comencem des de zero
- }
+      saved.set(numero, {
+        signe,
+        ...(fixtureId !== undefined ? { fixtureId } : {}),
+        ...(dataInici !== undefined ? { dataInici } : {}),
+        ...(localCode !== undefined ? { localCode } : {}),
+        ...(visitantCode !== undefined ? { visitantCode } : {}),
+      });
+    }
+  } catch {
+    // Si encara no existeix resultats.json, comencem des de zero
+  }
 
- return { saved, rawPrevious };
-}
+  return { saved, rawPrevious };
+} //End function loadPreviousState
 
 function hasMeaningfulChanges(rawPrevious, nextOutput) {
  if (!rawPrevious || typeof rawPrevious !== 'object') return true;
