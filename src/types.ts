@@ -30,6 +30,9 @@ export interface ResultatPartit {
   signe: string;
   fixtureId?: number;
   dataInici?: string;
+  strStatus?: string;
+  intHomeScore?: number;
+  intAwayScore?: number;
 }
 
 export interface ResultatsJornada {
