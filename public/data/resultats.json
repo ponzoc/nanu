@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T17:42:40.878Z",
+  "dataActualitzacio": "2026-12-12T17:47:46.857Z",
   "partits": [
     {
       "numero": 1,
@@ -137,12 +137,12 @@
       "numero": 11,
       "local": "Valencia Femenino",
       "visitant": "Barcelona Femení",
-      "signe": "-",
+      "signe": "2",
       "localCode": "VAL F",
       "visitantCode": "FCB F",
       "fixtureId": 2514600,
       "dataInici": "2026-12-12T15:30:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 1,
       "intAwayScore": 2
     },
