@@ -239,6 +239,20 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
       const localCode = sanitizeText(item.localCode, 5)?.toUpperCase() ?? undefined;
       const visitantCode = sanitizeText(item.visitantCode, 5)?.toUpperCase() ?? undefined;
 
+      const strStatus = sanitizeText(item.strStatus, 15)?.toUpperCase() ?? undefined;
+      const intHomeScore =
+        typeof item.intHomeScore === 'number' &&
+        Number.isInteger(item.intHomeScore) &&
+        item.intHomeScore >= 0
+          ? item.intHomeScore
+          : undefined;
+      const intAwayScore =
+        typeof item.intAwayScore === 'number' &&
+        Number.isInteger(item.intAwayScore) &&
+        item.intAwayScore >= 0
+          ? item.intAwayScore
+          : undefined;
+
       seenNumbers.add(numero);
       partits.push({
         numero,
@@ -249,6 +263,9 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
         signe,
         ...(fixtureId !== undefined ? { fixtureId } : {}),
         ...(dataInici !== undefined ? { dataInici } : {}),
+        ...(strStatus !== undefined ? { strStatus } : {}),
+        ...(intHomeScore !== undefined ? { intHomeScore } : {}),
+        ...(intAwayScore !== undefined ? { intAwayScore } : {}),
       });
     }
   }
