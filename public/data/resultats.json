@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T18:17:42.930Z",
+  "dataActualitzacio": "2026-12-12T18:32:34.001Z",
   "partits": [
     {
       "numero": 1,
@@ -38,9 +38,9 @@
       "visitantCode": "FCB",
       "fixtureId": 2506321,
       "dataInici": "2026-12-12T17:30:00.000Z",
-      "strStatus": "1H",
+      "strStatus": "HT",
       "intHomeScore": 0,
-      "intAwayScore": 2
+      "intAwayScore": 3
     },
     {
       "numero": 4,
