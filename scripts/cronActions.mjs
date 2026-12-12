@@ -205,34 +205,34 @@ function parseEventKickoffISO(event) {
 * Petició GET a TheSportsDB v1 amb control de rate-limit (màx 10 peticions/minut).
 */
 async function fetchSportsDbV1({ endpoint, params, label }) {
- const elapsedMs = Date.now() - lastRequestTimestampMs;
- if (lastRequestTimestampMs > 0 && elapsedMs < MIN_REQUEST_INTERVAL_MS) {
- await sleep(MIN_REQUEST_INTERVAL_MS - elapsedMs);
- }
- lastRequestTimestampMs = Date.now();
+  const elapsedMs = Date.now() - lastRequestTimestampMs;
+  if (lastRequestTimestampMs > 0 && elapsedMs < MIN_REQUEST_INTERVAL_MS) {
+    await sleep(MIN_REQUEST_INTERVAL_MS - elapsedMs);
+  }
+  lastRequestTimestampMs = Date.now();
 
- const url = new URL(`${API_BASE_URL}/${endpoint}`);
- for (const [key, value] of Object.entries(params)) {
- url.searchParams.set(key, value);
- }
+  const url = new URL(`${API_BASE_URL}/${endpoint}`);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
 
- console.log(`[API GET] ${url.toString()}`);
+  console.log(`[API GET] ${url.toString()}`);
 
- const response = await fetch(url, {
- signal: AbortSignal.timeout(15000),
- headers: { Accept: 'application/json' },
- });
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(15000),
+    headers: { Accept: 'application/json' },
+  });
 
- if (response.status === 429) {
- console.warn(`[WARN] Límit de peticions per minut assolit (HTTP 429) a (${label}). S'ajorna la resta.`);
- return null;
- }
+  if (response.status === 429) {
+    console.warn(`[WARN] Límit de peticions per minut assolit (HTTP 429) a (${label}). S'ajorna la resta.`);
+    return null;
+  }
 
- if (!response.ok) {
- throw new Error(`[ERROR] Error HTTP ${response.status} en consultar TheSportsDB (${label}).`);
- }
+  if (!response.ok) {
+    throw new Error(`[ERROR] Error HTTP ${response.status} en consultar TheSportsDB (${label}).`);
+  }
 
- return response.json();
+  return response.json();
 }
 
 /**
