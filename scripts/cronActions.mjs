@@ -838,19 +838,23 @@ async function runNovaJornada(isTest) {
 }
 
 async function main() {
- const action = core.getInput('action', { required: true }).trim();
- const isTest = core.getBooleanInput('isTest');
+  const action = core.getInput('action', { required: true }).trim();
+  const isTest = core.getBooleanInput('isTest');
 
- console.log(`[INFO] Acció rebuda: ${action} (test: ${isTest})`);
+  console.log(`[INFO] Acció rebuda: ${action} (test: ${isTest})`);
 
- switch (action) {
- case 'nova-jornada':
- await runNovaJornada(isTest);
- break;
+  switch (action) {
+    case 'nova-jornada':
+      await runNovaJornada(isTest);
+      break;
 
- default:
- throw new Error(`Acció desconeguda: "${action}". Accions suportades: nova-jornada`);
- }
+    case 'actualitza-resultats':
+      await runActualitzaResultats(isTest);
+      break;
+    
+    default:
+      throw new Error(`[ERROR] Acció desconeguda: "${action}". Accions suportades: nova-jornada actualitza-resultats`);
+  }
 }
 
 main().catch((error) => {
