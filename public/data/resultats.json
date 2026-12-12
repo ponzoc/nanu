@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T19:22:39.178Z",
+  "dataActualitzacio": "2026-12-12T19:37:39.965Z",
   "partits": [
     {
       "numero": 1,
@@ -33,12 +33,12 @@
       "numero": 3,
       "local": "Málaga",
       "visitant": "Barcelona",
-      "signe": "-",
+      "signe": "2",
       "localCode": "MAL",
       "visitantCode": "FCB",
       "fixtureId": 2506321,
       "dataInici": "2026-12-12T17:30:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 0,
       "intAwayScore": 6
     },
@@ -155,7 +155,7 @@
       "visitantCode": "RMA F",
       "fixtureId": 2514606,
       "dataInici": "2026-12-12T19:30:00.000Z",
-      "strStatus": "NS",
+      "strStatus": "1H",
       "intHomeScore": 0,
       "intAwayScore": 0
     },
