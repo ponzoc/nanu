@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T21:47:32.116Z",
+  "dataActualitzacio": "2026-12-12T22:07:32.084Z",
   "partits": [
     {
       "numero": 1,
@@ -46,12 +46,12 @@
       "numero": 4,
       "local": "Real Betis",
       "visitant": "Racing de Santander",
-      "signe": "-",
+      "signe": "X",
       "localCode": "BET",
       "visitantCode": "RAC",
       "fixtureId": 2506325,
       "dataInici": "2026-12-12T20:00:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 1,
       "intAwayScore": 1
     },
