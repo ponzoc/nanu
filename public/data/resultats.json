@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-12T20:52:31.751Z",
+  "dataActualitzacio": "2026-12-12T20:57:30.288Z",
   "partits": [
     {
       "numero": 1,
@@ -51,7 +51,7 @@
       "visitantCode": "RAC",
       "fixtureId": 2506325,
       "dataInici": "2026-12-12T20:00:00.000Z",
-      "strStatus": "1H",
+      "strStatus": "HT",
       "intHomeScore": 0,
       "intAwayScore": 1
     },
