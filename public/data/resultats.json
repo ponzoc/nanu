@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T21:51:23.951Z",
+  "dataActualitzacio": "2026-12-13T22:06:30.219Z",
   "partits": [
     {
       "numero": 1,
@@ -189,12 +189,12 @@
       "numero": 15,
       "local": "Real Madrid",
       "visitant": "Osasuna",
-      "signe": "-",
+      "signe": "5-0",
       "localCode": "RMA",
       "visitantCode": "OSA",
       "fixtureId": 2506324,
       "dataInici": "2026-12-13T20:00:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 5,
       "intAwayScore": 0
     }
