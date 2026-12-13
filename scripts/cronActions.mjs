@@ -831,10 +831,11 @@ async function runNovaJornada(isTest) {
  * Acció "actualitza-resultats":
  * 1. Llegeix resultats.json i jornadaEnJoc.json.
  * 2. Consulta lookupevent.php?id={fixtureId} només per als partits que NO han finalitzat
- *    (segons strStatus) i que ja han arribat a la seva hora d'inici (dataInici).
- * 3. Si el partit està en joc o pendent, actualitza strStatus, intHomeScore i intAwayScore (0 si null o "NS")
- *    mantenint signe: "-". Quan finalitza, actualitza també la clau signe.
- * 4. Desa resultats.json (amb dataActualitzacio) i sincronitza ranquing.json.
+ *    (segons strStatus) i que ja han arribat a la seva hora d'inici (nowMs >= Date.parse(dataInici)),
+ *    o bé que encara no tenen dataInici informada.
+ * 3. Si el partit s'ha ajornat o encara no ha començat, actualitza dataInici (si l'API retorna una nova hora),
+ *    strStatus, intHomeScore i intAwayScore mantenint signe: "-". Quan finalitza, actualitza també la clau signe.
+ * 4. Desa resultats.json (amb dataActualitzacio) i sincronitza ranquing.json (excepte si isTest és true).
  */
 async function runActualitzaResultats(isTest) {
   const jornadaRaw = await readJsonFile(JORNADA_PATH);
@@ -856,10 +857,8 @@ async function runActualitzaResultats(isTest) {
   }
 
   const nowMs = Date.now();
-  const eventName = process.env.GITHUB_EVENT_NAME ?? '';
-  const isManualOrPush = eventName === 'workflow_dispatch' || eventName === 'push';
-
   let apiCalls = 0;
+  let skippedNotStartedCount = 0;
   let rateLimitHit = false;
   let finishedCount = 0;
   const updatedPartits = [];
@@ -888,10 +887,15 @@ async function runActualitzaResultats(isTest) {
       continue;
     }
 
+    // Només es consulta l'API si el partit ja ha començat (nowMs >= dataInici) o si falta dataInici
     const kickoffMs = typeof partit?.dataInici === 'string' ? Date.parse(partit.dataInici) : Number.NaN;
     const hasStarted = Number.isNaN(kickoffMs) || nowMs >= kickoffMs;
 
-    if (!hasStarted && !isManualOrPush) {
+    if (!hasStarted) {
+      skippedNotStartedCount += 1;
+      console.log(
+        `[SKIP][Partit ${numero}] ${partit.local} vs ${partit.visitant}: encara no ha començat (dataInici: ${partit.dataInici}).`
+      );
       updatedPartits.push(partit);
       continue;
     }
@@ -926,6 +930,12 @@ async function runActualitzaResultats(isTest) {
     const nextAwayScore = normalizeScore(apiEvent.intAwayScore, nextStatus);
     const updatedDataInici = parseEventKickoffISO(apiEvent) ?? partit.dataInici;
 
+    if (updatedDataInici && updatedDataInici !== partit.dataInici) {
+      console.log(
+        `[INFO][Partit ${numero}] Nova hora d'inici detectada: ${partit.dataInici ?? 'cap'} -> ${updatedDataInici}`
+      );
+    }
+
     console.log(
       `[API] [#${fixtureId}] ${partit.local} vs ${partit.visitant} -> ${nextStatus} (${nextHomeScore}-${nextAwayScore})`
     );
@@ -957,7 +967,9 @@ async function runActualitzaResultats(isTest) {
     });
   }
 
-  console.log(`[INFO] Consultes lookupevent.php realitzades: ${apiCalls} · Partits finalitzats: ${finishedCount}/${updatedPartits.length}`);
+  console.log(
+    `[INFO] Consultes lookupevent.php: ${apiCalls} · Pendents d'inici omesos: ${skippedNotStartedCount} · Partits finalitzats: ${finishedCount}/${updatedPartits.length}`
+  );
 
   const nextOutput = {
     ...resultatsRaw,
