@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T16:41:36.834Z",
+  "dataActualitzacio": "2026-12-13T17:06:40.113Z",
   "partits": [
     {
       "numero": 1,
@@ -176,12 +176,12 @@
       "numero": 14,
       "local": "Espanyol Femení",
       "visitant": "Sevilla Women",
-      "signe": "-",
+      "signe": "1",
       "localCode": "ESP F",
       "visitantCode": "SEV F",
       "fixtureId": 2514603,
       "dataInici": "2026-12-13T15:00:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 2,
       "intAwayScore": 0
     },
