@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T15:46:40.369Z",
+  "dataActualitzacio": "2026-12-13T15:56:46.113Z",
   "partits": [
     {
       "numero": 1,
@@ -181,7 +181,7 @@
       "visitantCode": "SEV F",
       "fixtureId": 2514603,
       "dataInici": "2026-12-13T15:00:00.000Z",
-      "strStatus": "1H",
+      "strStatus": "HT",
       "intHomeScore": 1,
       "intAwayScore": 0
     },
