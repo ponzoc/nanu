@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T15:06:32.430Z",
+  "dataActualitzacio": "2026-12-13T15:11:31.065Z",
   "partits": [
     {
       "numero": 1,
@@ -59,12 +59,12 @@
       "numero": 5,
       "local": "Atlético Madrid",
       "visitant": "Valencia",
-      "signe": "-",
+      "signe": "X",
       "localCode": "ATM",
       "visitantCode": "VAL",
       "fixtureId": 2506319,
       "dataInici": "2026-12-13T13:00:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 2,
       "intAwayScore": 2
     },
