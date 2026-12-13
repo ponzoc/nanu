@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T18:16:39.458Z",
+  "dataActualitzacio": "2026-12-13T18:21:35.779Z",
   "partits": [
     {
       "numero": 1,
@@ -117,7 +117,7 @@
       "fixtureId": 2505897,
       "dataInici": "2026-12-13T17:30:00.000Z",
       "strStatus": "1H",
-      "intHomeScore": 0,
+      "intHomeScore": 1,
       "intAwayScore": 0
     },
     {
@@ -129,7 +129,7 @@
       "visitantCode": "BUR",
       "fixtureId": 2505903,
       "dataInici": "2026-12-13T17:30:00.000Z",
-      "strStatus": "1H",
+      "strStatus": "HT",
       "intHomeScore": 1,
       "intAwayScore": 0
     },
