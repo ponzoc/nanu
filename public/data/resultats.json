@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T18:26:44.096Z",
+  "dataActualitzacio": "2026-12-13T18:46:37.006Z",
   "partits": [
     {
       "numero": 1,
@@ -90,7 +90,7 @@
       "visitantCode": "GET",
       "fixtureId": 2506327,
       "dataInici": "2026-12-13T17:30:00.000Z",
-      "strStatus": "HT",
+      "strStatus": "2H",
       "intHomeScore": 1,
       "intAwayScore": 0
     },
@@ -116,7 +116,7 @@
       "visitantCode": "CAS",
       "fixtureId": 2505897,
       "dataInici": "2026-12-13T17:30:00.000Z",
-      "strStatus": "HT",
+      "strStatus": "2H",
       "intHomeScore": 1,
       "intAwayScore": 1
     },
@@ -129,7 +129,7 @@
       "visitantCode": "BUR",
       "fixtureId": 2505903,
       "dataInici": "2026-12-13T17:30:00.000Z",
-      "strStatus": "HT",
+      "strStatus": "2H",
       "intHomeScore": 1,
       "intAwayScore": 0
     },
