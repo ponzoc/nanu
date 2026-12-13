@@ -894,7 +894,7 @@ async function runActualitzaResultats(isTest) {
     if (!hasStarted) {
       skippedNotStartedCount += 1;
       console.log(
-        `[SKIP][Partit ${numero}] ${partit.local} vs ${partit.visitant}: encara no ha començat (dataInici: ${partit.dataInici}).`
+        `[INFO][SKIP]Partit ${numero} - ${partit.local} vs ${partit.visitant} (dataInici: ${partit.dataInici}).`
       );
       updatedPartits.push(partit);
       continue;
