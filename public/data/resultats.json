@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T15:11:31.065Z",
+  "dataActualitzacio": "2026-12-13T15:21:36.730Z",
   "partits": [
     {
       "numero": 1,
@@ -103,7 +103,7 @@
       "visitantCode": "GIR",
       "fixtureId": 2505898,
       "dataInici": "2026-12-13T15:15:00.000Z",
-      "strStatus": "NS",
+      "strStatus": "1H",
       "intHomeScore": 0,
       "intAwayScore": 0
     },
