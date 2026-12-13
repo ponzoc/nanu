@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T21:31:23.506Z",
+  "dataActualitzacio": "2026-12-13T21:41:23.828Z",
   "partits": [
     {
       "numero": 1,
@@ -195,7 +195,7 @@
       "fixtureId": 2506324,
       "dataInici": "2026-12-13T20:00:00.000Z",
       "strStatus": "2H",
-      "intHomeScore": 3,
+      "intHomeScore": 4,
       "intAwayScore": 0
     }
   ]
