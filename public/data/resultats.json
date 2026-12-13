@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T17:11:31.034Z",
+  "dataActualitzacio": "2026-12-13T17:21:28.815Z",
   "partits": [
     {
       "numero": 1,
@@ -72,12 +72,12 @@
       "numero": 6,
       "local": "Deportivo de A Coruña",
       "visitant": "Athletic Bilbao",
-      "signe": "-",
+      "signe": "X",
       "localCode": "DEP",
       "visitantCode": "ATH",
       "fixtureId": 2506326,
       "dataInici": "2026-12-13T15:15:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 1,
       "intAwayScore": 1
     },
@@ -98,12 +98,12 @@
       "numero": 8,
       "local": "Granada",
       "visitant": "Girona",
-      "signe": "-",
+      "signe": "X",
       "localCode": "GRN",
       "visitantCode": "GIR",
       "fixtureId": 2505898,
       "dataInici": "2026-12-13T15:15:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 0,
       "intAwayScore": 0
     },
