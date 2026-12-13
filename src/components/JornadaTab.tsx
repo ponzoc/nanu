@@ -245,8 +245,8 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
           </tbody>
           <tfoot>
             <tr className="summary-row">
-              <td className="col-num sticky-num">Σ</td>
-              <td className="col-match sticky-match">Encerts</td>
+              <td className="col-num sticky-num"></td>
+              <td className="col-match sticky-match">Puntució</td>
               <td className="col-result sticky-result">
                 {finishedMatchesCount > 0 ? `${finishedMatchesCount}/15` : '-'}
               </td>
