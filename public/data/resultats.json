@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T15:31:35.451Z",
+  "dataActualitzacio": "2026-12-13T15:37:03.197Z",
   "partits": [
     {
       "numero": 1,
@@ -182,7 +182,7 @@
       "fixtureId": 2514603,
       "dataInici": "2026-12-13T15:00:00.000Z",
       "strStatus": "1H",
-      "intHomeScore": 0,
+      "intHomeScore": 1,
       "intAwayScore": 0
     },
     {
