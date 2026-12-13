@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T20:51:22.412Z",
+  "dataActualitzacio": "2026-12-13T21:11:24.714Z",
   "partits": [
     {
       "numero": 1,
@@ -194,7 +194,7 @@
       "visitantCode": "OSA",
       "fixtureId": 2506324,
       "dataInici": "2026-12-13T20:00:00.000Z",
-      "strStatus": "HT",
+      "strStatus": "2H",
       "intHomeScore": 1,
       "intAwayScore": 0
     }
