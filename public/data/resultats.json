@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T12:11:28.353Z",
+  "dataActualitzacio": "2026-12-13T13:11:28.762Z",
   "partits": [
     {
       "numero": 1,
@@ -64,7 +64,7 @@
       "visitantCode": "VAL",
       "fixtureId": 2506319,
       "dataInici": "2026-12-13T13:00:00.000Z",
-      "strStatus": "NS",
+      "strStatus": "1H",
       "intHomeScore": 0,
       "intAwayScore": 0
     },
@@ -163,12 +163,12 @@
       "numero": 13,
       "local": "Real Sociedad Femenino",
       "visitant": "Atlético Madrid Femenino",
-      "signe": "-",
+      "signe": "X",
       "localCode": "RSO F",
       "visitantCode": "ATM F",
       "fixtureId": 2514601,
       "dataInici": "2026-12-13T11:00:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 0,
       "intAwayScore": 0
     },
