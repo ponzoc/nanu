@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T19:36:37.402Z",
+  "dataActualitzacio": "2026-12-13T19:41:29.334Z",
   "partits": [
     {
       "numero": 1,
@@ -85,12 +85,12 @@
       "numero": 7,
       "local": "Real Sociedad",
       "visitant": "Getafe",
-      "signe": "-",
+      "signe": "1",
       "localCode": "RSO",
       "visitantCode": "GET",
       "fixtureId": 2506327,
       "dataInici": "2026-12-13T17:30:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 2,
       "intAwayScore": 0
     },
@@ -111,12 +111,12 @@
       "numero": 9,
       "local": "Córdoba",
       "visitant": "Castellón",
-      "signe": "-",
+      "signe": "2",
       "localCode": "COR",
       "visitantCode": "CAS",
       "fixtureId": 2505897,
       "dataInici": "2026-12-13T17:30:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 1,
       "intAwayScore": 4
     },
