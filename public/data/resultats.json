@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T12:01:24.340Z",
+  "dataActualitzacio": "2026-12-13T12:11:28.353Z",
   "partits": [
     {
       "numero": 1,
@@ -168,7 +168,7 @@
       "visitantCode": "ATM F",
       "fixtureId": 2514601,
       "dataInici": "2026-12-13T11:00:00.000Z",
-      "strStatus": "HT",
+      "strStatus": "2H",
       "intHomeScore": 0,
       "intAwayScore": 0
     },
