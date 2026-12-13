@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T14:06:28.062Z",
+  "dataActualitzacio": "2026-12-13T14:16:26.909Z",
   "partits": [
     {
       "numero": 1,
@@ -64,7 +64,7 @@
       "visitantCode": "VAL",
       "fixtureId": 2506319,
       "dataInici": "2026-12-13T13:00:00.000Z",
-      "strStatus": "HT",
+      "strStatus": "2H",
       "intHomeScore": 2,
       "intAwayScore": 2
     },
