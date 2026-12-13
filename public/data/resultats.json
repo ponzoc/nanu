@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "13/12/2026",
-  "dataActualitzacio": "2026-12-13T19:26:39.130Z",
+  "dataActualitzacio": "2026-12-13T19:36:37.402Z",
   "partits": [
     {
       "numero": 1,
@@ -124,12 +124,12 @@
       "numero": 10,
       "local": "Mallorca",
       "visitant": "Burgos",
-      "signe": "-",
+      "signe": "1",
       "localCode": "MLL",
       "visitantCode": "BUR",
       "fixtureId": 2505903,
       "dataInici": "2026-12-13T17:30:00.000Z",
-      "strStatus": "2H",
+      "strStatus": "FT",
       "intHomeScore": 1,
       "intAwayScore": 0
     },
