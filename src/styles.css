@@ -133,7 +133,7 @@ body {
 .quiniela-table td,
 .ranking-table th,
 .ranking-table td {
-  border: 1px solid var(--border-color);
+  /* border: 1px solid var(--border-color); */
   padding: 0.45rem 0.5rem;
   white-space: nowrap;
 }
@@ -463,8 +463,11 @@ body {
 
 .quiniela-table tfoot .summary-row td {
   border-top: 2px solid var(--quiniela-red);
-  background: var(--quiniela-red-thead);
+  /* background: var(--quiniela-red-thead); 
   color: var(--quiniela-red-dark);
+  */
+  background: var(--quiniela-red);
+  color: var(--quiniela-bg);
   font-weight: 700;
 }
 
