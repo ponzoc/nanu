@@ -222,7 +222,7 @@ body {
 }
 
 .pleno-15-row td {
-  border-top: 2px solid var(--quiniela-red);
+  /* border-top: 2px solid var(--quiniela-red); */
   /* font-weight: 700; */
 }
 
