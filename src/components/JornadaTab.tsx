@@ -97,7 +97,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
       }
     }
   }
-
+  /*
   const encertsPerParticipant = data.apostes.map((aposta) =>
     data.partits.reduce((acc, partit, idx) => {
       const signeOficial = resultatsMap.get(partit.numero);
@@ -105,7 +105,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
       return aposta.signes[idx] === signeOficial ? acc + 1 : acc;
     }, 0)
   );
-
+  */
   return (
     <section className="quiniela-sheet" aria-label="Butlleta de la jornada actual">
       <div className="quiniela-banner">
