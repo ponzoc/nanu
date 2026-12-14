@@ -137,11 +137,11 @@ body {
   padding: 0.45rem 0.5rem;
   white-space: nowrap;
 }
-
+/*
 .quiniela-table thead tr {
   border-bottom: 2px solid var(--quiniela-red);
 }
-
+*/
 .quiniela-table thead th,
 .ranking-table thead th {
   background: var(--quiniela-red-thead);
