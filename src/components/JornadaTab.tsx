@@ -248,7 +248,6 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
               <td className="col-num sticky-num"></td>
               <td className="col-match sticky-match"></td>
               <td className="col-result sticky-result">Puntuació</td>
-              ))}
             </tr>
           </tfoot>
         </table>
