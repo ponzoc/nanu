@@ -133,15 +133,15 @@ body {
 .quiniela-table td,
 .ranking-table th,
 .ranking-table td {
-  /* border: 1px solid var(--border-color); */
+  border: 1px solid var(--border-color);
   padding: 0.45rem 0.5rem;
   white-space: nowrap;
 }
-/*
+
 .quiniela-table thead tr {
   border-bottom: 2px solid var(--quiniela-red);
 }
-*/
+
 .quiniela-table thead th,
 .ranking-table thead th {
   background: var(--quiniela-red-thead);
@@ -222,7 +222,7 @@ body {
 }
 
 .pleno-15-row td {
-  /* border-top: 2px solid var(--quiniela-red); */
+  border-top: 2px solid var(--quiniela-red);
   /* font-weight: 700; */
 }
 
@@ -463,19 +463,15 @@ body {
 
 .quiniela-table tfoot .summary-row td {
   border-top: 2px solid var(--quiniela-red);
-  /* background: var(--quiniela-red-thead); 
+  background: var(--quiniela-red-thead);
   color: var(--quiniela-red-dark);
-  */
-  background: var(--quiniela-red);
-  color: var(--quiniela-bg);
   font-weight: 700;
 }
 
 .quiniela-table tfoot .summary-row .sticky-num,
 .quiniela-table tfoot .summary-row .sticky-match,
 .quiniela-table tfoot .summary-row .sticky-result {
-  /* background: var(--quiniela-red-thead); */
-  background: var(--quiniela-red);
+  background: var(--quiniela-red-thead);
 }
 
 .col-summary-total {
