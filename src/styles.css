@@ -474,7 +474,8 @@ body {
 .quiniela-table tfoot .summary-row .sticky-num,
 .quiniela-table tfoot .summary-row .sticky-match,
 .quiniela-table tfoot .summary-row .sticky-result {
-  background: var(--quiniela-red-thead);
+  /* background: var(--quiniela-red-thead); */
+  background: var(--quiniela-red);
 }
 
 .col-summary-total {
