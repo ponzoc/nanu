@@ -97,7 +97,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
       }
     }
   }
-  /*
+
   const encertsPerParticipant = data.apostes.map((aposta) =>
     data.partits.reduce((acc, partit, idx) => {
       const signeOficial = resultatsMap.get(partit.numero);
@@ -105,7 +105,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
       return aposta.signes[idx] === signeOficial ? acc + 1 : acc;
     }, 0)
   );
-  */
+
   return (
     <section className="quiniela-sheet" aria-label="Butlleta de la jornada actual">
       <div className="quiniela-banner">
@@ -246,8 +246,15 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
           <tfoot>
             <tr className="summary-row">
               <td className="col-num sticky-num"></td>
-              <td className="col-match sticky-match"></td>
-              <td className="col-result sticky-result">Puntuació</td>
+              <td className="col-match sticky-match">Puntució</td>
+              <td className="col-result sticky-result">
+                {finishedMatchesCount > 0 ? `${finishedMatchesCount}/15` : '-'}
+              </td>
+              {data.apostes.map((aposta, idx) => (
+                <td key={`total-${aposta.nom}`} className="col-bet col-summary-total">
+                  {finishedMatchesCount > 0 ? encertsPerParticipant[idx] : '-'}
+                </td>
+              ))}
             </tr>
           </tfoot>
         </table>
