@@ -837,3 +837,54 @@ body {
     width: 100%;
   }
 }
+
+/* Icones d'accés i tancament de sessió */
+.header-image-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.header-image-button img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.header-image-button:hover img {
+  transform: scale(1.08);
+}
+
+.header-image-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.header-image-button:focus-visible {
+  outline: 2px solid var(--quiniela-red);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.header-view-link {
+  border: none;
+  background: transparent;
+  color: var(--quiniela-red-dark);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.4rem;
+}
+
+.header-view-link:hover {
+  text-decoration: underline;
+}
