@@ -1,5 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import logoTactica from './img/logo-tactica.svg';
+import loginNanu from './img/login-nanu.svg';
+import logoutNanu from './img/logout-nanu.svg';
 import { JornadaTab } from './components/JornadaTab';
 import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
@@ -145,24 +147,45 @@ export default function App() {
           <p className="subtitle">No acertamos ni una</p>
         </div>
         <div className="header-account">
-          {autenticacio.estat === 'autenticat' ? (
-            <>
-              <span className="header-user-label">{autenticacio.usuari?.correu_electronic}</span>
-              <button type="button" className="header-account-button" onClick={() => setVista(vista === 'privada' ? 'publica' : 'privada')}>
-                {vista === 'privada' ? 'Part pública' : 'Àrea privada'}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="header-account-button"
-              onClick={() => setVista('login')}
-              disabled={autenticacio.estat === 'comprovant'}
+        {autenticacio.estat === 'autenticat' ? (
+          <>
+          <span className="header-user-label">
+          {autenticacio.usuari?.correu_electronic}
+          </span>
+
+          <button
+            type="button"
+            className="header-view-link"
+            onClick={() =>
+              setVista(vista === 'privada' ? 'publica' : 'privada')
+            }
             >
-              {autenticacio.estat === 'comprovant' ? 'Comprovant sessió...' : 'Accés privat'}
+              {vista === 'privada' ? 'Part pública' : 'Àrea privada'}
             </button>
-          )}
-        </div>
+
+            <button
+            type="button"
+            className="header-image-button"
+            onClick={() => void sortir()}
+            aria-label="Tancar sessió"
+            title="Tancar sessió"
+            >
+              <img src={logoutNanu} alt="Tancar sessió" />
+            </button>
+          </>
+        ) : (
+          <button
+          type="button"
+          className="header-image-button"
+          onClick={() => setVista('login')}
+          disabled={autenticacio.estat === 'comprovant'}
+          aria-label="Accedir a l'àrea privada"
+          title="Accedir a l'àrea privada"
+          >
+            <img src={loginNanu} alt="Accés privat" />
+          </button>
+        )}
+      </div>
       </header>
 
       {vista === 'publica' && (
