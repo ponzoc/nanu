@@ -152,37 +152,16 @@ export default function App() {
           <span className="header-user-label">
           {autenticacio.usuari?.correu_electronic}
           </span>
-
-          <button
-            type="button"
-            className="header-view-link"
-            onClick={() =>
-              setVista(vista === 'privada' ? 'publica' : 'privada')
-            }
-            >
-              {vista === 'privada' ? 'Part pública' : 'Àrea privada'}
-            </button>
-
-            <button
-            type="button"
-            className="header-image-button"
-            onClick={() => void sortir()}
-            aria-label="Tancar sessió"
-            title="Tancar sessió"
-            >
-              <img src={logoutNanu} alt="Tancar sessió" />
-            </button>
+          <button type="button" className="header-view-link" onClick={() => setVista(vista === 'privada' ? 'publica' : 'privada')}>
+            {vista === 'privada' ? 'Part pública' : 'Àrea privada'}
+          </button>
+          <button type="button" className="header-image-button" onClick={() => void sortir()} aria-label="Tancar sessió" title="Tancar sessió">
+            <img src={logoutNanu} alt="Tancar sessió" />
+          </button>
           </>
         ) : (
-          <button
-          type="button"
-          className="header-image-button"
-          onClick={() => setVista('login')}
-          disabled={autenticacio.estat === 'comprovant'}
-          aria-label="Accedir a l'àrea privada"
-          title="Accedir a l'àrea privada"
-          >
-            <img src={loginNanu} alt="Accés privat" />
+          <button type="button" className="header-image-button" onClick={() => setVista('login')} disabled={autenticacio.estat === 'comprovant'} aria-label="Accedir a l'àrea privada" title="Accedir a l'àrea privada">
+            <img src={loginNanu} alt="" width={76} height={76} />
           </button>
         )}
       </div>
