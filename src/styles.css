@@ -853,8 +853,8 @@ body {
 
 .header-image-button img {
   display: block;
-  width: 76px;
-  height: 76px;
+  width: 62px;
+  height: 62px;
   object-fit: contain;
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
