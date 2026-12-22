@@ -161,7 +161,7 @@ export default function App() {
           </>
         ) : (
           <button type="button" className="header-image-button" onClick={() => setVista('login')} disabled={autenticacio.estat === 'comprovant'} aria-label="Accedir a l'àrea privada" title="Accedir a l'àrea privada">
-            <img src={loginNanu} alt="" width={76} height={76} />
+            <img src={loginNanu} alt="" />
           </button>
         )}
       </div>
