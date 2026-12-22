@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+const API_BASE = 'https://nanu-api.ponzoc.workers.dev';
+const SESSION_KEY = 'nanu_session_v1';
+
+export interface UsuariAutenticat {
+  id: number;
+  correu_electronic: string;
+  rols: string[];
+}
+
+interface SessioEmmagatzemada {
+  token: string;
+  expires_at: string;
+}
+
+interface RespostaSessio {
+  autenticat: true;
+  usuari: UsuariAutenticat;
+}
+
+interface RespostaLogin {
+  requereix_totp: true;
+  challenge_token: string;
+  expires_in: number;
+}
+
+interface RespostaTOTP {
+  autenticat: true;
+  token: string;
+  token_type: 'Bearer';
+  expires_at: string;
+  expires_in: number;
+}
+
+export class ErrorAutenticacio extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ErrorAutenticacio';
+    this.status = status;
+  }
+}
+
+async function peticioJSON<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  let response: Response;
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      cache: 'no-store',
+      headers,
+    });
+  } catch {
+    throw new Error("No s'ha pogut connectar amb el servidor. Comprova la connexió i torna-ho a provar.");
+  }
+
+  let dades: unknown = null;
+  try {
+    dades = await response.json();
+  } catch {
+    // La resposta pot no contenir JSON.
+  }
+
+  if (!response.ok) {
+    const missatge =
+      typeof dades === 'object' && dades !== null && 'error' in dades &&
+      typeof dades.error === 'string'
+        ? dades.error
+        : "No s'ha pogut completar l'operació.";
+    throw new ErrorAutenticacio(missatge, response.status);
+  }
+
+  return dades as T;
+}
+
+function llegirSessioEmmagatzemada(): SessioEmmagatzemada | null {
+  try {
+    const valor = sessionStorage.getItem(SESSION_KEY);
+    if (!valor) return null;
+
+    const sessio: unknown = JSON.parse(valor);
+    if (
+      typeof sessio !== 'object' || sessio === null ||
+      !('token' in sessio) || typeof sessio.token !== 'string' ||
+      !('expires_at' in sessio) || typeof sessio.expires_at !== 'string' ||
+      !Number.isFinite(Date.parse(sessio.expires_at)) ||
+      Date.parse(sessio.expires_at) <= Date.now()
+    ) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+
+    return { token: sessio.token, expires_at: sessio.expires_at };
+  } catch {
+    return null;
+  }
+}
+
+function desarSessio(sessio: SessioEmmagatzemada): void {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessio));
+  } catch {
+    throw new Error("El navegador no permet desar la sessió en aquesta pestanya. Revisa la configuració d'emmagatzematge i torna-ho a provar.");
+  }
+}
+
+function eliminarSessioEmmagatzemada(): void {
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    // La sessió en memòria també s'elimina encara que l'emmagatzematge no estigui disponible.
+  }
+}
+
+export function useAutenticacio() {
+  const tokenRef = useRef<string | null>(null);
+  const expiracioRef = useRef<string | null>(null);
+  const [estat, setEstat] = useState<'comprovant' | 'anonim' | 'autenticat'>('comprovant');
+  const [usuari, setUsuari] = useState<UsuariAutenticat | null>(null);
+
+  const esborrarSessio = useCallback(() => {
+    tokenRef.current = null;
+    expiracioRef.current = null;
+    eliminarSessioEmmagatzemada();
+    setUsuari(null);
+    setEstat('anonim');
+  }, []);
+
+  const obtenirUsuari = useCallback(async (token: string): Promise<UsuariAutenticat> => {
+    const resposta = await peticioJSON<RespostaSessio>('/auth/session', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resposta.autenticat || !resposta.usuari) {
+      throw new Error('La sessió no és vàlida.');
+    }
+    return resposta.usuari;
+  }, []);
+
+  useEffect(() => {
+    let cancel·lat = false;
+
+    async function validarSessioInicial() {
+      const sessio = llegirSessioEmmagatzemada();
+      if (!sessio) {
+        setEstat('anonim');
+        return;
+      }
+
+      tokenRef.current = sessio.token;
+      expiracioRef.current = sessio.expires_at;
+
+      try {
+        const usuariActual = await obtenirUsuari(sessio.token);
+        if (cancel·lat) return;
+        setUsuari(usuariActual);
+        setEstat('autenticat');
+      } catch {
+        if (cancel·lat) return;
+        esborrarSessio();
+      }
+    }
+
+    void validarSessioInicial();
+    return () => {
+      cancel·lat = true;
+    };
+  }, [esborrarSessio, obtenirUsuari]);
+
+  useEffect(() => {
+    if (estat !== 'autenticat') return;
+
+    let comprovacioEnCurs = false;
+
+    async function comprovarSessioActiva() {
+      if (comprovacioEnCurs) return;
+      const token = tokenRef.current;
+      const expiracio = expiracioRef.current;
+
+      if (!token || (expiracio && Date.parse(expiracio) <= Date.now())) {
+        esborrarSessio();
+        return;
+      }
+
+      comprovacioEnCurs = true;
+      try {
+        const usuariActual = await obtenirUsuari(token);
+        setUsuari(usuariActual);
+      } catch {
+        esborrarSessio();
+      } finally {
+        comprovacioEnCurs = false;
+      }
+    }
+
+    function gestionarVisibilitat() {
+      if (document.visibilityState === 'visible') void comprovarSessioActiva();
+    }
+
+    const interval = window.setInterval(() => void comprovarSessioActiva(), 5 * 60_000);
+    document.addEventListener('visibilitychange', gestionarVisibilitat);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', gestionarVisibilitat);
+    };
+  }, [estat, esborrarSessio, obtenirUsuari]);
+
+  const iniciarLogin = useCallback(async (
+    correu: string,
+    contrasenya: string
+  ): Promise<RespostaLogin> => {
+    return peticioJSON<RespostaLogin>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        correu_electronic: correu.trim().toLowerCase(),
+        contrasenya,
+      }),
+    });
+  }, []);
+
+  const verificarTOTP = useCallback(async (
+    repte: string,
+    codi: string
+  ): Promise<void> => {
+    const resposta = await peticioJSON<RespostaTOTP>('/auth/totp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_token: repte, codi }),
+    });
+
+    desarSessio({ token: resposta.token, expires_at: resposta.expires_at });
+    tokenRef.current = resposta.token;
+    expiracioRef.current = resposta.expires_at;
+
+    try {
+      const usuariActual = await obtenirUsuari(resposta.token);
+      setUsuari(usuariActual);
+      setEstat('autenticat');
+    } catch (error) {
+      esborrarSessio();
+      throw error;
+    }
+  }, [esborrarSessio, obtenirUsuari]);
+
+  const tancarSessio = useCallback(async (): Promise<void> => {
+    const token = tokenRef.current;
+    esborrarSessio();
+
+    if (!token) return;
+
+    try {
+      await peticioJSON<{ sessio_tancada: boolean }>('/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // El token local ja s'ha eliminat; si el servidor no respon, la sessió caducarà igualment.
+    }
+  }, [esborrarSessio]);
+
+  return {
+    estat,
+    usuari,
+    iniciarLogin,
+    verificarTOTP,
+    tancarSessio,
+  };
+}

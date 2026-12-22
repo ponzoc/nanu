@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
-import logoTactica from './img/logo-tactica.svg'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import logoTactica from './img/logo-tactica.svg';
 import { JornadaTab } from './components/JornadaTab';
 import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
-import type { JornadaEnJoc, RanquingData, ResultatsJornada } from './types';
+import { AccesPrivat } from './components/AccesPrivat';
+import { useAutenticacio } from './auth';
+import type { JornadaEnJoc, RanquingData, ResultatsJornada, ValidationResult } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
 type TabId = 'jornada' | 'ranquing' | 'grafic-pos';
+type Vista = 'publica' | 'login' | 'privada';
 
 interface AsyncState<T> {
   loading: boolean;
@@ -16,15 +19,44 @@ interface AsyncState<T> {
 
 async function fetchJson(path: string, signal: AbortSignal): Promise<unknown> {
   const url = `${import.meta.env.BASE_URL}${path}`;
-  const response = await fetch(url, { signal, cache: 'no-cache' });
+  const response = await fetch(url, { signal, cache: 'no-store' });
   if (!response.ok) {
     throw new Error(`Error HTTP ${response.status} en carregar ${path}`);
   }
   return response.json();
 }
 
+function actualitzarEstat<T>(
+  resultat: PromiseSettledResult<unknown>,
+  validar: (valor: unknown) => ValidationResult<T>,
+  setEstat: Dispatch<SetStateAction<AsyncState<T>>>,
+  missatgeError: string
+) {
+  if (resultat.status === 'fulfilled') {
+    const validacio = validar(resultat.value);
+    if (validacio.ok) {
+      setEstat({ loading: false, data: validacio.data, error: null });
+    } else {
+      setEstat((anterior) => ({
+        loading: false,
+        data: anterior.data,
+        error: anterior.data ? null : validacio.error,
+      }));
+    }
+    return;
+  }
+
+  setEstat((anterior) => ({
+    loading: false,
+    data: anterior.data,
+    error: anterior.data ? null : missatgeError,
+  }));
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('jornada');
+  const [vista, setVista] = useState<Vista>('publica');
+  const autenticacio = useAutenticacio();
 
   const [jornadaState, setJornadaState] = useState<AsyncState<JornadaEnJoc>>({
     loading: true,
@@ -41,143 +73,191 @@ export default function App() {
     data: null,
     error: null,
   });
+  const [darreraActualitzacio, setDarreraActualitzacio] = useState<Date | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let enCurs = false;
+    let controladorActiu: AbortController | null = null;
 
-    async function loadAll() {
+    async function carregarDades() {
+      if (document.visibilityState !== 'visible' || enCurs) return;
+
+      enCurs = true;
+      const controlador = new AbortController();
+      controladorActiu = controlador;
+
       const [jornadaRes, resultatsRes, ranquingRes] = await Promise.allSettled([
-        fetchJson('data/jornadaEnJoc.json', controller.signal),
-        fetchJson('data/resultats.json', controller.signal),
-        fetchJson('data/ranquing.json', controller.signal),
+        fetchJson('data/jornadaEnJoc.json', controlador.signal),
+        fetchJson('data/resultats.json', controlador.signal),
+        fetchJson('data/ranquing.json', controlador.signal),
       ]);
 
-      if (controller.signal.aborted) return;
-
-      if (jornadaRes.status === 'fulfilled') {
-        const validated = validateJornadaEnJoc(jornadaRes.value);
-        setJornadaState(
-          validated.ok
-            ? { loading: false, data: validated.data, error: null }
-            : { loading: false, data: null, error: validated.error }
-        );
-      } else {
-        setJornadaState({
-          loading: false,
-          data: null,
-          error: "No s'ha pogut carregar jornadaEnJoc.json.",
-        });
+      if (!controlador.signal.aborted) {
+        actualitzarEstat(jornadaRes, validateJornadaEnJoc, setJornadaState,
+          "No s'ha pogut carregar jornadaEnJoc.json.");
+        actualitzarEstat(resultatsRes, validateResultats, setResultatsState,
+          "No s'ha pogut carregar resultats.json.");
+        actualitzarEstat(ranquingRes, validateRanquing, setRanquingState,
+          "No s'ha pogut carregar ranquing.json.");
+        if ([jornadaRes, resultatsRes, ranquingRes].some((resultat) => resultat.status === 'fulfilled')) {
+          setDarreraActualitzacio(new Date());
+        }
       }
 
-      if (resultatsRes.status === 'fulfilled') {
-        const validated = validateResultats(resultatsRes.value);
-        setResultatsState(
-          validated.ok
-            ? { loading: false, data: validated.data, error: null }
-            : { loading: false, data: null, error: validated.error }
-        );
-      } else {
-        setResultatsState({
-          loading: false,
-          data: null,
-          error: "No s'ha pogut carregar resultats.json.",
-        });
-      }
-
-      if (ranquingRes.status === 'fulfilled') {
-        const validated = validateRanquing(ranquingRes.value);
-        setRanquingState(
-          validated.ok
-            ? { loading: false, data: validated.data, error: null }
-            : { loading: false, data: null, error: validated.error }
-        );
-      } else {
-        setRanquingState({
-          loading: false,
-          data: null,
-          error: "No s'ha pogut carregar ranquing.json.",
-        });
-      }
+      if (controladorActiu === controlador) controladorActiu = null;
+      enCurs = false;
     }
 
-    loadAll();
-    return () => controller.abort();
+    function gestionarVisibilitat() {
+      if (document.visibilityState === 'visible') void carregarDades();
+    }
+
+    void carregarDades();
+    const interval = window.setInterval(() => void carregarDades(), 30_000);
+    document.addEventListener('visibilitychange', gestionarVisibilitat);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', gestionarVisibilitat);
+      controladorActiu?.abort();
+    };
   }, []);
+
+  useEffect(() => {
+    if (autenticacio.estat === 'anonim' && vista === 'privada') {
+      setVista('login');
+    }
+  }, [autenticacio.estat, vista]);
+
+  async function sortir() {
+    await autenticacio.tancarSessio();
+    setVista('publica');
+  }
 
   return (
     <div className="app-shell">
       <header className="app-header">
         <div className="logo-slot" aria-label="Logo NANU">
-          {/* Espai per substituir per una imatge si es vol, amb SVG per defecte */}
           <img src={logoTactica} alt="" width={76} height={76} aria-hidden="true" className="logo-svg" />
         </div>
         <div className="header-titles">
           <h1>NANU</h1>
           <p className="subtitle">No acertamos ni una</p>
         </div>
+        <div className="header-account">
+          {autenticacio.estat === 'autenticat' ? (
+            <>
+              <span className="header-user-label">{autenticacio.usuari?.correu_electronic}</span>
+              <button type="button" className="header-account-button" onClick={() => setVista(vista === 'privada' ? 'publica' : 'privada')}>
+                {vista === 'privada' ? 'Part pública' : 'Àrea privada'}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="header-account-button"
+              onClick={() => setVista('login')}
+              disabled={autenticacio.estat === 'comprovant'}
+            >
+              {autenticacio.estat === 'comprovant' ? 'Comprovant sessió...' : 'Accés privat'}
+            </button>
+          )}
+        </div>
       </header>
 
-      <nav className="tabs" role="tablist" aria-label="Seccions de l'aplicació">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'jornada'}
-          className={`tab-btn ${activeTab === 'jornada' ? 'active' : ''}`}
-          onClick={() => setActiveTab('jornada')}
-        >
-          Jornada
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'ranquing'}
-          className={`tab-btn ${activeTab === 'ranquing' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ranquing')}
-        >
-          Rànquing
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'grafic-pos'}
-          className={`tab-btn ${activeTab === 'grafic-pos' ? 'active' : ''}`}
-          onClick={() => setActiveTab('grafic-pos')}
-        >
-          Progrés
-        </button>
-      </nav>
+      {vista === 'publica' && (
+        <>
+          <nav className="tabs" role="tablist" aria-label="Seccions de l'aplicació">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'jornada'}
+              className={`tab-btn ${activeTab === 'jornada' ? 'active' : ''}`}
+              onClick={() => setActiveTab('jornada')}
+            >
+              Jornada
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'ranquing'}
+              className={`tab-btn ${activeTab === 'ranquing' ? 'active' : ''}`}
+              onClick={() => setActiveTab('ranquing')}
+            >
+              Rànquing
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'grafic-pos'}
+              className={`tab-btn ${activeTab === 'grafic-pos' ? 'active' : ''}`}
+              onClick={() => setActiveTab('grafic-pos')}
+            >
+              Progrés
+            </button>
+          </nav>
 
-      <main className="tab-panel" role="tabpanel">
-        {activeTab === 'jornada' && (
-          <JornadaTab
-            loading={jornadaState.loading}
-            data={jornadaState.data}
-            resultats={resultatsState.data}
-            resultatsError={resultatsState.error}
-            error={jornadaState.error}
-          />
-        )}
+          <main className="tab-panel" role="tabpanel">
+            {activeTab === 'jornada' && (
+              <JornadaTab
+                loading={jornadaState.loading}
+                data={jornadaState.data}
+                resultats={resultatsState.data}
+                resultatsError={resultatsState.error}
+                error={jornadaState.error}
+              />
+            )}
 
-        {activeTab === 'ranquing' && (
-          <RanquingTab
-            loading={ranquingState.loading || jornadaState.loading}
-			data={jornadaState.data}
-            ranquing={ranquingState.data}
-			resultats={resultatsState.data}
-            error={ranquingState.error ?? jornadaState.error}
+            {activeTab === 'ranquing' && (
+              <RanquingTab
+                loading={ranquingState.loading || jornadaState.loading}
+                data={jornadaState.data}
+                ranquing={ranquingState.data}
+                resultats={resultatsState.data}
+                error={ranquingState.error ?? jornadaState.error}
+              />
+            )}
+
+            {activeTab === 'grafic-pos' && (
+              <GraficPosTab
+                loading={ranquingState.loading}
+                data={jornadaState.data}
+                ranquing={ranquingState.data}
+                resultats={resultatsState.data}
+                error={ranquingState.error}
+              />
+            )}
+          </main>
+          <p className="data-refresh-note" aria-live="polite">
+            Dades públiques actualitzades automàticament cada 30 segons
+            {darreraActualitzacio ? ` · Darrera consulta: ${darreraActualitzacio.toLocaleTimeString('ca-ES')}` : ''}.
+          </p>
+        </>
+      )}
+
+      {vista === 'login' && (
+        <main className="auth-view">
+          <AccesPrivat
+            usuari={autenticacio.usuari}
+            iniciarLogin={autenticacio.iniciarLogin}
+            verificarTOTP={autenticacio.verificarTOTP}
+            enrere={() => setVista('publica')}
+            sortir={() => void sortir()}
           />
-        )}
-        
-        {activeTab === 'grafic-pos' && (
-          <GraficPosTab
-            loading={ranquingState.loading}
-            data={jornadaState.data}
-            ranquing={ranquingState.data}
-			resultats={resultatsState.data}
-            error={ranquingState.error}
+        </main>
+      )}
+
+      {vista === 'privada' && autenticacio.estat === 'autenticat' && (
+        <main className="auth-view">
+          <AccesPrivat
+            usuari={autenticacio.usuari}
+            iniciarLogin={autenticacio.iniciarLogin}
+            verificarTOTP={autenticacio.verificarTOTP}
+            enrere={() => setVista('publica')}
+            sortir={() => void sortir()}
           />
-        )}
-      </main>
+        </main>
+      )}
     </div>
   );
 }
