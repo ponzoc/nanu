@@ -87,14 +87,14 @@ export function AccesPrivat({
       <div className="auth-card-heading">
         <div>
           <p className="private-eyebrow">PENYA NANU</p>
-          <h2 id="auth-title">{pas === 'credencials' ? 'Accés privat' : 'Verificació en dos passos'}</h2>
+          <h2 id="auth-title">{pas === 'credencials' ? 'Àrea privada' : 'Verificació en dos passos'}</h2>
         </div>
         <span className="auth-lock-icon" aria-hidden="true">●</span>
       </div>
 
       {pas === 'credencials' ? (
         <>
-          <p className="auth-intro">Introdueix les teves credencials per accedir a l'espai privat.</p>
+          <p className="auth-intro">Introdueix les teves credencials per accedir a l'àrea privada.</p>
           <form className="auth-form" onSubmit={enviarCredencials}>
             <label htmlFor="nanu-correu">Correu electrònic</label>
             <input
@@ -172,7 +172,7 @@ export function AccesPrivat({
 
       <div className="auth-card-footer">
         <button type="button" className="auth-text-button" onClick={enrere} disabled={carregant}>
-          Tornar a Jornada, Rànquing i Progrés
+          Cancel·lar
         </button>
       </div>
     </section>
