@@ -966,3 +966,62 @@ body {
     padding: 0.75rem;
   }
 }
+
+/* Activació de comptes per invitació */
+.invite-email {
+  margin: 0.9rem 0;
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #fff;
+}
+.invite-email p {
+  overflow-wrap: anywhere;
+}
+.activation-card {
+  width: min(100%, 620px);
+}
+.activation-hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.activation-setup,
+.activation-complete {
+  margin-top: 1.25rem;
+}
+.activation-setup h3,
+.activation-complete h3 {
+  color: var(--quiniela-red-dark);
+}
+.activation-secret {
+  margin: 0.5rem 0;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+.activation-setup > .auth-secondary-button {
+  margin-top: 0.5rem;
+}
+.recovery-code-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.5rem;
+  padding: 0.9rem 0.9rem 0.9rem 2.5rem;
+  border: 1px dashed #398254;
+  border-radius: 6px;
+  background: #f0fdf4;
+}
+.recovery-code-list code {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.activation-login-button {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+}
+@media (max-width: 480px) {
+  .recovery-code-list {
+    grid-template-columns: 1fr;
+  }
+}
