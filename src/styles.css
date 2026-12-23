@@ -888,3 +888,81 @@ body {
 .header-view-link:hover {
   text-decoration: underline;
 }
+
+
+/* Fase 5: pestanya privada integrada */
+.private-area {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 2px solid var(--quiniela-red);
+  border-radius: 0 6px 6px 6px;
+  background: #fff;
+}
+.private-area-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+.private-area-heading h2 {
+  margin: 0;
+  color: var(--text-main);
+}
+.private-area-section {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+.private-area-section h3 {
+  margin: 0 0 0.6rem;
+  color: var(--quiniela-red-dark);
+}
+.private-area-section p {
+  line-height: 1.5;
+}
+.private-area-section > p:last-child {
+  margin-bottom: 0;
+}
+.invite-form {
+  max-width: 520px;
+}
+.invite-result {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #86b99a;
+  border-radius: 6px;
+  background: #f0fdf4;
+  overflow-wrap: anywhere;
+}
+.invite-result h4 {
+  margin: 0 0 0.65rem;
+  color: #166534;
+}
+.invite-code {
+  display: block;
+  padding: 0.8rem;
+  border: 1px dashed #398254;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.95rem;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.invite-expiry, .invite-warning {
+  font-size: 0.85rem;
+}
+.invite-warning {
+  margin-bottom: 0;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .private-area {
+    padding: 0.75rem;
+  }
+  .private-area-section {
+    padding: 0.75rem;
+  }
+}
