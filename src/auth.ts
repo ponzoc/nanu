@@ -18,6 +18,23 @@ export interface RespostaInvitacio {
   caduca: string;
 }
 
+export interface RespostaIniciActivacio {
+  activacio_iniciada: true;
+  activation_token: string;
+  expires_in: number;
+  secret_totp: string;
+  otpauth_uri: string;
+  instruccio: string;
+}
+
+export interface RespostaVerificacioActivacio {
+  compte_activat: true;
+  correu_verificat: true;
+  segon_factor_activat: true;
+  codis_recuperacio: string[];
+  instruccio: string;
+}
+
 interface SessioEmmagatzemada {
   token: string;
   expires_at: string;
@@ -277,6 +294,31 @@ export function useAutenticacio() {
     });
   }, []);
 
+  const iniciarActivacio = useCallback(async (
+    codiInvitacio: string,
+    correu: string,
+    contrasenya: string
+  ): Promise<RespostaIniciActivacio> => {
+    return peticioJSON<RespostaIniciActivacio>('/auth/activate/start', {
+      method: 'POST',
+      body: JSON.stringify({
+        codi_invitacio: codiInvitacio,
+        correu_electronic: correu.trim().toLowerCase(),
+        contrasenya,
+      }),
+    });
+  }, []);
+
+  const verificarActivacio = useCallback(async (
+    activationToken: string,
+    codi: string
+  ): Promise<RespostaVerificacioActivacio> => {
+    return peticioJSON<RespostaVerificacioActivacio>('/auth/activate/verify', {
+      method: 'POST',
+      body: JSON.stringify({ activation_token: activationToken, codi }),
+    });
+  }, []);
+
   const tancarSessio = useCallback(async (): Promise<void> => {
     const token = tokenRef.current;
     esborrarSessio();
@@ -299,6 +341,8 @@ export function useAutenticacio() {
     iniciarLogin,
     verificarTOTP,
     crearInvitacio,
+    iniciarActivacio,
+    verificarActivacio,
     tancarSessio,
   };
 }
