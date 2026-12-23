@@ -10,6 +10,17 @@ export interface UsuariAutenticat {
   rols: string[];
 }
 
+export interface InvitacioPendent {
+  id: number;
+  correu_electronic: string;
+  codi_participant: string;
+  data_expiracio: string;
+}
+
+export interface RespostaLlistaInvitacions {
+  invitacions: InvitacioPendent[];
+}
+
 export interface RespostaInvitacio {
   invitacio_creada: true;
   correu_electronic: string;
@@ -294,6 +305,24 @@ export function useAutenticacio() {
     });
   }, []);
 
+  const llistarInvitacions = useCallback(async (): Promise<RespostaLlistaInvitacions> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaLlistaInvitacions>('/auth/invitations', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const eliminarInvitacio = useCallback(async (id: number): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON<{ invitacio_eliminada: true }>(`/auth/invitations?id=${encodeURIComponent(String(id))}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
   const iniciarActivacio = useCallback(async (
     codiInvitacio: string,
     correu: string,
@@ -341,6 +370,8 @@ export function useAutenticacio() {
     iniciarLogin,
     verificarTOTP,
     crearInvitacio,
+    llistarInvitacions,
+    eliminarInvitacio,
     iniciarActivacio,
     verificarActivacio,
     tancarSessio,
