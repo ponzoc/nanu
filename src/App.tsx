@@ -6,12 +6,13 @@ import { JornadaTab } from './components/JornadaTab';
 import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import { AccesPrivat } from './components/AccesPrivat';
+import { AreaPrivada } from './components/AreaPrivada';
 import { useAutenticacio } from './auth';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada, ValidationResult } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
-type TabId = 'jornada' | 'ranquing' | 'grafic-pos';
-type Vista = 'publica' | 'login' | 'privada';
+type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'privada';
+type Vista = 'publica' | 'login';
 
 interface AsyncState<T> {
   loading: boolean;
@@ -126,14 +127,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (autenticacio.estat === 'anonim' && vista === 'privada') {
-      setVista('login');
+    if (autenticacio.estat === 'autenticat' && vista === 'login') {
+      setVista('publica');
+      setActiveTab('privada');
     }
-  }, [autenticacio.estat, vista]);
+    if (autenticacio.estat === 'anonim' && activeTab === 'privada') {
+      setActiveTab('jornada');
+    }
+  }, [autenticacio.estat, vista, activeTab]);
 
   async function sortir() {
     await autenticacio.tancarSessio();
     setVista('publica');
+    setActiveTab('jornada');
   }
 
   return (
@@ -152,9 +158,6 @@ export default function App() {
           <span className="header-user-label">
           {autenticacio.usuari?.correu_electronic}
           </span>
-          <button type="button" className="header-view-link" onClick={() => setVista(vista === 'privada' ? 'publica' : 'privada')}>
-            {vista === 'privada' ? 'Part pública' : 'Àrea privada'}
-          </button>
           <button type="button" className="header-image-button" onClick={() => void sortir()} aria-label="Tancar sessió" title="Tancar sessió">
             <img src={logoutNanu} alt="Tancar sessió" />
           </button>
@@ -197,6 +200,17 @@ export default function App() {
             >
               Progrés
             </button>
+            {autenticacio.estat === 'autenticat' && autenticacio.usuari && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'privada'}
+                className={`tab-btn ${activeTab === 'privada' ? 'active' : ''}`}
+                onClick={() => setActiveTab('privada')}
+              >
+                {autenticacio.usuari.codi_participant ?? 'Àrea privada'}
+              </button>
+            )}
           </nav>
 
           <main className="tab-panel" role="tabpanel">
@@ -229,6 +243,12 @@ export default function App() {
                 error={ranquingState.error}
               />
             )}
+            {activeTab === 'privada' && autenticacio.estat === 'autenticat' && autenticacio.usuari && (
+              <AreaPrivada
+                usuari={autenticacio.usuari}
+                crearInvitacio={autenticacio.crearInvitacio}
+              />
+            )}
           </main>
           <p className="data-refresh-note" aria-live="polite">
             Dades públiques actualitzades automàticament cada 30 segons
@@ -249,17 +269,6 @@ export default function App() {
         </main>
       )}
 
-      {vista === 'privada' && autenticacio.estat === 'autenticat' && (
-        <main className="auth-view">
-          <AccesPrivat
-            usuari={autenticacio.usuari}
-            iniciarLogin={autenticacio.iniciarLogin}
-            verificarTOTP={autenticacio.verificarTOTP}
-            enrere={() => setVista('publica')}
-            sortir={() => void sortir()}
-          />
-        </main>
-      )}
     </div>
   );
 }
