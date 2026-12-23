@@ -12,12 +12,14 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
   const [carregant, setCarregant] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invitacio, setInvitacio] = useState<RespostaInvitacio | null>(null);
+  const [copiat, setCopiat] = useState(false);
   const esAdministrador = usuari.rols.includes('administrador');
 
   async function enviarInvitacio(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setInvitacio(null);
+    setCopiat(false);
     setCarregant(true);
     try {
       const resultat = await crearInvitacio(correu, codiParticipant);
@@ -28,6 +30,36 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
       setError(err instanceof Error ? err.message : "No s'ha pogut crear la invitació.");
     } finally {
       setCarregant(false);
+    }
+  }
+
+  function crearMissatge(): string {
+    if (!invitacio) return '';
+    const enllac = new URL(import.meta.env.BASE_URL, window.location.origin);
+    enllac.hash = `activar?codi=${encodeURIComponent(invitacio.codi_invitacio)}&correu=${encodeURIComponent(invitacio.correu_electronic)}`;
+    return [
+      `Per a: ${invitacio.correu_electronic}`,
+      'Assumpte: Invitació per activar el teu compte de NANU',
+      '',
+      `Hola ${invitacio.codi_participant}!`,
+      '',
+      "T'hem convidat a participar a NANU.",
+      '',
+      'Per activar el teu compte, accedeix al següent enllaç:',
+      enllac.toString(),
+      '',
+      'Un cop dins, podràs establir la teva contrasenya, configurar la teva aplicació autenticadora i completar l’activació.',
+      '',
+      'Benvingut/da a NANU!'
+    ].join('\n');
+  }
+
+  async function copiarMissatge() {
+    try {
+      await navigator.clipboard.writeText(crearMissatge());
+      setCopiat(true);
+    } catch {
+      setError("No s'ha pogut copiar el missatge. Comprova els permisos del porta-retalls del navegador.");
     }
   }
 
@@ -55,7 +87,7 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
           <h3 id="admin-section-title">Gestió de participants</h3>
           <p>
             Crea una invitació i assigna el codi de tres lletres que identificarà el nou participant.
-            El codi d'invitació només es mostrarà una vegada.
+            Després podràs copiar el correu complet i enviar-lo des del teu gestor habitual.
           </p>
           <form className="auth-form invite-form" onSubmit={enviarInvitacio}>
             <label htmlFor="invitacio-correu">Correu electrònic</label>
@@ -91,14 +123,25 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
           {invitacio && (
             <div className="invite-result" role="status">
               <h4>Invitació creada correctament</h4>
-              <p>Participant: <strong>{invitacio.codi_participant}</strong> · {invitacio.correu_electronic}</p>
-              <p>Comparteix aquest codi amb el participant. Només es mostra ara:</p>
-              <code className="invite-code">{invitacio.codi_invitacio}</code>
+              <p>Participant: <strong>{invitacio.codi_participant}</strong></p>
+              <p>Destinatari: <strong>{invitacio.correu_electronic}</strong></p>
+              <div className="invite-email">
+                <p><strong>Assumpte:</strong> Invitació per activar el teu compte de NANU</p>
+                <p>Hola {invitacio.codi_participant}!</p>
+                <p>T'hem convidat a participar a NANU.</p>
+                <p>Per activar el teu compte, accedeix al següent enllaç:</p>
+                <code className="invite-code">{new URL(import.meta.env.BASE_URL, window.location.origin).toString()}#activar?codi=[codi d'invitació]&correu={encodeURIComponent(invitacio.correu_electronic)}</code>
+                <p>Un cop dins, podràs establir la teva contrasenya, configurar la teva aplicació autenticadora i completar l’activació.</p>
+                <p>Benvingut/da a NANU!</p>
+              </div>
+              <button type="button" className="auth-primary-button" onClick={() => void copiarMissatge()}>
+                {copiat ? 'Missatge copiat!' : 'Copiar missatge'}
+              </button>
               <p className="invite-expiry">
-                Caduca: {new Date(invitacio.caduca).toLocaleString('ca-ES')}
+                La invitació caduca: {new Date(invitacio.caduca).toLocaleString('ca-ES')}
               </p>
               <p className="invite-warning">
-                Desa o comparteix el codi abans de sortir d'aquesta pantalla. No es podrà tornar a consultar.
+                Envia el missatge al destinatari. L'enllaç és personal, d'un sol ús i no s'ha de compartir.
               </p>
             </div>
           )}
