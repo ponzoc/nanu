@@ -1,0 +1,28 @@
+name: Validar compilació de la fase 05
+
+on:
+  push:
+    branches:
+      - fase-05-pestanya-privada
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtenir el codi
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instal·lar dependències
+        run: npm install
+
+      - name: Compilar i comprovar TypeScript
+        run: npm run build

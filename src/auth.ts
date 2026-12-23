@@ -6,7 +6,16 @@ const SESSION_KEY = 'nanu_session_v1';
 export interface UsuariAutenticat {
   id: number;
   correu_electronic: string;
+  codi_participant: string | null;
   rols: string[];
+}
+
+export interface RespostaInvitacio {
+  invitacio_creada: true;
+  correu_electronic: string;
+  codi_participant: string;
+  codi_invitacio: string;
+  caduca: string;
 }
 
 interface SessioEmmagatzemada {
@@ -251,6 +260,23 @@ export function useAutenticacio() {
     }
   }, [esborrarSessio, obtenirUsuari]);
 
+  const crearInvitacio = useCallback(async (
+    correu: string,
+    codiParticipant: string
+  ): Promise<RespostaInvitacio> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+
+    return peticioJSON<RespostaInvitacio>('/auth/invitations', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        correu_electronic: correu.trim().toLowerCase(),
+        codi_participant: codiParticipant.trim().toUpperCase(),
+      }),
+    });
+  }, []);
+
   const tancarSessio = useCallback(async (): Promise<void> => {
     const token = tokenRef.current;
     esborrarSessio();
@@ -272,6 +298,7 @@ export function useAutenticacio() {
     usuari,
     iniciarLogin,
     verificarTOTP,
+    crearInvitacio,
     tancarSessio,
   };
 }
