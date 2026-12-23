@@ -7,12 +7,18 @@ import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import { AccesPrivat } from './components/AccesPrivat';
 import { AreaPrivada } from './components/AreaPrivada';
+import { ActivacioCompte } from './components/ActivacioCompte';
 import { useAutenticacio } from './auth';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada, ValidationResult } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
 type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'privada';
 type Vista = 'publica' | 'login';
+
+interface DadesActivacioEnllac {
+  codiInvitacio: string;
+  correu: string;
+}
 
 interface AsyncState<T> {
   loading: boolean;
@@ -57,6 +63,17 @@ function actualitzarEstat<T>(
 }
 
 export default function App() {
+  const [dadesActivacio, setDadesActivacio] = useState<DadesActivacioEnllac | null>(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#activar?')) return null;
+    const params = new URLSearchParams(hash.slice('#activar?'.length));
+    const dades = {
+      codiInvitacio: params.get('codi') ?? '',
+      correu: params.get('correu') ?? '',
+    };
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    return dades.codiInvitacio && dades.correu ? dades : null;
+  });
   const [activeTab, setActiveTab] = useState<TabId>('jornada');
   const [vista, setVista] = useState<Vista>('publica');
   const autenticacio = useAutenticacio();
@@ -170,7 +187,15 @@ export default function App() {
       </div>
       </header>
 
-      {vista === 'publica' && (
+      {dadesActivacio ? (
+        <ActivacioCompte
+          codiInvitacio={dadesActivacio.codiInvitacio}
+          correu={dadesActivacio.correu}
+          iniciarActivacio={autenticacio.iniciarActivacio}
+          verificarActivacio={autenticacio.verificarActivacio}
+          anarALogin={() => { setDadesActivacio(null); setVista('login'); }}
+        />
+      ) : vista === 'publica' && (
         <>
           <nav className="tabs" role="tablist" aria-label="Seccions de l'aplicació">
             <button
@@ -257,7 +282,7 @@ export default function App() {
         </>
       )}
 
-      {vista === 'login' && (
+      {!dadesActivacio && vista === 'login' && (
         <main className="auth-view">
           <AccesPrivat
             usuari={autenticacio.usuari}
