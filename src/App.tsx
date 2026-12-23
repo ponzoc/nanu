@@ -275,6 +275,8 @@ export default function App() {
               <AreaPrivada
                 usuari={autenticacio.usuari}
                 crearInvitacio={autenticacio.crearInvitacio}
+                llistarInvitacions={autenticacio.llistarInvitacions}
+                eliminarInvitacio={autenticacio.eliminarInvitacio}
               />
             )}
           </main>
