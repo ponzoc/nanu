@@ -1025,3 +1025,73 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Gestió d'invitacions pendents */
+.pending-invitations {
+  margin: 1.4rem 0 1.2rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #fafafa;
+}
+.pending-invitations-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.pending-invitations-heading h4 {
+  margin: 0;
+  color: var(--quiniela-red-dark);
+}
+.pending-invitation-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pending-invitation-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: #fff;
+}
+.pending-invitation-item > div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.pending-invitation-item span,
+.pending-invitation-item small {
+  overflow-wrap: anywhere;
+}
+.pending-invitation-item small {
+  color: var(--text-muted);
+}
+.invite-delete-button {
+  flex-shrink: 0;
+  border-color: #b91c1c;
+  color: #991b1b;
+}
+.invite-delete-button:hover {
+  background: #fef2f2;
+}
+.invite-list-success {
+  color: #166534;
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .pending-invitation-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .invite-delete-button {
+    width: 100%;
+  }
+}
