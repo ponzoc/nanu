@@ -1,19 +1,67 @@
-import { useState, type FormEvent } from 'react';
-import type { RespostaInvitacio, UsuariAutenticat } from '../auth';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { InvitacioPendent, RespostaInvitacio, UsuariAutenticat } from '../auth';
 
 interface AreaPrivadaProps {
   usuari: UsuariAutenticat;
   crearInvitacio: (correu: string, codiParticipant: string) => Promise<RespostaInvitacio>;
+  llistarInvitacions: () => Promise<{ invitacions: InvitacioPendent[] }>;
+  eliminarInvitacio: (id: number) => Promise<void>;
 }
 
-export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
+export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, eliminarInvitacio }: AreaPrivadaProps) {
   const [correu, setCorreu] = useState('');
   const [codiParticipant, setCodiParticipant] = useState('');
   const [carregant, setCarregant] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invitacio, setInvitacio] = useState<RespostaInvitacio | null>(null);
   const [copiat, setCopiat] = useState(false);
+  const [invitacionsPendents, setInvitacionsPendents] = useState<InvitacioPendent[]>([]);
+  const [carregantLlista, setCarregantLlista] = useState(false);
+  const [eliminantId, setEliminantId] = useState<number | null>(null);
+  const [errorLlista, setErrorLlista] = useState<string | null>(null);
+  const [missatgeLlista, setMissatgeLlista] = useState<string | null>(null);
   const esAdministrador = usuari.rols.includes('administrador');
+
+  useEffect(() => {
+    if (!esAdministrador) return;
+    let activa = true;
+    setCarregantLlista(true);
+    llistarInvitacions()
+      .then((resposta) => { if (activa) setInvitacionsPendents(resposta.invitacions); })
+      .catch((err) => { if (activa) setErrorLlista(err instanceof Error ? err.message : "No s'han pogut carregar les invitacions."); })
+      .finally(() => { if (activa) setCarregantLlista(false); });
+    return () => { activa = false; };
+  }, [esAdministrador, llistarInvitacions]);
+
+  async function actualitzarInvitacions() {
+    setErrorLlista(null);
+    setCarregantLlista(true);
+    try {
+      const resposta = await llistarInvitacions();
+      setInvitacionsPendents(resposta.invitacions);
+    } catch (err) {
+      setErrorLlista(err instanceof Error ? err.message : "No s'han pogut carregar les invitacions.");
+    } finally {
+      setCarregantLlista(false);
+    }
+  }
+
+  async function eliminarInvitacioPendent(invitacio: InvitacioPendent) {
+    const confirmacio = window.confirm(`Vols eliminar la invitació pendent de ${invitacio.codi_participant} (${invitacio.correu_electronic})? L'enllaç d'activació deixarà de funcionar.`);
+    if (!confirmacio) return;
+    setEliminantId(invitacio.id);
+    setErrorLlista(null);
+    setMissatgeLlista(null);
+    try {
+      await eliminarInvitacio(invitacio.id);
+      setInvitacionsPendents((actuals) => actuals.filter((item) => item.id !== invitacio.id));
+      setMissatgeLlista(`La invitació de ${invitacio.codi_participant} s'ha eliminat.`);
+    } catch (err) {
+      setErrorLlista(err instanceof Error ? err.message : "No s'ha pogut eliminar la invitació.");
+    } finally {
+      setEliminantId(null);
+    }
+  }
 
   async function enviarInvitacio(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,6 +72,7 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
     try {
       const resultat = await crearInvitacio(correu, codiParticipant);
       setInvitacio(resultat);
+      void actualitzarInvitacions();
       setCorreu('');
       setCodiParticipant('');
     } catch (err) {
@@ -94,6 +143,35 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
             Crea una invitació i assigna el codi de tres lletres que identificarà el nou participant.
             Després podràs copiar el correu complet i enviar-lo des del teu gestor habitual.
           </p>
+          <div className="pending-invitations">
+            <div className="pending-invitations-heading">
+              <h4>Invitacions pendents d'acceptar</h4>
+              <button type="button" className="auth-secondary-button" onClick={() => void actualitzarInvitacions()} disabled={carregantLlista || eliminantId !== null}>
+                Actualitzar
+              </button>
+            </div>
+            {carregantLlista && <p>Carregant invitacions...</p>}
+            {errorLlista && <p className="auth-error" role="alert">{errorLlista}</p>}
+            {missatgeLlista && <p className="invite-list-success" role="status">{missatgeLlista}</p>}
+            {!carregantLlista && invitacionsPendents.length === 0 && !errorLlista && <p>No hi ha invitacions pendents.</p>}
+            {invitacionsPendents.length > 0 && (
+              <ul className="pending-invitation-list">
+                {invitacionsPendents.map((item) => (
+                  <li key={item.id} className="pending-invitation-item">
+                    <div>
+                      <strong>{item.codi_participant}</strong>
+                      <span>{item.correu_electronic}</span>
+                      <small>Caduca: {new Date(item.data_expiracio).toLocaleString('ca-ES')}</small>
+                    </div>
+                    <button type="button" className="auth-secondary-button invite-delete-button" onClick={() => void eliminarInvitacioPendent(item)} disabled={eliminantId !== null || carregantLlista}>
+                      {eliminantId === item.id ? 'Eliminant...' : 'Eliminar'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
           <form className="auth-form invite-form" onSubmit={enviarInvitacio}>
             <label htmlFor="invitacio-correu">Correu electrònic</label>
             <input
