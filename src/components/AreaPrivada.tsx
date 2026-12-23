@@ -33,10 +33,15 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
     }
   }
 
-  function crearMissatge(): string {
+  function crearEnllacActivacio(): string {
     if (!invitacio) return '';
     const enllac = new URL(import.meta.env.BASE_URL, window.location.origin);
     enllac.hash = `activar?codi=${encodeURIComponent(invitacio.codi_invitacio)}&correu=${encodeURIComponent(invitacio.correu_electronic)}`;
+    return enllac.toString();
+  }
+
+  function crearMissatge(): string {
+    if (!invitacio) return '';
     return [
       `Per a: ${invitacio.correu_electronic}`,
       'Assumpte: Invitació per activar el teu compte de NANU',
@@ -46,7 +51,7 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
       "T'hem convidat a participar a NANU.",
       '',
       'Per activar el teu compte, accedeix al següent enllaç:',
-      enllac.toString(),
+      crearEnllacActivacio(),
       '',
       'Un cop dins, podràs establir la teva contrasenya, configurar la teva aplicació autenticadora i completar l’activació.',
       '',
@@ -130,7 +135,7 @@ export function AreaPrivada({ usuari, crearInvitacio }: AreaPrivadaProps) {
                 <p>Hola {invitacio.codi_participant}!</p>
                 <p>T'hem convidat a participar a NANU.</p>
                 <p>Per activar el teu compte, accedeix al següent enllaç:</p>
-                <code className="invite-code">{new URL(import.meta.env.BASE_URL, window.location.origin).toString()}#activar?codi=[codi d'invitació]&correu={encodeURIComponent(invitacio.correu_electronic)}</code>
+                <code className="invite-code">{crearEnllacActivacio()}</code>
                 <p>Un cop dins, podràs establir la teva contrasenya, configurar la teva aplicació autenticadora i completar l’activació.</p>
                 <p>Benvingut/da a NANU!</p>
               </div>
