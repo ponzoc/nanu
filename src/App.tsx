@@ -63,17 +63,20 @@ function actualitzarEstat<T>(
 }
 
 export default function App() {
-  const [dadesActivacio, setDadesActivacio] = useState<DadesActivacioEnllac | null>(() => {
+  const [dadesActivacio, setDadesActivacio] = useState<DadesActivacioEnllac | null>(null);
+
+  useEffect(() => {
     const hash = window.location.hash;
-    if (!hash.startsWith('#activar?')) return null;
+    if (!hash.startsWith('#activar?')) return;
     const params = new URLSearchParams(hash.slice('#activar?'.length));
     const dades = {
       codiInvitacio: params.get('codi') ?? '',
       correu: params.get('correu') ?? '',
     };
+    // Retira el token de la invitació de l'adreça abans de fer cap petició.
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    return dades.codiInvitacio && dades.correu ? dades : null;
-  });
+    if (dades.codiInvitacio && dades.correu) setDadesActivacio(dades);
+  }, []);
   const [activeTab, setActiveTab] = useState<TabId>('jornada');
   const [vista, setVista] = useState<Vista>('publica');
   const autenticacio = useAutenticacio();
