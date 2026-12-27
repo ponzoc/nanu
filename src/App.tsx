@@ -268,7 +268,7 @@ export default function App() {
                 className={`tab-btn ${activeTab === 'privada' ? 'active' : ''}`}
                 onClick={() => setActiveTab('privada')}
               >
-                {autenticacio.usuari.codi_participant ?? 'Àrea privada'}
+                El meu compte
               </button>
             )}
           </nav>
@@ -310,6 +310,7 @@ export default function App() {
                 llistarInvitacions={autenticacio.llistarInvitacions}
                 eliminarInvitacio={autenticacio.eliminarInvitacio}
                 regenerarCodisRecuperacio={autenticacio.regenerarCodisRecuperacio}
+                canviarContrasenya={autenticacio.canviarContrasenya}
               />
             )}
           </main>
