@@ -108,7 +108,7 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
   async function copiarCodisNous() {
     if (!codisNous) return;
     try {
-      await navigator.clipboard.writeText(codisNous.codis_recuperacio.join('\\n'));
+      await navigator.clipboard.writeText(codisNous.codis_recuperacio.join('\n'));
       setMissatgeLlista('Codis de recuperació copiats.');
     } catch {
       setErrorCodis("No s'han pogut copiar. Selecciona els codis i copia'ls manualment.");
