@@ -343,6 +343,17 @@ export function useAutenticacio() {
     });
   }, []);
 
+  const canviarContrasenya = useCallback(async (contrasenya: string, codi: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON<{ contrasenya_actualitzada: true }>('/auth/password/change', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ contrasenya, codi }),
+    });
+    esborrarSessio();
+  }, [esborrarSessio]);
+
   const regenerarCodisRecuperacio = useCallback(async (codi: string): Promise<RespostaRegeneracioCodisRecuperacio> => {
     const token = tokenRef.current;
     if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
@@ -390,6 +401,7 @@ export function useAutenticacio() {
     iniciarActivacio,
     verificarActivacio,
     regenerarCodisRecuperacio,
+    canviarContrasenya,
     tancarSessio,
   };
 }
