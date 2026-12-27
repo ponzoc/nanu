@@ -38,6 +38,11 @@ export interface RespostaIniciActivacio {
   instruccio: string;
 }
 
+export interface RespostaRegeneracioCodisRecuperacio {
+  codis_recuperacio: string[];
+  instruccio: string;
+}
+
 export interface RespostaVerificacioActivacio {
   compte_activat: true;
   correu_verificat: true;
@@ -338,6 +343,16 @@ export function useAutenticacio() {
     });
   }, []);
 
+  const regenerarCodisRecuperacio = useCallback(async (codi: string): Promise<RespostaRegeneracioCodisRecuperacio> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaRegeneracioCodisRecuperacio>('/auth/recovery-codes/regenerate', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ codi }),
+    });
+  }, []);
+
   const verificarActivacio = useCallback(async (
     activationToken: string,
     codi: string
@@ -374,6 +389,7 @@ export function useAutenticacio() {
     eliminarInvitacio,
     iniciarActivacio,
     verificarActivacio,
+    regenerarCodisRecuperacio,
     tancarSessio,
   };
 }
