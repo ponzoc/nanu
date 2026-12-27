@@ -1,0 +1,1521 @@
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const ITERACIONS_PBKDF2 = 30000;
+const LONGITUD_SAL = 16;
+const LONGITUD_HASH = 32;
+
+async function derivarHashContrasenya(contrasenya, sal, iteracions) {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(contrasenya),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: sal,
+      iterations: iteracions,
+      hash: "SHA-256"
+    },
+    material,
+    LONGITUD_HASH * 8
+  );
+
+  return new Uint8Array(bits);
+}
+
+async function obtenirClauPepper(env) {
+  if (
+    typeof env.PASSWORD_PEPPER !== "string" ||
+    !/^[0-9a-fA-F]{64}$/.test(env.PASSWORD_PEPPER)
+  ) {
+    throw new Error("PASSWORD_PEPPER no està configurat correctament.");
+  }
+
+  const pepperBytes = hexToBytes(env.PASSWORD_PEPPER);
+
+  return await crypto.subtle.importKey(
+    "raw",
+    pepperBytes,
+    {
+      name: "HMAC",
+      hash: "SHA-256"
+    },
+    false,
+    ["sign"]
+  );
+}
+
+async function aplicarPepper(hashPBKDF2, env) {
+  const clau = await obtenirClauPepper(env);
+
+  const resultat = await crypto.subtle.sign(
+    "HMAC",
+    clau,
+    hashPBKDF2
+  );
+
+  return new Uint8Array(resultat);
+}
+
+async function crearCredencial(contrasenya, env) {
+  if (typeof contrasenya !== "string" || contrasenya.length < 12) {
+    throw new Error("La contrasenya no compleix els requisits mínims.");
+  }
+
+  const sal = crypto.getRandomValues(
+    new Uint8Array(LONGITUD_SAL)
+  );
+
+  const hashPBKDF2 = await derivarHashContrasenya(
+    contrasenya,
+    sal,
+    ITERACIONS_PBKDF2
+  );
+
+  const hashFinal = await aplicarPepper(hashPBKDF2, env);
+
+  return {
+    contrasenya_hash: bytesToHex(hashFinal),
+    sal: bytesToHex(sal),
+    algoritme_hash: "PBKDF2-HMAC-SHA256",
+    iteracions: ITERACIONS_PBKDF2,
+    versio: 1
+  };
+}
+
+function compararBytesConstantTime(a, b) {
+  if (a.length !== b.length) {
+    return false;
+  }
+
+  let diferencia = 0;
+
+  for (let i = 0; i < a.length; i++) {
+    diferencia |= a[i] ^ b[i];
+  }
+
+  return diferencia === 0;
+}
+
+async function verificarContrasenya(contrasenya, credencial, env) {
+  if (
+    typeof contrasenya !== "string" ||
+    !credencial ||
+    credencial.algoritme_hash !== "PBKDF2-HMAC-SHA256" ||
+    Number(credencial.versio) !== 1
+  ) {
+    return false;
+  }
+
+  const iteracions = Number(credencial.iteracions);
+
+    if (
+    !Number.isInteger(iteracions) ||
+    iteracions !== ITERACIONS_PBKDF2
+  ) {
+    return false;
+  }
+
+  try {
+    const sal = hexToBytesLong(credencial.sal);
+    const hashEmmagatzemat = hexToBytesLong(
+      credencial.contrasenya_hash
+    );
+
+    if (
+      sal.length !== LONGITUD_SAL ||
+      hashEmmagatzemat.length !== LONGITUD_HASH
+    ) {
+      return false;
+    }
+
+    const hashPBKDF2 = await derivarHashContrasenya(
+      contrasenya,
+      sal,
+      iteracions
+    );
+
+    const hashCalculat = await aplicarPepper(hashPBKDF2, env);
+
+    return compararBytesConstantTime(
+      hashCalculat,
+      hashEmmagatzemat
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Converteix una clau hexadecimal en bytes.
+function hexToBytes(hex) {
+  if (
+    typeof hex !== "string" ||
+    !/^[0-9a-f]{64}$/i.test(hex)
+  ) {
+    throw new Error("Clau criptogràfica no vàlida");
+  }
+
+  const bytes = new Uint8Array(32);
+
+  for (let i = 0; i < 32; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+
+  return bytes;
+}
+
+// Codificació hexadecimal.
+function bytesToHex(bytes) {
+  return Array.from(bytes)
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+// Importa la clau AES.
+async function obtenirClauAES(env) {
+  const rawKey = hexToBytes(env.TOTP_ENCRYPTION_KEY);
+
+  return crypto.subtle.importKey(
+    "raw",
+    rawKey,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+// Xifra un secret TOTP.
+async function xifrarSecretTOTP(secret, env) {
+  const key = await obtenirClauAES(env);
+
+  const iv = crypto.getRandomValues(
+    new Uint8Array(12)
+  );
+
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoder.encode(secret)
+  );
+
+  return {
+    secret_xifrat: bytesToHex(
+      new Uint8Array(encrypted)
+    ),
+    vector_inicialitzacio: bytesToHex(iv)
+  };
+}
+
+// Desxifra un secret TOTP.
+async function desxifrarSecretTOTP(
+  secretXifrat,
+  vectorInicialitzacio,
+  env
+) {
+  const key = await obtenirClauAES(env);
+
+  const encrypted = hexToBytesLong(secretXifrat);
+  const iv = hexToBytesLong(vectorInicialitzacio);
+
+  if (iv.length !== 12) {
+    throw new Error("Vector d'inicialització no vàlid");
+  }
+
+  const decrypted = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encrypted
+  );
+
+  return decoder.decode(decrypted);
+}
+
+// Conversió hexadecimal de longitud variable.
+function hexToBytesLong(hex) {
+  if (
+    typeof hex !== "string" ||
+    hex.length === 0 ||
+    hex.length % 2 !== 0 ||
+    !/^[0-9a-f]+$/i.test(hex)
+  ) {
+    throw new Error("Dades hexadecimal no vàlides");
+  }
+
+  const bytes = new Uint8Array(hex.length / 2);
+
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+
+  return bytes;
+}
+
+// Importa la clau HMAC de recuperació.
+async function obtenirClauHMAC(env) {
+  return crypto.subtle.importKey(
+    "raw",
+    hexToBytes(env.RECOVERY_HMAC_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+}
+
+// Calcula el hash HMAC d'un codi de recuperació.
+async function calcularHashRecuperacio(codi, usuariId, env) {
+  const key = await obtenirClauHMAC(env);
+
+  const missatge =
+    `NANU-RECOVERY-v1:${usuariId}:${codi}`;
+
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(missatge)
+  );
+
+  return bytesToHex(new Uint8Array(signature));
+}
+
+
+// Descoderifica Base32.
+function base32ToBytes(base32) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean = base32.replace(/=+$/g, "").toUpperCase();
+
+  let buffer = 0;
+  let bits = 0;
+  const output = [];
+
+  for (const char of clean) {
+    const value = alphabet.indexOf(char);
+
+    if (value === -1) {
+      throw new Error("Secret Base32 no vàlid");
+    }
+
+    buffer = (buffer << 5) | value;
+    bits += 5;
+
+    if (bits >= 8) {
+      bits -= 8;
+      output.push((buffer >> bits) & 255);
+    }
+  }
+
+  return new Uint8Array(output);
+}
+
+// Genera un codi TOTP segons RFC 6238.
+async function generarTOTP(
+  secretBase32,
+  timestampMs = Date.now()
+) {
+  const secret = base32ToBytes(secretBase32);
+
+  const counter = BigInt(
+    Math.floor(timestampMs / 1000 / 30)
+  );
+
+  const message = new Uint8Array(8);
+  new DataView(message.buffer).setBigUint64(
+    0,
+    counter,
+    false
+  );
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    secret,
+    { name: "HMAC", hash: "SHA-1" },
+    false,
+    ["sign"]
+  );
+
+  const signature = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, message)
+  );
+
+  const offset = signature[signature.length - 1] & 0x0f;
+
+  const binary =
+    ((signature[offset] & 0x7f) << 24) |
+    (signature[offset + 1] << 16) |
+    (signature[offset + 2] << 8) |
+    signature[offset + 3];
+
+  return String(binary % 1000000).padStart(6, "0");
+}
+
+// Comprovacions criptogràfiques internes.
+async function comprovarCriptografia(env) {
+  const resultat = {
+    clau_aes: false,
+    xifratge_aes: false,
+    clau_hmac: false,
+    totp_rfc6238: false
+  };
+
+  try {
+    const prova = "prova-interna-NANU";
+
+    const xifrat = await xifrarSecretTOTP(prova, env);
+
+    const desxifrat = await desxifrarSecretTOTP(
+      xifrat.secret_xifrat,
+      xifrat.vector_inicialitzacio,
+      env
+    );
+
+    resultat.clau_aes = true;
+    resultat.xifratge_aes = desxifrat === prova;
+  } catch {
+    resultat.clau_aes = false;
+    resultat.xifratge_aes = false;
+  }
+
+  try {
+    const key = await obtenirClauHMAC(env);
+
+    const signature = await crypto.subtle.sign(
+      "HMAC",
+      key,
+      encoder.encode("prova-interna-NANU")
+    );
+
+    resultat.clau_hmac = signature.byteLength === 32;
+  } catch {
+    resultat.clau_hmac = false;
+  }
+
+  try {
+    // Vector oficial de prova RFC 6238:
+    // 12345678901234567890 a l'instant 59 segons.
+    const secretProva = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+
+    const codi = await generarTOTP(secretProva, 59000);
+
+    resultat.totp_rfc6238 = codi === "287082";
+  } catch {
+    resultat.totp_rfc6238 = false;
+  }
+
+  return resultat;
+}
+
+
+
+// --- Autenticació NANU: sessions en memòria al navegador ---
+const ORIGEN_PERMES = "https://nanu-proves.pages.dev";
+const DURADA_REPTE_MS = 5 * 60 * 1000;
+const DURADA_SESSIO_MS = 12 * 60 * 60 * 1000;
+const FINESTRA_LIMIT_MS = 15 * 60 * 1000;
+
+function respostaJSON(dades, status = 200, capçaleres = {}) {
+  return Response.json(dades, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "Pragma": "no-cache",
+      ...capçaleres
+    }
+  });
+}
+
+function capçaleresCORS(origin) {
+  const headers = {
+    "Vary": "Origin",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-NANU-Bootstrap-Key",
+    "Access-Control-Max-Age": "86400"
+  };
+  if (origin === ORIGEN_PERMES) {
+    headers["Access-Control-Allow-Origin"] = ORIGEN_PERMES;
+  }
+  return headers;
+}
+
+function tokenAleatori() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(text));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+async function clauLimitHMAC(valor, env) {
+  const key = await obtenirClauHMAC(env);
+  const signatura = await crypto.subtle.sign(
+    "HMAC", key, encoder.encode(`NANU-LOGIN-LIMIT-v1:${valor}`)
+  );
+  return bytesToHex(new Uint8Array(signatura));
+}
+
+async function registrarIntentLogin(env, clau, limit) {
+  const ara = Date.now();
+  await env.NANU_DB.prepare(`
+    INSERT INTO intents_login (clau_hash, intents, finestra_inici_ms, bloqueig_fins_ms)
+    VALUES (?, 1, ?, NULL)
+    ON CONFLICT(clau_hash) DO UPDATE SET
+      intents = CASE
+        WHEN ? - intents_login.finestra_inici_ms >= ?
+          OR (intents_login.bloqueig_fins_ms IS NOT NULL AND ? >= intents_login.bloqueig_fins_ms)
+        THEN 1 ELSE intents_login.intents + 1 END,
+      finestra_inici_ms = CASE
+        WHEN ? - intents_login.finestra_inici_ms >= ?
+          OR (intents_login.bloqueig_fins_ms IS NOT NULL AND ? >= intents_login.bloqueig_fins_ms)
+        THEN ? ELSE intents_login.finestra_inici_ms END,
+      bloqueig_fins_ms = CASE
+        WHEN ? - intents_login.finestra_inici_ms >= ?
+          OR (intents_login.bloqueig_fins_ms IS NOT NULL AND ? >= intents_login.bloqueig_fins_ms)
+        THEN NULL
+        WHEN intents_login.bloqueig_fins_ms IS NULL AND intents_login.intents + 1 >= ?
+        THEN ? + ?
+        ELSE intents_login.bloqueig_fins_ms END
+  `).bind(
+    clau, ara,
+    ara, FINESTRA_LIMIT_MS, ara,
+    ara, FINESTRA_LIMIT_MS, ara, ara,
+    ara, FINESTRA_LIMIT_MS, ara, limit, ara, FINESTRA_LIMIT_MS
+  ).run();
+
+  const fila = await env.NANU_DB.prepare(
+    "SELECT intents, bloqueig_fins_ms FROM intents_login WHERE clau_hash = ?"
+  ).bind(clau).first();
+
+  return Boolean(fila && (
+    Number(fila.intents) >= limit ||
+    (fila.bloqueig_fins_ms !== null && Number(fila.bloqueig_fins_ms) > ara)
+  ));
+}
+
+async function limitBloqueigActiu(env, clau) {
+  const fila = await env.NANU_DB.prepare(
+    "SELECT bloqueig_fins_ms FROM intents_login WHERE clau_hash = ?"
+  ).bind(clau).first();
+  return Boolean(fila && fila.bloqueig_fins_ms !== null && Number(fila.bloqueig_fins_ms) > Date.now());
+}
+
+async function netejarLimitsLogin(env, claus) {
+  for (const clau of claus) {
+    await env.NANU_DB.prepare(
+      "DELETE FROM intents_login WHERE clau_hash = ?"
+    ).bind(clau).run();
+  }
+}
+
+async function llegirCosJSONLimitat(request, midaMaxima = 4096) {
+  const midaDeclarada = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(midaDeclarada) && midaDeclarada > midaMaxima) {
+    throw new Error("COS_MASSA_GRAN");
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("COS_BUIT");
+
+  const fragments = [];
+  let midaTotal = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      midaTotal += value.byteLength;
+      if (midaTotal > midaMaxima) {
+        await reader.cancel();
+        throw new Error("COS_MASSA_GRAN");
+      }
+      fragments.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(midaTotal);
+  let offset = 0;
+  for (const fragment of fragments) {
+    bytes.set(fragment, offset);
+    offset += fragment.byteLength;
+  }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
+function obtenirBearer(request) {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer ([A-Za-z0-9_-]{40,60})$/);
+  return match ? match[1] : null;
+}
+
+async function verificarTOTP(secret, codi, darrerPas) {
+  if (typeof codi !== "string" || !/^\d{6}$/.test(codi)) return null;
+  const pasActual = Math.floor(Date.now() / 30000);
+  for (const desfasament of [-1, 0, 1]) {
+    const pas = pasActual + desfasament;
+    if (pas < 0 || (darrerPas !== null && darrerPas !== undefined && pas <= Number(darrerPas))) continue;
+    const esperat = await generarTOTP(secret, pas * 30000);
+    if (compararBytesConstantTime(encoder.encode(esperat), encoder.encode(codi))) {
+      return pas;
+    }
+  }
+  return null;
+}
+
+async function obtenirSessio(request, env) {
+  const token = obtenirBearer(request);
+  if (!token) return null;
+  const tokenHash = await sha256Hex(token);
+  const fila = await env.NANU_DB.prepare(`
+    SELECT s.usuari_id, u.correu_electronic, u.estat, u.correu_verificat
+    FROM sessions s
+    JOIN usuaris u ON u.id = s.usuari_id
+    WHERE s.token_hash = ?
+      AND s.data_revocacio IS NULL
+      AND datetime(s.data_expiracio) > CURRENT_TIMESTAMP
+      AND u.estat = 'actiu'
+      AND u.correu_verificat = 1
+    LIMIT 1
+  `).bind(tokenHash).first();
+  return fila || null;
+}
+
+async function gestionarLogin(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return respostaJSON({ error: "Content-Type no vàlid" }, 415);
+  }
+  let cos;
+  try {
+    cos = await llegirCosJSONLimitat(request, 4096);
+  } catch (error) {
+    if (error?.message === "COS_MASSA_GRAN") {
+      return respostaJSON({ error: "Sol·licitud massa gran" }, 413);
+    }
+    return respostaJSON({ error: "Sol·licitud no vàlida" }, 400);
+  }
+  const correu = typeof cos?.correu_electronic === "string" ? cos.correu_electronic.trim().toLowerCase() : "";
+  const contrasenya = typeof cos?.contrasenya === "string" ? cos.contrasenya : "";
+  if (correu.length < 5 || correu.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correu) || contrasenya.length < 1 || contrasenya.length > 256) {
+    return respostaJSON({ error: "Credencials incorrectes" }, 401);
+  }
+
+  const ip = request.headers.get("CF-Connecting-IP") || "ip-no-disponible";
+  const clauCorreu = await clauLimitHMAC(`email:${correu}`, env);
+  const clauIP = await clauLimitHMAC(`ip:${ip}`, env);
+  const bloqueigCorreu = await registrarIntentLogin(env, clauCorreu, 5);
+  const bloqueigIP = await registrarIntentLogin(env, clauIP, 30);
+  if (bloqueigCorreu || bloqueigIP) {
+    return respostaJSON({ error: "No s'ha pogut iniciar la sessió. Torna-ho a provar més tard." }, 429, { "Retry-After": "900" });
+  }
+
+  const usuari = await env.NANU_DB.prepare(`
+    SELECT u.id, u.estat, u.correu_verificat,
+           c.contrasenya_hash, c.sal, c.algoritme_hash, c.iteracions, c.versio
+    FROM usuaris u
+    LEFT JOIN credencials c ON c.usuari_id = u.id
+    WHERE u.correu_electronic = ? COLLATE NOCASE
+    LIMIT 1
+  `).bind(correu).first();
+
+  let contrasenyaCorrecta = false;
+  if (usuari?.contrasenya_hash) {
+    contrasenyaCorrecta = await verificarContrasenya(contrasenya, usuari, env);
+  } else {
+    // Derivació fictícia per reduir diferències temporals si el compte no existeix.
+    const salFicticia = new Uint8Array(16);
+    const hashFictici = await derivarHashContrasenya(contrasenya, salFicticia, ITERACIONS_PBKDF2);
+    await aplicarPepper(hashFictici, env);
+  }
+
+  if (!usuari || !contrasenyaCorrecta || usuari.estat !== "actiu" || Number(usuari.correu_verificat) !== 1) {
+    return respostaJSON({ error: "Credencials incorrectes" }, 401);
+  }
+
+  const segonFactor = await env.NANU_DB.prepare(`
+    SELECT estat FROM autenticacio_totp WHERE usuari_id = ? LIMIT 1
+  `).bind(usuari.id).first();
+  if (!segonFactor || segonFactor.estat !== "actiu") {
+    return respostaJSON({ error: "El segon factor no està activat per aquest compte. Cal completar-ne l'alta." }, 403);
+  }
+
+  const repte = tokenAleatori();
+  const repteHash = await sha256Hex(repte);
+  const expiracio = new Date(Date.now() + DURADA_REPTE_MS).toISOString();
+  await env.NANU_DB.prepare(`
+    INSERT INTO reptes_autenticacio (token_hash, usuari_id, intents, data_expiracio)
+    VALUES (?, ?, 0, ?)
+  `).bind(repteHash, usuari.id, expiracio).run();
+
+  await netejarLimitsLogin(env, [clauCorreu, clauIP]);
+  return respostaJSON({ requereix_totp: true, challenge_token: repte, expires_in: 300 });
+}
+
+async function gestionarVerificacioTOTP(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return respostaJSON({ error: "Content-Type no vàlid" }, 415);
+  }
+  let cos;
+  try {
+    cos = await llegirCosJSONLimitat(request, 4096);
+  } catch (error) {
+    if (error?.message === "COS_MASSA_GRAN") {
+      return respostaJSON({ error: "Sol·licitud massa gran" }, 413);
+    }
+    return respostaJSON({ error: "Sol·licitud no vàlida" }, 400);
+  }
+  const repte = typeof cos?.challenge_token === "string" ? cos.challenge_token : "";
+  const codi = typeof cos?.codi === "string" ? cos.codi : "";
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(repte) || !/^\d{6}$/.test(codi)) {
+    return respostaJSON({ error: "Repte o codi no vàlid" }, 401);
+  }
+
+  const repteHash = await sha256Hex(repte);
+  const fila = await env.NANU_DB.prepare(`
+    SELECT r.usuari_id, r.intents, t.secret_xifrat, t.vector_inicialitzacio,
+           t.darrer_pas_validat, t.estat AS estat_totp
+    FROM reptes_autenticacio r
+    JOIN autenticacio_totp t ON t.usuari_id = r.usuari_id
+    JOIN usuaris u ON u.id = r.usuari_id
+    WHERE r.token_hash = ? AND datetime(r.data_expiracio) > CURRENT_TIMESTAMP
+      AND r.intents < 5 AND t.estat = 'actiu'
+      AND u.estat = 'actiu' AND u.correu_verificat = 1
+    LIMIT 1
+  `).bind(repteHash).first();
+  if (!fila) return respostaJSON({ error: "Repte caducat o no vàlid" }, 401);
+
+  const clauLimitTOTP = await clauLimitHMAC(`totp:${fila.usuari_id}`, env);
+  if (await limitBloqueigActiu(env, clauLimitTOTP)) {
+    return respostaJSON({ error: "Massa intents. Torna-ho a provar més tard." }, 429, { "Retry-After": "900" });
+  }
+
+  let secret;
+  let pasValidat = null;
+  try {
+    secret = await desxifrarSecretTOTP(fila.secret_xifrat, fila.vector_inicialitzacio, env);
+    pasValidat = await verificarTOTP(secret, codi, fila.darrer_pas_validat);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut validar el segon factor" }, 500);
+  }
+
+  if (pasValidat === null) {
+    await env.NANU_DB.prepare(`
+      UPDATE reptes_autenticacio SET intents = intents + 1
+      WHERE token_hash = ? AND intents < 5
+    `).bind(repteHash).run();
+    await registrarIntentLogin(env, clauLimitTOTP, 5);
+    return respostaJSON({ error: "Codi incorrecte o ja utilitzat" }, 401);
+  }
+
+  // Consumim el repte amb una actualització condicional: només una
+  // petició concurrent pot obtenir el dret de crear la sessió.
+  const consumRepte = await env.NANU_DB.prepare(`
+    UPDATE reptes_autenticacio SET intents = 5
+    WHERE token_hash = ? AND intents < 5
+      AND datetime(data_expiracio) > CURRENT_TIMESTAMP
+  `).bind(repteHash).run();
+  if (!consumRepte.meta || consumRepte.meta.changes !== 1) {
+    return respostaJSON({ error: "Repte caducat, ja utilitzat o no vàlid" }, 401);
+  }
+
+  // També impedim reutilitzar el mateix pas TOTP en altres reptes.
+  const actualitzacio = await env.NANU_DB.prepare(`
+    UPDATE autenticacio_totp SET darrer_pas_validat = ?
+    WHERE usuari_id = ? AND estat = 'actiu'
+      AND (darrer_pas_validat IS NULL OR darrer_pas_validat < ?)
+  `).bind(pasValidat, fila.usuari_id, pasValidat).run();
+  if (!actualitzacio.meta || actualitzacio.meta.changes !== 1) {
+    return respostaJSON({ error: "Codi incorrecte o ja utilitzat" }, 401);
+  }
+  await netejarLimitsLogin(env, [clauLimitTOTP]);
+
+  const tokenSessio = tokenAleatori();
+  const tokenSessioHash = await sha256Hex(tokenSessio);
+  const expiracio = new Date(Date.now() + DURADA_SESSIO_MS).toISOString();
+  await env.NANU_DB.prepare(`
+    INSERT INTO sessions (token_hash, usuari_id, data_expiracio)
+    VALUES (?, ?, ?)
+  `).bind(tokenSessioHash, fila.usuari_id, expiracio).run();
+  await env.NANU_DB.prepare("DELETE FROM reptes_autenticacio WHERE token_hash = ?").bind(repteHash).run();
+
+  return respostaJSON({
+    autenticat: true,
+    token: tokenSessio,
+    token_type: "Bearer",
+    expires_at: expiracio,
+    expires_in: Math.floor(DURADA_SESSIO_MS / 1000)
+  });
+}
+
+async function gestionarSessio(request, env) {
+  if (request.method !== "GET") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const sessio = await obtenirSessio(request, env);
+  if (!sessio) return respostaJSON({ autenticat: false }, 401);
+  const rols = await env.NANU_DB.prepare(`
+    SELECT r.nom FROM usuaris_rols ur
+    JOIN rols r ON r.id = ur.rol_id
+    WHERE ur.usuari_id = ? ORDER BY r.nom
+  `).bind(sessio.usuari_id).all();
+  const participant = await env.NANU_DB.prepare(`
+    SELECT s.codi
+    FROM usuaris u
+    LEFT JOIN socis s ON s.id = u.soci_id
+    WHERE u.id = ?
+    LIMIT 1
+  `).bind(sessio.usuari_id).first();
+  return respostaJSON({
+    autenticat: true,
+    usuari: {
+      id: sessio.usuari_id,
+      correu_electronic: sessio.correu_electronic,
+      codi_participant: participant?.codi ?? null,
+      rols: (rols.results || []).map(x => x.nom)
+    }
+  });
+}
+
+async function gestionarCanviContrasenya(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const sessio = await obtenirSessio(request, env);
+  if (!sessio) return respostaJSON({ error: "No autenticat" }, 401);
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const contrasenya = typeof lectura.cos?.contrasenya === "string" ? lectura.cos.contrasenya : "";
+  const codi = typeof lectura.cos?.codi === "string" ? lectura.cos.codi : "";
+  if (contrasenya.length < 12 || contrasenya.length > 256 || !/^[0-9]{6}$/.test(codi)) return respostaJSON({ error: "La contrasenya o el codi TOTP no compleixen els requisits" }, 400);
+  const limitKey = await clauLimitHMAC('password-change:' + sessio.usuari_id, env);
+  if (await registrarIntentLogin(env, limitKey, 5)) return respostaJSON({ error: "S'han superat els intents. Torna-ho a provar més tard." }, 429, { "Retry-After": "900" });
+  const fila = await env.NANU_DB.prepare("SELECT secret_xifrat, vector_inicialitzacio, darrer_pas_validat, estat FROM autenticacio_totp WHERE usuari_id = ? LIMIT 1").bind(sessio.usuari_id).first();
+  if (!fila || fila.estat !== 'actiu') return respostaJSON({ error: "El segon factor no està disponible" }, 403);
+  let secret;
+  let pas;
+  try { secret = await desxifrarSecretTOTP(fila.secret_xifrat, fila.vector_inicialitzacio, env); pas = await verificarTOTP(secret, codi, fila.darrer_pas_validat); }
+  catch { return respostaJSON({ error: "No s'ha pogut validar el segon factor" }, 500); }
+  if (pas === null) return respostaJSON({ error: "Codi incorrecte o ja utilitzat" }, 401);
+  let credencial;
+  try { credencial = await crearCredencial(contrasenya, env); }
+  catch { return respostaJSON({ error: "No s'ha pogut preparar la nova contrasenya" }, 500); }
+  try {
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE credencials SET contrasenya_hash = ?, sal = ?, algoritme_hash = ?, iteracions = ?, versio = ?, data_canvi_contrasenya = CURRENT_TIMESTAMP WHERE usuari_id = ?").bind(credencial.contrasenya_hash, credencial.sal, credencial.algoritme_hash, credencial.iteracions, credencial.versio, sessio.usuari_id),
+      env.NANU_DB.prepare("UPDATE autenticacio_totp SET darrer_pas_validat = ? WHERE usuari_id = ? AND estat = 'actiu'").bind(pas, sessio.usuari_id),
+      env.NANU_DB.prepare("UPDATE sessions SET data_revocacio = CURRENT_TIMESTAMP WHERE usuari_id = ? AND data_revocacio IS NULL").bind(sessio.usuari_id),
+      env.NANU_DB.prepare("DELETE FROM reptes_autenticacio WHERE usuari_id = ?").bind(sessio.usuari_id),
+      env.NANU_DB.prepare("DELETE FROM intents_login WHERE clau_hash = ?").bind(limitKey)
+    ]);
+  } catch { return respostaJSON({ error: "No s'ha pogut actualitzar la contrasenya" }, 500); }
+  return respostaJSON({ contrasenya_actualitzada: true, sessions_revocades: true });
+}
+
+async function gestionarRegeneracioCodisRecuperacio(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const sessio = await obtenirSessio(request, env);
+  if (!sessio) return respostaJSON({ error: "No autenticat" }, 401);
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const clauLimit = await clauLimitHMAC(`recovery-codes:${sessio.usuari_id}`, env);
+  if (await registrarIntentLogin(env, clauLimit, 5)) return respostaJSON({ error: "Massa intents. Torna-ho a provar més tard." }, 429, { "Retry-After": "900" });
+  const codi = typeof lectura.cos?.codi === "string" ? lectura.cos.codi : "";
+  if (!/^\d{6}$/.test(codi)) return respostaJSON({ error: "Cal un codi TOTP de sis dígits" }, 400);
+  const fila = await env.NANU_DB.prepare("SELECT secret_xifrat, vector_inicialitzacio, darrer_pas_validat FROM autenticacio_totp WHERE usuari_id = ? AND estat = 'actiu' LIMIT 1").bind(sessio.usuari_id).first();
+  if (!fila) return respostaJSON({ error: "El segon factor no està disponible" }, 403);
+  let pasValidat = null;
+  try {
+    const secret = await desxifrarSecretTOTP(fila.secret_xifrat, fila.vector_inicialitzacio, env);
+    pasValidat = await verificarTOTP(secret, codi, fila.darrer_pas_validat);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut validar el segon factor" }, 500);
+  }
+  if (pasValidat === null) return respostaJSON({ error: "Codi incorrecte o ja utilitzat" }, 401);
+  const actualitzacio = await env.NANU_DB.prepare("UPDATE autenticacio_totp SET darrer_pas_validat = ? WHERE usuari_id = ? AND estat = 'actiu' AND (darrer_pas_validat IS NULL OR darrer_pas_validat < ?)").bind(pasValidat, sessio.usuari_id, pasValidat).run();
+  if (!actualitzacio.meta || actualitzacio.meta.changes !== 1) return respostaJSON({ error: "Codi incorrecte o ja utilitzat" }, 401);
+  await netejarLimitsLogin(env, [clauLimit]);
+  const codis = [];
+  const operacions = [env.NANU_DB.prepare("DELETE FROM codis_recuperacio WHERE usuari_id = ?").bind(sessio.usuari_id)];
+  for (let i = 0; i < 10; i++) {
+    const codiRecuperacio = tokenAleatori().slice(0, 12).toUpperCase();
+    const hash = await calcularHashRecuperacio(codiRecuperacio, sessio.usuari_id, env);
+    codis.push(codiRecuperacio);
+    operacions.push(env.NANU_DB.prepare("INSERT INTO codis_recuperacio (usuari_id, codi_hash) VALUES (?, ?)").bind(sessio.usuari_id, hash));
+  }
+  try {
+    await env.NANU_DB.batch(operacions);
+  } catch {
+    return respostaJSON({ error: "No s'han pogut regenerar els codis de recuperació" }, 500);
+  }
+  return respostaJSON({
+    codis_recuperacio: codis,
+    instruccio: "Desa aquests deu codis en un lloc segur. Els codis anteriors han quedat invalidats i aquests només es mostraran una vegada."
+  });
+}
+async function gestionarLogout(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const token = obtenirBearer(request);
+  if (token) {
+    const tokenHash = await sha256Hex(token);
+    await env.NANU_DB.prepare(`
+      UPDATE sessions SET data_revocacio = CURRENT_TIMESTAMP
+      WHERE token_hash = ? AND data_revocacio IS NULL
+    `).bind(tokenHash).run();
+  }
+  return respostaJSON({ sessio_tancada: true });
+}
+
+
+async function llegirJSON(request, midaMaxima = 4096) {
+  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return { error: respostaJSON({ error: "Content-Type no vàlid" }, 415) };
+  }
+  try {
+    return { cos: await llegirCosJSONLimitat(request, midaMaxima) };
+  } catch (error) {
+    if (error?.message === "COS_MASSA_GRAN") {
+      return { error: respostaJSON({ error: "Sol·licitud massa gran" }, 413) };
+    }
+    return { error: respostaJSON({ error: "Sol·licitud no vàlida" }, 400) };
+  }
+}
+
+function correuValid(correu) {
+  return typeof correu === "string" && correu.length >= 5 && correu.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correu);
+}
+
+async function crearInvitacio(env, correu, nomRol, creadaPer, horesValides, codiParticipant = null, tipus = "alta", usuariId = null) {
+  const rol = await env.NANU_DB.prepare("SELECT id FROM rols WHERE nom = ? LIMIT 1").bind(nomRol).first();
+  if (!rol) throw new Error("ROL_NO_TROBAT");
+  const codi = tokenAleatori();
+  const codiHash = await sha256Hex(codi);
+  const expiracio = new Date(Date.now() + horesValides * 60 * 60 * 1000).toISOString();
+  const resultat = await env.NANU_DB.prepare("INSERT INTO invitacions (correu_electronic, rol_id, codi_hash, creada_per, data_expiracio, codi_participant, tipus, usuari_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(correu.trim().toLowerCase(), rol.id, codiHash, creadaPer, expiracio, codiParticipant, tipus, usuariId).run();
+  return { codi, expiracio, invitacio_id: resultat.meta?.last_row_id ?? null };
+}
+
+
+async function gestionarBootstrap(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const secretConfigurat = env.NANU_BOOTSTRAP_KEY;
+  const secretRebut = request.headers.get("X-NANU-Bootstrap-Key") || "";
+  if (typeof secretConfigurat !== "string" || !/^[0-9a-fA-F]{64}$/.test(secretConfigurat) ||
+      !/^[0-9a-fA-F]{64}$/.test(secretRebut)) {
+    return respostaJSON({ error: "Autorització no vàlida" }, 401);
+  }
+  if (!compararBytesConstantTime(hexToBytes(secretConfigurat), hexToBytes(secretRebut))) {
+    return respostaJSON({ error: "Autorització no vàlida" }, 401);
+  }
+
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const correu = typeof lectura.cos?.correu_electronic === "string"
+    ? lectura.cos.correu_electronic.trim().toLowerCase() : "";
+  if (!correuValid(correu)) return respostaJSON({ error: "Adreça electrònica no vàlida" }, 400);
+
+  const administrador = await env.NANU_DB.prepare(`
+    SELECT u.id FROM usuaris u
+    JOIN usuaris_rols ur ON ur.usuari_id = u.id
+    JOIN rols r ON r.id = ur.rol_id
+    WHERE r.nom = 'administrador' LIMIT 1
+  `).first();
+  if (administrador) return respostaJSON({ error: "La configuració inicial ja s'ha completat" }, 409);
+
+  const rolAdmin = await env.NANU_DB.prepare(
+    "SELECT id FROM rols WHERE nom = 'administrador' LIMIT 1"
+  ).first();
+  if (!rolAdmin) return respostaJSON({ error: "Configuració de rols incompleta" }, 500);
+
+  const invitacioPendent = await env.NANU_DB.prepare(`
+    SELECT id FROM invitacions
+    WHERE rol_id = ? AND data_utilitzacio IS NULL
+      AND datetime(data_expiracio) > CURRENT_TIMESTAMP
+    LIMIT 1
+  `).bind(rolAdmin.id).first();
+  if (invitacioPendent) return respostaJSON({ error: "Ja existeix una invitació inicial pendent" }, 409);
+
+  try {
+    const invitacio = await crearInvitacio(env, correu, "administrador", null, 24);
+    return respostaJSON({
+      invitacio_creada: true,
+      correu_electronic: correu,
+      codi_invitacio: invitacio.codi,
+      caduca: invitacio.expiracio,
+      instruccio: "Guarda aquest codi: només es mostrarà aquesta vegada. Retira NANU_BOOTSTRAP_KEY dels secrets del Worker després de completar aquesta operació."
+    }, 201);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut crear la invitació inicial" }, 500);
+  }
+}
+
+async function autoritzarAdministrador(request, env) {
+ const sessio = await obtenirSessio(request, env);
+ if (!sessio) return { error: respostaJSON({ error: 'No autenticat' }, 401) };
+ const admin = await env.NANU_DB.prepare("SELECT 1 AS autoritzat FROM usuaris_rols ur JOIN rols r ON r.id = ur.rol_id WHERE ur.usuari_id = ? AND r.nom = 'administrador' LIMIT 1").bind(sessio.usuari_id).first();
+ if (!admin) return { error: respostaJSON({ error: 'No autoritzat' }, 403) };
+ return { sessio };
+}
+async function gestionarLlistarInvitacions(request, env) {
+ const auth = await autoritzarAdministrador(request, env);
+ if (auth.error) return auth.error;
+ const result = await env.NANU_DB.prepare("SELECT i.id, i.correu_electronic, i.codi_participant, i.data_expiracio, i.tipus FROM invitacions i JOIN rols r ON r.id = i.rol_id WHERE r.nom = 'soci' AND i.data_utilitzacio IS NULL AND datetime(i.data_expiracio) > CURRENT_TIMESTAMP ORDER BY datetime(i.data_expiracio) ASC").all();
+ return respostaJSON({ invitacions: result.results || [] });
+}
+async function gestionarEliminarInvitacio(request, env, id) {
+ const auth = await autoritzarAdministrador(request, env);
+ if (auth.error) return auth.error;
+ if (!/^\d+$/.test(id || '')) return respostaJSON({ error: 'Identificador no vàlid' }, 400);
+ const result = await env.NANU_DB.prepare("DELETE FROM invitacions WHERE id = ? AND rol_id = (SELECT id FROM rols WHERE nom = 'soci' LIMIT 1) AND data_utilitzacio IS NULL AND datetime(data_expiracio) > CURRENT_TIMESTAMP").bind(Number(id)).run();
+ if ((result.meta?.changes || 0) !== 1) return respostaJSON({ error: 'La invitació ja no existeix o no es pot eliminar' }, 404);
+ return respostaJSON({ invitacio_eliminada: true, id: Number(id) });
+}
+async function gestionarNovaInvitacio(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const sessio = await obtenirSessio(request, env);
+  if (!sessio) return respostaJSON({ error: "No autenticat" }, 401);
+
+  const rolAdmin = await env.NANU_DB.prepare(`
+    SELECT 1 AS autoritzat FROM usuaris_rols ur
+    JOIN rols r ON r.id = ur.rol_id
+    WHERE ur.usuari_id = ? AND r.nom = 'administrador' LIMIT 1
+  `).bind(sessio.usuari_id).first();
+  if (!rolAdmin) return respostaJSON({ error: "No autoritzat" }, 403);
+
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const correu = typeof lectura.cos?.correu_electronic === "string"
+    ? lectura.cos.correu_electronic.trim().toLowerCase() : "";
+  const codiParticipant = typeof lectura.cos?.codi_participant === "string"
+    ? lectura.cos.codi_participant.trim().toUpperCase() : "";
+  if (!correuValid(correu)) return respostaJSON({ error: "Adreça electrònica no vàlida" }, 400);
+  if (!/^[A-Z]{3}$/.test(codiParticipant)) {
+    return respostaJSON({ error: "El codi de participant ha de tenir exactament tres lletres" }, 400);
+  }
+
+  const usuari = await env.NANU_DB.prepare(
+    "SELECT id FROM usuaris WHERE correu_electronic = ? COLLATE NOCASE LIMIT 1"
+  ).bind(correu).first();
+  if (usuari) return respostaJSON({ error: "No es pot crear una invitació per a aquest compte" }, 409);
+
+  const rolSoci = await env.NANU_DB.prepare(
+    "SELECT id FROM rols WHERE nom = 'soci' LIMIT 1"
+  ).first();
+  if (!rolSoci) return respostaJSON({ error: "Configuració de rols incompleta" }, 500);
+
+  const pendent = await env.NANU_DB.prepare(`
+    SELECT id FROM invitacions
+    WHERE correu_electronic = ? COLLATE NOCASE
+      AND rol_id = ? AND data_utilitzacio IS NULL
+      AND datetime(data_expiracio) > CURRENT_TIMESTAMP
+    LIMIT 1
+  `).bind(correu, rolSoci.id).first();
+  if (pendent) return respostaJSON({ error: "Ja existeix una invitació pendent per a aquesta adreça" }, 409);
+
+  try {
+    const invitacio = await crearInvitacio(env, correu, "soci", sessio.usuari_id, 7 * 24, codiParticipant);
+    return respostaJSON({
+      invitacio_creada: true,
+      correu_electronic: correu,
+      codi_participant: codiParticipant,
+      codi_invitacio: invitacio.codi,
+      caduca: invitacio.expiracio
+    }, 201);
+  } catch (error) {
+    if (String(error?.message || "").includes("Codi")) {
+      return respostaJSON({ error: "Aquest codi ja està assignat o reservat" }, 409);
+    }
+    return respostaJSON({ error: "No s'ha pogut crear la invitació" }, 500);
+  }
+}
+
+
+function bytesToBase32(bytes) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let buffer = 0;
+  let bits = 0;
+  let output = "";
+  for (const byte of bytes) {
+    buffer = (buffer << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      output += alphabet[(buffer >> bits) & 31];
+    }
+  }
+  if (bits > 0) output += alphabet[(buffer << (5 - bits)) & 31];
+  return output;
+}
+
+async function gestionarIniciActivacio(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const codiInvitacio = typeof lectura.cos?.codi_invitacio === "string" ? lectura.cos.codi_invitacio : "";
+  const correu = typeof lectura.cos?.correu_electronic === "string" ? lectura.cos.correu_electronic.trim().toLowerCase() : "";
+  const contrasenya = typeof lectura.cos?.contrasenya === "string" ? lectura.cos.contrasenya : "";
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(codiInvitacio) || !correuValid(correu) || contrasenya.length < 12 || contrasenya.length > 256) {
+    return respostaJSON({ error: "Dades d'activació no vàlides" }, 400);
+  }
+
+  const codiHash = await sha256Hex(codiInvitacio);
+  const invitacio = await env.NANU_DB.prepare(`
+    SELECT i.id, i.correu_electronic, i.rol_id, i.codi_participant, i.tipus, i.usuari_id,
+           r.nom AS nom_rol
+    FROM invitacions i
+    JOIN rols r ON r.id = i.rol_id
+    WHERE i.codi_hash = ? AND i.data_utilitzacio IS NULL
+      AND datetime(i.data_expiracio) > CURRENT_TIMESTAMP
+      AND i.correu_electronic = ? COLLATE NOCASE
+    LIMIT 1
+  `).bind(codiHash, correu).first();
+  if (!invitacio) return respostaJSON({ error: "La invitació no és vàlida o ha caducat" }, 400);
+  if (invitacio.nom_rol === "soci" && !/^[A-Z]{3}$/.test(invitacio.codi_participant || "")) {
+    return respostaJSON({ error: "La invitació no té un codi de participant vàlid. Contacta amb l'administrador." }, 409);
+  }
+
+  let usuari = await env.NANU_DB.prepare(
+    "SELECT id, estat FROM usuaris WHERE correu_electronic = ? COLLATE NOCASE LIMIT 1"
+  ).bind(correu).first();
+  if (invitacio.tipus === "restabliment" && (!usuari || Number(usuari.id) !== Number(invitacio.usuari_id) || usuari.estat !== "pendent")) {
+    return respostaJSON({ error: "Aquesta invitació de restabliment no correspon al compte pendent" }, 409);
+  }
+  if (invitacio.tipus === "alta" && usuari && usuari.estat !== "pendent") {
+    return respostaJSON({ error: "Aquest compte ja existeix o no es pot activar amb aquesta invitació" }, 409);
+  }
+  if (!usuari) {
+    const creat = await env.NANU_DB.prepare(`
+      INSERT INTO usuaris (soci_id, correu_electronic, correu_verificat, estat)
+      VALUES (NULL, ?, 0, 'pendent')
+    `).bind(correu).run();
+    const id = creat.meta?.last_row_id;
+    if (!id) return respostaJSON({ error: "No s'ha pogut iniciar l'activació" }, 500);
+    usuari = { id, estat: "pendent" };
+  }
+
+  try {
+    const credencial = await crearCredencial(contrasenya, env);
+    await env.NANU_DB.prepare(`
+      INSERT INTO credencials
+        (usuari_id, contrasenya_hash, sal, algoritme_hash, iteracions, versio)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(usuari_id) DO UPDATE SET
+        contrasenya_hash = excluded.contrasenya_hash,
+        sal = excluded.sal,
+        algoritme_hash = excluded.algoritme_hash,
+        iteracions = excluded.iteracions,
+        versio = excluded.versio,
+        data_canvi_contrasenya = CURRENT_TIMESTAMP
+    `).bind(usuari.id, credencial.contrasenya_hash, credencial.sal,
+      credencial.algoritme_hash, credencial.iteracions, credencial.versio).run();
+
+    await env.NANU_DB.prepare(`
+      INSERT OR IGNORE INTO usuaris_rols (usuari_id, rol_id) VALUES (?, ?)
+    `).bind(usuari.id, invitacio.rol_id).run();
+
+    const secretBytes = crypto.getRandomValues(new Uint8Array(20));
+    const secretTOTP = bytesToBase32(secretBytes);
+    const secretXifrat = await xifrarSecretTOTP(secretTOTP, env);
+    await env.NANU_DB.prepare(`
+      INSERT INTO autenticacio_totp
+        (usuari_id, secret_xifrat, vector_inicialitzacio, estat, darrer_pas_validat, data_activacio)
+      VALUES (?, ?, ?, 'pendent', NULL, NULL)
+      ON CONFLICT(usuari_id) DO UPDATE SET
+        secret_xifrat = excluded.secret_xifrat,
+        vector_inicialitzacio = excluded.vector_inicialitzacio,
+        estat = 'pendent', darrer_pas_validat = NULL, data_activacio = NULL
+    `).bind(usuari.id, secretXifrat.secret_xifrat, secretXifrat.vector_inicialitzacio).run();
+
+    await env.NANU_DB.prepare(
+      "DELETE FROM activacions WHERE invitacio_id = ? OR usuari_id = ?"
+    ).bind(invitacio.id, usuari.id).run();
+    const tokenActivacio = tokenAleatori();
+    const tokenHash = await sha256Hex(tokenActivacio);
+    const expiracio = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    await env.NANU_DB.prepare(`
+      INSERT INTO activacions (token_hash, invitacio_id, usuari_id, intents, data_expiracio)
+      VALUES (?, ?, ?, 0, ?)
+    `).bind(tokenHash, invitacio.id, usuari.id, expiracio).run();
+
+    const etiqueta = `NANU:${correu}`;
+    const uri = `otpauth://totp/${encodeURIComponent(etiqueta)}?secret=${secretTOTP}&issuer=NANU&algorithm=SHA1&digits=6&period=30`;
+    return respostaJSON({
+      activacio_iniciada: true,
+      activation_token: tokenActivacio,
+      expires_in: 900,
+      secret_totp: secretTOTP,
+      otpauth_uri: uri,
+      instruccio: "Afegeix aquest compte a la teva aplicació autenticadora i valida el codi de sis dígits. El secret TOTP només es mostra ara; no el comparteixis."
+    }, 201);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut preparar l'activació" }, 500);
+  }
+}
+
+async function gestionarVerificacioActivacio(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const token = typeof lectura.cos?.activation_token === "string" ? lectura.cos.activation_token : "";
+  const codi = typeof lectura.cos?.codi === "string" ? lectura.cos.codi : "";
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token) || !/^\d{6}$/.test(codi)) {
+    return respostaJSON({ error: "Repte o codi no vàlid" }, 400);
+  }
+
+  const tokenHash = await sha256Hex(token);
+  const fila = await env.NANU_DB.prepare(`
+    SELECT a.token_hash, a.invitacio_id, a.usuari_id, a.intents,
+           i.codi_participant, i.tipus, i.usuari_id AS invitacio_usuari_id,
+           u.soci_id, r.nom AS nom_rol,
+           t.secret_xifrat, t.vector_inicialitzacio, t.darrer_pas_validat
+    FROM activacions a
+    JOIN invitacions i ON i.id = a.invitacio_id
+    JOIN rols r ON r.id = i.rol_id
+    JOIN autenticacio_totp t ON t.usuari_id = a.usuari_id
+    JOIN usuaris u ON u.id = a.usuari_id
+    WHERE a.token_hash = ? AND a.intents < 5
+      AND datetime(a.data_expiracio) > CURRENT_TIMESTAMP
+      AND i.data_utilitzacio IS NULL
+      AND datetime(i.data_expiracio) > CURRENT_TIMESTAMP
+      AND (i.tipus = 'alta' OR i.usuari_id = a.usuari_id)
+      AND t.estat = 'pendent' AND u.estat = 'pendent'
+    LIMIT 1
+  `).bind(tokenHash).first();
+  if (!fila) return respostaJSON({ error: "L'activació ha caducat o no és vàlida" }, 401);
+
+  let secret;
+  let pasValidat;
+  try {
+    secret = await desxifrarSecretTOTP(fila.secret_xifrat, fila.vector_inicialitzacio, env);
+    pasValidat = await verificarTOTP(secret, codi, fila.darrer_pas_validat);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut validar el segon factor" }, 500);
+  }
+  if (pasValidat === null) {
+    await env.NANU_DB.prepare(
+      "UPDATE activacions SET intents = intents + 1 WHERE token_hash = ? AND intents < 5"
+    ).bind(tokenHash).run();
+    return respostaJSON({ error: "Codi incorrecte o ja utilitzat" }, 401);
+  }
+
+  const consum = await env.NANU_DB.prepare(`
+    UPDATE activacions SET intents = 5
+    WHERE token_hash = ? AND intents < 5
+      AND datetime(data_expiracio) > CURRENT_TIMESTAMP
+  `).bind(tokenHash).run();
+  if (!consum.meta || consum.meta.changes !== 1) {
+    return respostaJSON({ error: "L'activació ja s'ha utilitzat o ha caducat" }, 401);
+  }
+
+  const invitacioConsumida = await env.NANU_DB.prepare(`
+    UPDATE invitacions SET data_utilitzacio = CURRENT_TIMESTAMP
+    WHERE id = ? AND data_utilitzacio IS NULL
+      AND datetime(data_expiracio) > CURRENT_TIMESTAMP
+  `).bind(fila.invitacio_id).run();
+  if (!invitacioConsumida.meta || invitacioConsumida.meta.changes !== 1) {
+    await env.NANU_DB.prepare(
+      "UPDATE activacions SET intents = 0 WHERE token_hash = ? AND intents = 5"
+    ).bind(tokenHash).run();
+    return respostaJSON({ error: "La invitació ja s'ha utilitzat o ha caducat" }, 401);
+  }
+
+  const codis = [];
+  const insercions = [];
+  for (let i = 0; i < 10; i++) {
+    const codiRecuperacio = tokenAleatori().slice(0, 12).toUpperCase();
+    const hash = await calcularHashRecuperacio(codiRecuperacio, fila.usuari_id, env);
+    codis.push(codiRecuperacio);
+    insercions.push(env.NANU_DB.prepare(`
+      INSERT INTO codis_recuperacio (usuari_id, codi_hash) VALUES (?, ?)
+    `).bind(fila.usuari_id, hash));
+  }
+
+  try {
+    await env.NANU_DB.batch([
+      ...(fila.nom_rol === "soci" ? (fila.soci_id
+        ? [
+            env.NANU_DB.prepare("UPDATE socis SET codi = ?, estat = 'actiu', data_actualitzacio = CURRENT_TIMESTAMP WHERE id = ?").bind(fila.codi_participant, fila.soci_id)
+          ]
+        : [
+            env.NANU_DB.prepare("INSERT INTO socis (codi, estat) VALUES (?, 'actiu')").bind(fila.codi_participant),
+            env.NANU_DB.prepare("UPDATE usuaris SET soci_id = (SELECT id FROM socis WHERE codi = ? AND estat = 'actiu'), data_actualitzacio = CURRENT_TIMESTAMP WHERE id = ? AND estat = 'pendent'").bind(fila.codi_participant, fila.usuari_id)
+          ]) : []),
+      env.NANU_DB.prepare("UPDATE autenticacio_totp SET estat = 'actiu', darrer_pas_validat = ?, data_activacio = CURRENT_TIMESTAMP WHERE usuari_id = ? AND estat = 'pendent'").bind(pasValidat, fila.usuari_id),
+      env.NANU_DB.prepare("UPDATE usuaris SET estat = 'actiu', correu_verificat = 1, data_actualitzacio = CURRENT_TIMESTAMP WHERE id = ? AND estat = 'pendent'").bind(fila.usuari_id),
+      env.NANU_DB.prepare("DELETE FROM activacions WHERE token_hash = ?").bind(tokenHash),
+      ...insercions
+    ]);
+  } catch {
+    const novaExpiracio = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    try {
+      await env.NANU_DB.batch([
+        env.NANU_DB.prepare(
+          "UPDATE invitacions SET data_utilitzacio = NULL WHERE id = ? AND data_utilitzacio IS NOT NULL"
+        ).bind(fila.invitacio_id),
+        env.NANU_DB.prepare(
+          "UPDATE activacions SET intents = 0, data_expiracio = ? WHERE token_hash = ? AND intents = 5"
+        ).bind(novaExpiracio, tokenHash)
+      ]);
+    } catch {}
+    return respostaJSON({ error: "No s'ha pogut completar l'activació. Pots tornar-ho a provar amb el mateix codi i la mateixa invitació." }, 500);
+  }
+
+  return respostaJSON({
+    compte_activat: true,
+    correu_verificat: true,
+    segon_factor_activat: true,
+    codis_recuperacio: codis,
+    instruccio: "Desa aquests deu codis en un lloc segur. Cada codi només es pot utilitzar una vegada i no es tornaran a mostrar."
+  });
+}
+
+
+async function gestionarLlistarUsuaris(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const result = await env.NANU_DB.prepare("SELECT u.id, u.correu_electronic, u.estat, u.correu_verificat, s.codi AS codi_participant, s.estat AS estat_participant, t.estat AS estat_totp, GROUP_CONCAT(r.nom, ',') AS rols FROM usuaris u JOIN socis s ON s.id=u.soci_id LEFT JOIN autenticacio_totp t ON t.usuari_id=u.id LEFT JOIN usuaris_rols ur ON ur.usuari_id=u.id LEFT JOIN rols r ON r.id=ur.rol_id GROUP BY u.id, u.correu_electronic, u.estat, u.correu_verificat, s.codi, s.estat, t.estat ORDER BY s.codi COLLATE NOCASE").all();
+  return respostaJSON({ usuaris: result.results || [] });
+}
+
+async function gestionarCanviEstatUsuari(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const id = Number(lectura.cos?.usuari_id);
+  const estat = lectura.cos?.estat;
+  if (!Number.isSafeInteger(id) || id <= 0 || !["actiu", "desactivat"].includes(estat)) return respostaJSON({ error: "Dades de canvi d'estat no vàlides" }, 400);
+  if (id === Number(auth.sessio.usuari_id) && estat === "desactivat") return respostaJSON({ error: "No pots desactivar el compte amb què tens oberta aquesta sessió" }, 409);
+  const usuari = await env.NANU_DB.prepare("SELECT u.id, u.estat, u.correu_verificat, u.soci_id, u.correu_electronic, t.estat AS estat_totp, EXISTS(SELECT 1 FROM usuaris_rols ur JOIN rols r ON r.id=ur.rol_id WHERE ur.usuari_id=u.id AND r.nom='administrador') AS es_admin FROM usuaris u LEFT JOIN autenticacio_totp t ON t.usuari_id=u.id WHERE u.id=? LIMIT 1").bind(id).first();
+  if (!usuari || !usuari.soci_id) return respostaJSON({ error: "No s'ha trobat el compte participant" }, 404);
+  if (usuari.estat === "pendent") return respostaJSON({ error: "El compte encara no ha completat l'activació o el restabliment" }, 409);
+  if (estat === "actiu" && (Number(usuari.correu_verificat) !== 1 || usuari.estat_totp !== "actiu")) return respostaJSON({ error: "No es pot activar un compte sense correu habilitat i segon factor configurat" }, 409);
+  if (estat === "desactivat" && Number(usuari.es_admin) === 1) {
+    const admins = await env.NANU_DB.prepare("SELECT COUNT(*) AS total FROM usuaris u JOIN usuaris_rols ur ON ur.usuari_id=u.id JOIN rols r ON r.id=ur.rol_id WHERE r.nom='administrador' AND u.estat='actiu'").first();
+    if (Number(admins?.total || 0) <= 1) return respostaJSON({ error: "No es pot desactivar l'últim administrador actiu" }, 409);
+  }
+  try {
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE usuaris SET estat=?, data_actualitzacio=CURRENT_TIMESTAMP WHERE id=?").bind(estat,id),
+      env.NANU_DB.prepare("UPDATE socis SET estat=?, data_actualitzacio=CURRENT_TIMESTAMP WHERE id=?").bind(estat === "actiu" ? "actiu" : "inactiu",usuari.soci_id),
+      ...(estat === "desactivat" ? [
+        env.NANU_DB.prepare("UPDATE sessions SET data_revocacio=CURRENT_TIMESTAMP WHERE usuari_id=? AND data_revocacio IS NULL").bind(id),
+        env.NANU_DB.prepare("DELETE FROM reptes_autenticacio WHERE usuari_id=?").bind(id)
+      ] : []),
+      ...(estat === "actiu" && usuari.estat !== "actiu" ? [
+        env.NANU_DB.prepare("DELETE FROM intents_login WHERE clau_hash=?").bind(await clauLimitHMAC("email:" + usuari.correu_electronic.toLowerCase(), env))
+      ] : [])
+    ]);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut actualitzar l'estat del compte" }, 500);
+  }
+  return respostaJSON({ estat_actualitzat: true, usuari_id: id, estat });
+}
+
+async function gestionarCanviCodiParticipant(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const id = Number(lectura.cos?.usuari_id);
+  const codi = typeof lectura.cos?.codi_participant === "string" ? lectura.cos.codi_participant.trim().toUpperCase() : "";
+  if (!Number.isSafeInteger(id) || id <= 0 || !/^[A-Z]{3}$/.test(codi)) return respostaJSON({ error: "Identificador o codi de participant no vàlid" }, 400);
+  const usuari = await env.NANU_DB.prepare("SELECT soci_id FROM usuaris WHERE id=? LIMIT 1").bind(id).first();
+  if (!usuari?.soci_id) return respostaJSON({ error: "No s'ha trobat el compte participant" }, 404);
+  try {
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE socis SET codi=?, data_actualitzacio=CURRENT_TIMESTAMP WHERE id=?").bind(codi,usuari.soci_id),
+      env.NANU_DB.prepare("UPDATE invitacions SET codi_participant=? WHERE usuari_id=? AND tipus='restabliment' AND data_utilitzacio IS NULL AND datetime(data_expiracio)>CURRENT_TIMESTAMP").bind(codi,id)
+    ]);
+  } catch {
+    return respostaJSON({ error: "Aquest codi ja està assignat o reservat, o no s'ha pogut actualitzar" }, 409);
+  }
+  return respostaJSON({ codi_actualitzat: true, usuari_id: id, codi_participant: codi });
+}
+
+async function gestionarCanviCorreuUsuari(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const id = Number(lectura.cos?.usuari_id);
+  const correu = typeof lectura.cos?.correu_electronic === "string" ? lectura.cos.correu_electronic.trim().toLowerCase() : "";
+  if (!Number.isSafeInteger(id) || id <= 0 || !correuValid(correu)) return respostaJSON({ error: "Identificador o correu electrònic no vàlid" }, 400);
+  const usuari = await env.NANU_DB.prepare("SELECT estat FROM usuaris WHERE id=? LIMIT 1").bind(id).first();
+  if (!usuari) return respostaJSON({ error: "No s'ha trobat el compte" }, 404);
+  if (usuari.estat === "pendent") return respostaJSON({ error: "No es pot canviar el correu mentre hi ha un procés d'activació o restabliment pendent" }, 409);
+  const duplicat = await env.NANU_DB.prepare("SELECT id FROM usuaris WHERE correu_electronic=? COLLATE NOCASE AND id<>? LIMIT 1").bind(correu,id).first();
+  if (duplicat) return respostaJSON({ error: "Aquest correu ja està associat a un altre compte" }, 409);
+  try {
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE usuaris SET correu_electronic=?, correu_verificat=1, data_actualitzacio=CURRENT_TIMESTAMP WHERE id=?").bind(correu,id),
+      env.NANU_DB.prepare("UPDATE sessions SET data_revocacio=CURRENT_TIMESTAMP WHERE usuari_id=? AND data_revocacio IS NULL").bind(id),
+      env.NANU_DB.prepare("DELETE FROM reptes_autenticacio WHERE usuari_id=?").bind(id)
+    ]);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut actualitzar el correu electrònic" }, 409);
+  }
+  return respostaJSON({ correu_actualitzat: true, usuari_id: id, correu_electronic: correu, sessions_revocades: true });
+}
+
+async function gestionarRestablimentAccesUsuari(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const id = Number(lectura.cos?.usuari_id);
+  if (!Number.isSafeInteger(id) || id <= 0) return respostaJSON({ error: "Identificador de compte no vàlid" }, 400);
+  if (id === Number(auth.sessio.usuari_id)) return respostaJSON({ error: "No pots restablir el compte amb què tens oberta aquesta sessió" }, 409);
+  const usuari = await env.NANU_DB.prepare("SELECT u.id, u.correu_electronic, u.estat, u.soci_id, s.codi, EXISTS(SELECT 1 FROM usuaris_rols ur JOIN rols r ON r.id=ur.rol_id WHERE ur.usuari_id=u.id AND r.nom='administrador') AS es_admin FROM usuaris u JOIN socis s ON s.id=u.soci_id WHERE u.id=? LIMIT 1").bind(id).first();
+  if (!usuari) return respostaJSON({ error: "No s'ha trobat el compte participant" }, 404);
+  if (usuari.estat === "pendent") return respostaJSON({ error: "Aquest compte ja té un procés d'activació o restabliment pendent" }, 409);
+  if (Number(usuari.es_admin) === 1 && usuari.estat === "actiu") {
+    const admins = await env.NANU_DB.prepare("SELECT COUNT(*) AS total FROM usuaris u JOIN usuaris_rols ur ON ur.usuari_id=u.id JOIN rols r ON r.id=ur.rol_id WHERE r.nom='administrador' AND u.estat='actiu'").first();
+    if (Number(admins?.total || 0) <= 1) return respostaJSON({ error: "No es pot restablir l'últim administrador actiu" }, 409);
+  }
+  let invitacio;
+  try {
+    invitacio = await crearInvitacio(env, usuari.correu_electronic, "soci", auth.sessio.usuari_id, 7 * 24, usuari.codi, "restabliment", id);
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE usuaris SET estat='pendent', correu_verificat=0, data_actualitzacio=CURRENT_TIMESTAMP WHERE id=?").bind(id),
+      env.NANU_DB.prepare("UPDATE socis SET estat='inactiu', data_actualitzacio=CURRENT_TIMESTAMP WHERE id=?").bind(usuari.soci_id),
+      env.NANU_DB.prepare("DELETE FROM credencials WHERE usuari_id=?").bind(id),
+      env.NANU_DB.prepare("DELETE FROM autenticacio_totp WHERE usuari_id=?").bind(id),
+      env.NANU_DB.prepare("DELETE FROM codis_recuperacio WHERE usuari_id=?").bind(id),
+      env.NANU_DB.prepare("UPDATE sessions SET data_revocacio=CURRENT_TIMESTAMP WHERE usuari_id=? AND data_revocacio IS NULL").bind(id),
+      env.NANU_DB.prepare("DELETE FROM reptes_autenticacio WHERE usuari_id=?").bind(id),
+      env.NANU_DB.prepare("DELETE FROM activacions WHERE usuari_id=?").bind(id)
+    ]);
+  } catch {
+    if (invitacio?.invitacio_id) {
+      try { await env.NANU_DB.prepare("DELETE FROM invitacions WHERE id=?").bind(invitacio.invitacio_id).run(); } catch {}
+    }
+    return respostaJSON({ error: "No s'ha pogut preparar el restabliment del compte" }, 500);
+  }
+  return respostaJSON({ invitacio_creada: true, tipus: "restabliment", correu_electronic: usuari.correu_electronic, codi_participant: usuari.codi, codi_invitacio: invitacio.codi, caduca: invitacio.expiracio, instruccio: "Copia i envia el missatge de restabliment al participant. L'enllaç permetrà establir una contrasenya nova i configurar de nou el segon factor." }, 201);
+}
+
+async function gestionarEliminacioDefinitivaUsuari(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const id = Number(lectura.cos?.usuari_id);
+  const codi = typeof lectura.cos?.codi === "string" ? lectura.cos.codi : "";
+  if (!Number.isSafeInteger(id) || id <= 0 || !/^[0-9]{6}$/.test(codi)) return respostaJSON({ error: "Identificador o codi TOTP no vàlid" }, 400);
+  if (id === Number(auth.sessio.usuari_id)) return respostaJSON({ error: "No pots eliminar definitivament el compte amb què tens oberta aquesta sessió" }, 409);
+  const target = await env.NANU_DB.prepare("SELECT u.id, u.correu_electronic, u.soci_id, u.estat, EXISTS(SELECT 1 FROM usuaris_rols ur JOIN rols r ON r.id=ur.rol_id WHERE ur.usuari_id=u.id AND r.nom='administrador') AS es_admin FROM usuaris u WHERE u.id=? LIMIT 1").bind(id).first();
+  if (!target) return respostaJSON({ error: "No s'ha trobat el compte" }, 404);
+  if (Number(target.es_admin) === 1 && target.estat === "actiu") {
+    const admins = await env.NANU_DB.prepare("SELECT COUNT(*) AS total FROM usuaris u JOIN usuaris_rols ur ON ur.usuari_id=u.id JOIN rols r ON r.id=ur.rol_id WHERE r.nom='administrador' AND u.estat='actiu'").first();
+    if (Number(admins?.total || 0) <= 1) return respostaJSON({ error: "No es pot eliminar l'últim administrador actiu" }, 409);
+  }
+  const clauLimit = await clauLimitHMAC("admin-delete:" + auth.sessio.usuari_id, env);
+  if (await registrarIntentLogin(env, clauLimit, 5)) return respostaJSON({ error: "S'han superat els intents. Torna-ho a provar més tard." }, 429, { "Retry-After": "900" });
+  const segonFactor = await env.NANU_DB.prepare("SELECT secret_xifrat, vector_inicialitzacio, darrer_pas_validat, estat FROM autenticacio_totp WHERE usuari_id=? LIMIT 1").bind(auth.sessio.usuari_id).first();
+  if (!segonFactor || segonFactor.estat !== "actiu") return respostaJSON({ error: "El segon factor de l'administrador no està disponible" }, 403);
+  let pasValidat;
+  try {
+    const secret = await desxifrarSecretTOTP(segonFactor.secret_xifrat, segonFactor.vector_inicialitzacio, env);
+    pasValidat = await verificarTOTP(secret, codi, segonFactor.darrer_pas_validat);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut validar el segon factor" }, 500);
+  }
+  if (pasValidat === null) return respostaJSON({ error: "Codi incorrecte o ja utilitzat" }, 401);
+  const limitEmail = await clauLimitHMAC("email:" + target.correu_electronic.toLowerCase(), env);
+  const limitPassword = await clauLimitHMAC("password-change:" + id, env);
+  const limitRecovery = await clauLimitHMAC("recovery-codes:" + id, env);
+  try {
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE autenticacio_totp SET darrer_pas_validat=? WHERE usuari_id=? AND estat='actiu'").bind(pasValidat,auth.sessio.usuari_id),
+      env.NANU_DB.prepare("DELETE FROM invitacions WHERE usuari_id=? OR correu_electronic=? COLLATE NOCASE").bind(id,target.correu_electronic),
+      ...(target.soci_id ? [env.NANU_DB.prepare("UPDATE usuaris SET soci_id=NULL WHERE id=?").bind(id)] : []),
+      env.NANU_DB.prepare("DELETE FROM usuaris WHERE id=?").bind(id),
+      ...(target.soci_id ? [env.NANU_DB.prepare("DELETE FROM socis WHERE id=?").bind(target.soci_id)] : []),
+      env.NANU_DB.prepare("DELETE FROM intents_login WHERE clau_hash IN (?, ?, ?, ?)").bind(limitEmail,limitPassword,limitRecovery,clauLimit)
+    ]);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut eliminar definitivament el compte" }, 500);
+  }
+  return respostaJSON({ compte_eliminat: true, usuari_id: id });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const cors = capçaleresCORS(origin);
+
+    if (request.method === "OPTIONS") {
+      if (origin !== ORIGEN_PERMES) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (url.pathname.startsWith("/auth/") && origin !== ORIGEN_PERMES) {
+      return respostaJSON({ error: "Origen no autoritzat" }, 403);
+    }
+
+    let response;
+    if (url.pathname === "/health") {
+      response = respostaJSON({ service: "nanu-api", status: "ok" });
+    } else if (url.pathname === "/health/db") {
+      try {
+        const result = await env.NANU_DB.prepare("SELECT 1 AS connected").first();
+        response = respostaJSON({ service: "nanu-api", database: result?.connected === 1 ? "connected" : "error" }, result?.connected === 1 ? 200 : 500);
+      } catch {
+        response = respostaJSON({ service: "nanu-api", database: "error" }, 500);
+      }
+    } else if (url.pathname === "/health/crypto") {
+      const checks = await comprovarCriptografia(env);
+      const success = Object.values(checks).every(Boolean);
+      response = respostaJSON({ service: "nanu-api", cryptography: success ? "ok" : "error", checks }, success ? 200 : 500);
+    } else if (url.pathname === "/auth/activate/start") {
+      response = await gestionarIniciActivacio(request, env);
+    } else if (url.pathname === "/auth/activate/verify") {
+      response = await gestionarVerificacioActivacio(request, env);
+    } else if (url.pathname === "/auth/bootstrap") {
+      response = await gestionarBootstrap(request, env);
+    } else if (url.pathname === "/auth/invitations" && request.method === "GET") {
+      response = await gestionarLlistarInvitacions(request, env);
+    } else if (url.pathname === "/auth/invitations" && request.method === "DELETE") {
+      response = await gestionarEliminarInvitacio(request, env, url.searchParams.get("id"));
+    } else if (url.pathname === "/auth/invitations") {
+      response = await gestionarNovaInvitacio(request, env);
+    } else if (url.pathname === "/auth/admin/users" && request.method === "GET") {
+      response = await gestionarLlistarUsuaris(request, env);
+    } else if (url.pathname === "/auth/admin/users/status") {
+      response = await gestionarCanviEstatUsuari(request, env);
+    } else if (url.pathname === "/auth/admin/users/code") {
+      response = await gestionarCanviCodiParticipant(request, env);
+    } else if (url.pathname === "/auth/admin/users/email") {
+      response = await gestionarCanviCorreuUsuari(request, env);
+    } else if (url.pathname === "/auth/admin/users/reset") {
+      response = await gestionarRestablimentAccesUsuari(request, env);
+    } else if (url.pathname === "/auth/admin/users/delete") {
+      response = await gestionarEliminacioDefinitivaUsuari(request, env);
+    } else if (url.pathname === "/auth/login") {
+      response = await gestionarLogin(request, env);
+    } else if (url.pathname === "/auth/totp/verify") {
+      response = await gestionarVerificacioTOTP(request, env);
+    } else if (url.pathname === "/auth/password/change") {
+      response = await gestionarCanviContrasenya(request, env);
+    } else if (url.pathname === "/auth/recovery-codes/regenerate") {
+      response = await gestionarRegeneracioCodisRecuperacio(request, env);
+    } else if (url.pathname === "/auth/session") {
+      response = await gestionarSessio(request, env);
+    } else if (url.pathname === "/auth/logout") {
+      response = await gestionarLogout(request, env);
+    } else {
+      response = respostaJSON({ error: "Not Found" }, 404);
+    }
+
+    const headers = new Headers(response.headers);
+    for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    return new Response(response.body, { status: response.status, headers });
+  }
+};
+
