@@ -102,7 +102,7 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
       setErrorContrasenya('Les dues contrasenyes no coincideixen.');
       return;
     }
-    if (!/^\\d{6}$/.test(codiTOTPCanvi)) {
+    if (!/^[0-9]{6}$/.test(codiTOTPCanvi)) {
       setErrorContrasenya('Introdueix el codi de sis dígits de l’aplicació autenticadora.');
       return;
     }
@@ -236,7 +236,7 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
           <label htmlFor="confirm-new-password">Repeteix la nova contrasenya</label>
           <input id="confirm-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={256} value={confirmarContrasenya} onChange={(event) => setConfirmarContrasenya(event.target.value)} required disabled={canviantContrasenya} />
           <label htmlFor="password-change-totp">Codi de l’aplicació autenticadora</label>
-          <input id="password-change-totp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={codiTOTPCanvi} onChange={(event) => setCodiTOTPCanvi(event.target.value.replace(/\\D/g, '').slice(0, 6))} required disabled={canviantContrasenya} />
+          <input id="password-change-totp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={codiTOTPCanvi} onChange={(event) => setCodiTOTPCanvi(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))} required disabled={canviantContrasenya} />
           {errorContrasenya && <p className="auth-error" role="alert">{errorContrasenya}</p>}
           {missatgeContrasenya && <p className="invite-list-success" role="status">{missatgeContrasenya}</p>}
           <button type="submit" className="auth-primary-button" disabled={canviantContrasenya || novaContrasenya.length < 12 || confirmarContrasenya.length < 12 || codiTOTPCanvi.length !== 6}>{canviantContrasenya ? 'Actualitzant…' : 'Canviar contrasenya'}</button>
