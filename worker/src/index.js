@@ -410,7 +410,7 @@ async function comprovarCriptografia(env) {
 
 
 // --- Autenticació NANU: sessions en memòria al navegador ---
-const ORIGEN_PERMES = "https://nanu-proves.pages.dev";
+const ORIGEN_PERMES_PER_DEFECTE = "https://ponzoc.github.io";
 const DURADA_REPTE_MS = 5 * 60 * 1000;
 const DURADA_SESSIO_MS = 12 * 60 * 60 * 1000;
 const FINESTRA_LIMIT_MS = 15 * 60 * 1000;
@@ -426,15 +426,15 @@ function respostaJSON(dades, status = 200, capçaleres = {}) {
   });
 }
 
-function capçaleresCORS(origin) {
+function capçaleresCORS(origin, origenPermes) {
   const headers = {
     "Vary": "Origin",
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-NANU-Bootstrap-Key",
     "Access-Control-Max-Age": "86400"
   };
-  if (origin === ORIGEN_PERMES) {
-    headers["Access-Control-Allow-Origin"] = ORIGEN_PERMES;
+  if (origin === origenPermes) {
+    headers["Access-Control-Allow-Origin"] = origenPermes;
   }
   return headers;
 }
@@ -1446,14 +1446,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
-    const cors = capçaleresCORS(origin);
+    const origenPermes = env.ORIGEN_PERMES || ORIGEN_PERMES_PER_DEFECTE;
+    const cors = capçaleresCORS(origin, origenPermes);
 
     if (request.method === "OPTIONS") {
-      if (origin !== ORIGEN_PERMES) return new Response(null, { status: 403 });
+      if (origin !== origenPermes) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: cors });
     }
 
-    if (url.pathname.startsWith("/auth/") && origin !== ORIGEN_PERMES) {
+    if (url.pathname.startsWith("/auth/") && origin !== origenPermes) {
       return respostaJSON({ error: "Origen no autoritzat" }, 403);
     }
 
