@@ -1,12 +1,72 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const API_BASE = 'https://nanu-api.ponzoc.workers.dev';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || (window.location.hostname.endsWith('nanu-proves.pages.dev') ? 'https://nanu-api-proves.ponzoc.workers.dev' : 'https://nanu-api.ponzoc.workers.dev');
 const SESSION_KEY = 'nanu_session_v1';
 
 export interface UsuariAutenticat {
   id: number;
   correu_electronic: string;
+  codi_participant: string | null;
   rols: string[];
+}
+
+export interface InvitacioPendent {
+  id: number;
+  correu_electronic: string;
+  codi_participant: string;
+  data_expiracio: string;
+  tipus: 'alta' | 'restabliment';
+}
+
+export interface RespostaLlistaInvitacions {
+  invitacions: InvitacioPendent[];
+}
+
+export interface UsuariAdministrable {
+  id: number;
+  correu_electronic: string;
+  estat: 'actiu' | 'desactivat' | 'pendent' | 'bloquejat';
+  correu_verificat: number;
+  codi_participant: string;
+  estat_participant: 'actiu' | 'inactiu' | 'baixa';
+  estat_totp: 'actiu' | 'pendent' | null;
+  rols: string;
+}
+
+export interface RespostaLlistaUsuaris {
+  usuaris: UsuariAdministrable[];
+}
+
+export interface RespostaInvitacio {
+  invitacio_creada: true;
+  correu_electronic: string;
+  codi_participant: string;
+  codi_invitacio: string;
+  caduca: string;
+  tipus?: 'alta' | 'restabliment';
+  instruccio?: string;
+}
+
+export interface RespostaIniciActivacio {
+  activacio_iniciada: true;
+  activation_token: string;
+  expires_in: number;
+  secret_totp: string;
+  otpauth_uri: string;
+  instruccio: string;
+}
+
+export interface RespostaRegeneracioCodisRecuperacio {
+  codis_recuperacio: string[];
+  instruccio: string;
+}
+
+export interface RespostaVerificacioActivacio {
+  compte_activat: true;
+  correu_verificat: true;
+  segon_factor_activat: true;
+  codis_recuperacio: string[];
+  instruccio: string;
 }
 
 interface SessioEmmagatzemada {
@@ -251,6 +311,147 @@ export function useAutenticacio() {
     }
   }, [esborrarSessio, obtenirUsuari]);
 
+  const crearInvitacio = useCallback(async (
+    correu: string,
+    codiParticipant: string
+  ): Promise<RespostaInvitacio> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+
+    return peticioJSON<RespostaInvitacio>('/auth/invitations', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        correu_electronic: correu.trim().toLowerCase(),
+        codi_participant: codiParticipant.trim().toUpperCase(),
+      }),
+    });
+  }, []);
+
+  const llistarInvitacions = useCallback(async (): Promise<RespostaLlistaInvitacions> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaLlistaInvitacions>('/auth/invitations', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const eliminarInvitacio = useCallback(async (id: number): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON<{ invitacio_eliminada: true }>(`/auth/invitations?id=${encodeURIComponent(String(id))}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+
+  const llistarUsuaris = useCallback(async (): Promise<RespostaLlistaUsuaris> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaLlistaUsuaris>('/auth/admin/users', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const canviarEstatUsuari = useCallback(async (id: number, estat: 'actiu' | 'desactivat'): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/status', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, estat }),
+    });
+  }, []);
+
+  const canviarCodiParticipant = useCallback(async (id: number, codiParticipant: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/code', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, codi_participant: codiParticipant }),
+    });
+  }, []);
+
+  const canviarCorreuUsuari = useCallback(async (id: number, correu: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/email', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, correu_electronic: correu.trim().toLowerCase() }),
+    });
+  }, []);
+
+  const restablirAccesUsuari = useCallback(async (id: number): Promise<RespostaInvitacio> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaInvitacio>('/auth/admin/users/reset', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id }),
+    });
+  }, []);
+
+  const eliminarCompteUsuari = useCallback(async (id: number, codi: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/delete', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, codi }),
+    });
+  }, []);
+
+  const iniciarActivacio = useCallback(async (
+    codiInvitacio: string,
+    correu: string,
+    contrasenya: string
+  ): Promise<RespostaIniciActivacio> => {
+    return peticioJSON<RespostaIniciActivacio>('/auth/activate/start', {
+      method: 'POST',
+      body: JSON.stringify({
+        codi_invitacio: codiInvitacio,
+        correu_electronic: correu.trim().toLowerCase(),
+        contrasenya,
+      }),
+    });
+  }, []);
+
+  const canviarContrasenya = useCallback(async (contrasenya: string, codi: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON<{ contrasenya_actualitzada: true }>('/auth/password/change', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ contrasenya, codi }),
+    });
+    esborrarSessio();
+  }, [esborrarSessio]);
+
+  const regenerarCodisRecuperacio = useCallback(async (codi: string): Promise<RespostaRegeneracioCodisRecuperacio> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaRegeneracioCodisRecuperacio>('/auth/recovery-codes/regenerate', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ codi }),
+    });
+  }, []);
+
+  const verificarActivacio = useCallback(async (
+    activationToken: string,
+    codi: string
+  ): Promise<RespostaVerificacioActivacio> => {
+    return peticioJSON<RespostaVerificacioActivacio>('/auth/activate/verify', {
+      method: 'POST',
+      body: JSON.stringify({ activation_token: activationToken, codi }),
+    });
+  }, []);
+
   const tancarSessio = useCallback(async (): Promise<void> => {
     const token = tokenRef.current;
     esborrarSessio();
@@ -272,6 +473,19 @@ export function useAutenticacio() {
     usuari,
     iniciarLogin,
     verificarTOTP,
+    crearInvitacio,
+    llistarInvitacions,
+    eliminarInvitacio,
+    llistarUsuaris,
+    canviarEstatUsuari,
+    canviarCodiParticipant,
+    canviarCorreuUsuari,
+    restablirAccesUsuari,
+    eliminarCompteUsuari,
+    iniciarActivacio,
+    verificarActivacio,
+    regenerarCodisRecuperacio,
+    canviarContrasenya,
     tancarSessio,
   };
 }

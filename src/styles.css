@@ -888,3 +888,339 @@ body {
 .header-view-link:hover {
   text-decoration: underline;
 }
+
+
+/* Fase 5: pestanya privada integrada */
+.private-area {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 2px solid var(--quiniela-red);
+  border-radius: 0 6px 6px 6px;
+  background: #fff;
+}
+.private-area-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+.private-area-heading h2 {
+  margin: 0;
+  color: var(--text-main);
+}
+.private-area-section {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+.private-area-section h3 {
+  margin: 0 0 0.6rem;
+  color: var(--quiniela-red-dark);
+}
+.private-area-section p {
+  line-height: 1.5;
+}
+.private-area-section > p:last-child {
+  margin-bottom: 0;
+}
+.invite-form {
+  max-width: 520px;
+}
+.invite-result {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #86b99a;
+  border-radius: 6px;
+  background: #f0fdf4;
+  overflow-wrap: anywhere;
+}
+.invite-result h4 {
+  margin: 0 0 0.65rem;
+  color: #166534;
+}
+.invite-code {
+  display: block;
+  padding: 0.8rem;
+  border: 1px dashed #398254;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.95rem;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.invite-expiry, .invite-warning {
+  font-size: 0.85rem;
+}
+.invite-warning {
+  margin-bottom: 0;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .private-area {
+    padding: 0.75rem;
+  }
+  .private-area-section {
+    padding: 0.75rem;
+  }
+}
+
+/* Activació de comptes per invitació */
+.invite-email {
+  margin: 0.9rem 0;
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #fff;
+}
+.invite-email p {
+  overflow-wrap: anywhere;
+}
+.activation-card {
+  width: min(100%, 620px);
+}
+.activation-hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.activation-setup,
+.activation-complete {
+  margin-top: 1.25rem;
+}
+.activation-setup h3,
+.activation-complete h3 {
+  color: var(--quiniela-red-dark);
+}
+.activation-secret {
+  margin: 0.5rem 0;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+.activation-setup > .auth-secondary-button {
+  margin-top: 0.5rem;
+}
+.recovery-code-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.5rem;
+  padding: 0.9rem 0.9rem 0.9rem 2.5rem;
+  border: 1px dashed #398254;
+  border-radius: 6px;
+  background: #f0fdf4;
+}
+.recovery-code-list code {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.activation-login-button {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+}
+@media (max-width: 480px) {
+  .recovery-code-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Gestió d'invitacions pendents */
+.pending-invitations {
+  margin: 1.4rem 0 1.2rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #fafafa;
+}
+.pending-invitations-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.pending-invitations-heading h4 {
+  margin: 0;
+  color: var(--quiniela-red-dark);
+}
+.pending-invitation-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pending-invitation-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: #fff;
+}
+.pending-invitation-item > div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.pending-invitation-item span,
+.pending-invitation-item small {
+  overflow-wrap: anywhere;
+}
+.pending-invitation-item small {
+  color: var(--text-muted);
+}
+.invite-delete-button {
+  flex-shrink: 0;
+  border-color: #b91c1c;
+  color: #991b1b;
+}
+.invite-delete-button:hover {
+  background: #fef2f2;
+}
+.invite-list-success {
+  color: #166534;
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .pending-invitation-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .invite-delete-button {
+    width: 100%;
+  }
+}
+
+
+/* Recuperació de codis i confirmació de desament */
+.recovery-management {
+  margin-top: 1.5rem;
+}
+.recovery-regeneration-form {
+  max-width: 420px;
+}
+.recovery-acknowledgement {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 1rem 0;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.recovery-acknowledgement input {
+  flex: 0 0 auto;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.15rem;
+}
+
+
+/* Gestió administrativa de comptes */
+.admin-users-management {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.admin-users-management > p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.admin-user-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-user-item {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.9rem;
+  border: 1px solid #e5d4d5;
+  border-radius: 0.65rem;
+  background: #fffdfd;
+  min-width: 0;
+}
+
+.admin-user-summary {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-summary strong {
+  display: inline-block;
+  min-width: 3rem;
+  color: var(--quiniela-red-dark);
+}
+
+.admin-user-summary small {
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.admin-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-user-actions button,
+.admin-inline-form button {
+  min-height: 2.25rem;
+}
+
+.admin-inline-form {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border-radius: 0.55rem;
+  background: #f8f4f4;
+}
+
+.admin-inline-form input {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.admin-inline-form p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.admin-delete-button {
+  border-color: #b42318 !important;
+  color: #b42318 !important;
+}
+
+.admin-delete-button:hover:not(:disabled) {
+  background: #fff1f0 !important;
+}
+
+@media (max-width: 600px) {
+  .admin-users-management {
+    padding: 0.75rem;
+  }
+
+  .admin-user-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-user-actions button {
+    width: 100%;
+    padding-inline: 0.45rem;
+    font-size: 0.82rem;
+  }
+}

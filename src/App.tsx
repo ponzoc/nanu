@@ -6,12 +6,23 @@ import { JornadaTab } from './components/JornadaTab';
 import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import { AccesPrivat } from './components/AccesPrivat';
+import { AreaPrivada } from './components/AreaPrivada';
+import { ActivacioCompte } from './components/ActivacioCompte';
 import { useAutenticacio } from './auth';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada, ValidationResult } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
-type TabId = 'jornada' | 'ranquing' | 'grafic-pos';
-type Vista = 'publica' | 'login' | 'privada';
+type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'privada';
+type Vista = 'publica' | 'login';
+
+const CLAU_INVITACIO_ACTIVACIO = 'nanu_activation_invitation_v1';
+const CLAU_REPTE_ACTIVACIO = 'nanu_activation_challenge_v1';
+const CLAU_CODIS_ACTIVACIO = 'nanu_activation_recovery_codes_v1';
+
+interface DadesActivacioEnllac {
+  codiInvitacio: string;
+  correu: string;
+}
 
 interface AsyncState<T> {
   loading: boolean;
@@ -56,6 +67,40 @@ function actualitzarEstat<T>(
 }
 
 export default function App() {
+  const [dadesActivacio, setDadesActivacio] = useState<DadesActivacioEnllac | null>(null);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.startsWith('#activar?')) {
+      const params = new URLSearchParams(hash.slice('#activar?'.length));
+      const dades = {
+        codiInvitacio: params.get('codi') ?? '',
+        correu: params.get('correu') ?? '',
+      };
+      // Retira el token de la invitació de l'adreça abans de fer cap petició.
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      if (dades.codiInvitacio && dades.correu) {
+        try {
+          sessionStorage.setItem(CLAU_INVITACIO_ACTIVACIO, JSON.stringify(dades));
+        } catch {
+          // La pantalla continua funcionant mentre aquesta pestanya romangui oberta.
+        }
+        setDadesActivacio(dades);
+        return;
+      }
+    }
+
+    // Recupera el flux si s'ha recarregat la pàgina dins de la mateixa pestanya.
+    try {
+      const guardades = sessionStorage.getItem(CLAU_INVITACIO_ACTIVACIO);
+      if (!guardades) return;
+      const dades = JSON.parse(guardades) as DadesActivacioEnllac;
+      if (dades.codiInvitacio && dades.correu) setDadesActivacio(dades);
+      else sessionStorage.removeItem(CLAU_INVITACIO_ACTIVACIO);
+    } catch {
+      sessionStorage.removeItem(CLAU_INVITACIO_ACTIVACIO);
+    }
+  }, []);
   const [activeTab, setActiveTab] = useState<TabId>('jornada');
   const [vista, setVista] = useState<Vista>('publica');
   const autenticacio = useAutenticacio();
@@ -126,14 +171,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (autenticacio.estat === 'anonim' && vista === 'privada') {
-      setVista('login');
+    if (autenticacio.estat === 'autenticat' && vista === 'login') {
+      setVista('publica');
+      setActiveTab('privada');
     }
-  }, [autenticacio.estat, vista]);
+    if (autenticacio.estat === 'anonim' && activeTab === 'privada') {
+      setActiveTab('jornada');
+    }
+  }, [autenticacio.estat, vista, activeTab]);
 
   async function sortir() {
     await autenticacio.tancarSessio();
     setVista('publica');
+    setActiveTab('jornada');
   }
 
   return (
@@ -152,9 +202,6 @@ export default function App() {
           <span className="header-user-label">
           {autenticacio.usuari?.correu_electronic}
           </span>
-          <button type="button" className="header-view-link" onClick={() => setVista(vista === 'privada' ? 'publica' : 'privada')}>
-            {vista === 'privada' ? 'Part pública' : 'Àrea privada'}
-          </button>
           <button type="button" className="header-image-button" onClick={() => void sortir()} aria-label="Tancar sessió" title="Tancar sessió">
             <img src={logoutNanu} alt="Tancar sessió" />
           </button>
@@ -167,7 +214,23 @@ export default function App() {
       </div>
       </header>
 
-      {vista === 'publica' && (
+      {dadesActivacio ? (
+        <ActivacioCompte
+          codiInvitacio={dadesActivacio.codiInvitacio}
+          correu={dadesActivacio.correu}
+          iniciarActivacio={autenticacio.iniciarActivacio}
+          verificarActivacio={autenticacio.verificarActivacio}
+          anarALogin={() => {
+            try {
+              sessionStorage.removeItem(CLAU_INVITACIO_ACTIVACIO);
+              sessionStorage.removeItem(CLAU_REPTE_ACTIVACIO);
+              sessionStorage.removeItem(CLAU_CODIS_ACTIVACIO);
+            } catch {}
+            setDadesActivacio(null);
+            setVista('login');
+          }}
+        />
+      ) : vista === 'publica' && (
         <>
           <nav className="tabs" role="tablist" aria-label="Seccions de l'aplicació">
             <button
@@ -197,6 +260,17 @@ export default function App() {
             >
               Progrés
             </button>
+            {autenticacio.estat === 'autenticat' && autenticacio.usuari && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'privada'}
+                className={`tab-btn ${activeTab === 'privada' ? 'active' : ''}`}
+                onClick={() => setActiveTab('privada')}
+              >
+                El meu compte
+              </button>
+            )}
           </nav>
 
           <main className="tab-panel" role="tabpanel">
@@ -229,6 +303,22 @@ export default function App() {
                 error={ranquingState.error}
               />
             )}
+            {activeTab === 'privada' && autenticacio.estat === 'autenticat' && autenticacio.usuari && (
+              <AreaPrivada
+                usuari={autenticacio.usuari}
+                crearInvitacio={autenticacio.crearInvitacio}
+                llistarInvitacions={autenticacio.llistarInvitacions}
+                eliminarInvitacio={autenticacio.eliminarInvitacio}
+                llistarUsuaris={autenticacio.llistarUsuaris}
+                canviarEstatUsuari={autenticacio.canviarEstatUsuari}
+                canviarCodiParticipant={autenticacio.canviarCodiParticipant}
+                canviarCorreuUsuari={autenticacio.canviarCorreuUsuari}
+                restablirAccesUsuari={autenticacio.restablirAccesUsuari}
+                eliminarCompteUsuari={autenticacio.eliminarCompteUsuari}
+                regenerarCodisRecuperacio={autenticacio.regenerarCodisRecuperacio}
+                canviarContrasenya={autenticacio.canviarContrasenya}
+              />
+            )}
           </main>
           <p className="data-refresh-note" aria-live="polite">
             Dades públiques actualitzades automàticament cada 30 segons
@@ -237,7 +327,7 @@ export default function App() {
         </>
       )}
 
-      {vista === 'login' && (
+      {!dadesActivacio && vista === 'login' && (
         <main className="auth-view">
           <AccesPrivat
             usuari={autenticacio.usuari}
@@ -249,17 +339,6 @@ export default function App() {
         </main>
       )}
 
-      {vista === 'privada' && autenticacio.estat === 'autenticat' && (
-        <main className="auth-view">
-          <AccesPrivat
-            usuari={autenticacio.usuari}
-            iniciarLogin={autenticacio.iniciarLogin}
-            verificarTOTP={autenticacio.verificarTOTP}
-            enrere={() => setVista('publica')}
-            sortir={() => void sortir()}
-          />
-        </main>
-      )}
     </div>
   );
 }
