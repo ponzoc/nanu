@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type {
   RespostaIniciActivacio,
   RespostaVerificacioActivacio,
 } from '../auth';
+
+const CLAU_REPTE_ACTIVACIO = 'nanu_activation_challenge_v1';
+const CLAU_CODIS_ACTIVACIO = 'nanu_activation_recovery_codes_v1';
 
 interface ActivacioCompteProps {
   codiInvitacio: string;
@@ -10,6 +13,19 @@ interface ActivacioCompteProps {
   iniciarActivacio: (codi: string, correu: string, contrasenya: string) => Promise<RespostaIniciActivacio>;
   verificarActivacio: (token: string, codi: string) => Promise<RespostaVerificacioActivacio>;
   anarALogin: () => void;
+}
+
+interface RepteDesat {
+  codiInvitacio: string;
+  correu: string;
+  repte: RespostaIniciActivacio;
+  caduca: number;
+}
+
+interface ResultatDesat {
+  codiInvitacio: string;
+  correu: string;
+  resultat: RespostaVerificacioActivacio;
 }
 
 export function ActivacioCompte({
@@ -26,11 +42,45 @@ export function ActivacioCompte({
   const [resultat, setResultat] = useState<RespostaVerificacioActivacio | null>(null);
   const [carregant, setCarregant] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [missatge, setMissatge] = useState<string | null>(null);
   const [copiat, setCopiat] = useState(false);
+  const [confirmacioCodis, setConfirmacioCodis] = useState(false);
+
+  useEffect(() => {
+    try {
+      const resultatGuardat = sessionStorage.getItem(CLAU_CODIS_ACTIVACIO);
+      if (resultatGuardat) {
+        const desat = JSON.parse(resultatGuardat) as ResultatDesat;
+        if (desat.codiInvitacio === codiInvitacio && desat.correu === correu) {
+          setResultat(desat.resultat);
+          return;
+        }
+        sessionStorage.removeItem(CLAU_CODIS_ACTIVACIO);
+      }
+
+      const repteGuardat = sessionStorage.getItem(CLAU_REPTE_ACTIVACIO);
+      if (repteGuardat) {
+        const desat = JSON.parse(repteGuardat) as RepteDesat;
+        if (desat.codiInvitacio === codiInvitacio && desat.correu === correu && desat.caduca > Date.now()) {
+          setRepte(desat.repte);
+          setMissatge("Hem recuperat el pas de configuració. Continua amb la mateixa clau secreta a l'aplicació autenticadora.");
+          return;
+        }
+        sessionStorage.removeItem(CLAU_REPTE_ACTIVACIO);
+        if (desat.codiInvitacio === codiInvitacio && desat.correu === correu) {
+          setMissatge("El pas de configuració anterior ha caducat. Torna a introduir la contrasenya per generar una clau TOTP nova.");
+        }
+      }
+    } catch {
+      sessionStorage.removeItem(CLAU_REPTE_ACTIVACIO);
+      sessionStorage.removeItem(CLAU_CODIS_ACTIVACIO);
+    }
+  }, [codiInvitacio, correu]);
 
   async function prepararCompte(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setMissatge(null);
     if (contrasenya.length < 12 || contrasenya.length > 256) {
       setError('La contrasenya ha de tenir entre 12 i 256 caràcters.');
       return;
@@ -45,6 +95,20 @@ export function ActivacioCompte({
       setRepte(resposta);
       setContrasenya('');
       setRepeticio('');
+      setCodi('');
+      setCopiat(false);
+      try {
+        const desat: RepteDesat = {
+          codiInvitacio,
+          correu,
+          repte: resposta,
+          caduca: Date.now() + resposta.expires_in * 1000,
+        };
+        sessionStorage.setItem(CLAU_REPTE_ACTIVACIO, JSON.stringify(desat));
+        sessionStorage.removeItem(CLAU_CODIS_ACTIVACIO);
+      } catch {
+        setMissatge("No s'ha pogut desar temporalment el progrés. Mantén aquesta pestanya oberta fins a completar l'activació.");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "No s'ha pogut iniciar l'activació.");
     } finally {
@@ -61,6 +125,14 @@ export function ActivacioCompte({
       const resposta = await verificarActivacio(repte.activation_token, codi);
       setResultat(resposta);
       setRepte(null);
+      setConfirmacioCodis(false);
+      try {
+        const desat: ResultatDesat = { codiInvitacio, correu, resultat: resposta };
+        sessionStorage.setItem(CLAU_CODIS_ACTIVACIO, JSON.stringify(desat));
+        sessionStorage.removeItem(CLAU_REPTE_ACTIVACIO);
+      } catch {
+        setMissatge("No s'han pogut desar temporalment els codis. Copia'ls o apunta'ls abans de continuar.");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "No s'ha pogut completar l'activació.");
     } finally {
@@ -87,6 +159,8 @@ export function ActivacioCompte({
           </div>
         </div>
         <p className="auth-intro">Compte associat a <strong>{correu}</strong>.</p>
+
+        {missatge && <p className="activation-hint" role="status">{missatge}</p>}
 
         {!repte && !resultat && (
           <form className="auth-form" onSubmit={prepararCompte}>
@@ -154,7 +228,7 @@ export function ActivacioCompte({
                 {carregant ? 'Verificant...' : 'Completar activació'}
               </button>
             </form>
-            <p className="activation-hint">Aquest pas caduca al cap de 15 minuts. Si caduca, caldrà tornar a obrir l'enllaç d'invitació.</p>
+            <p className="activation-hint">Aquest pas caduca al cap de 15 minuts. Si caduca, podràs tornar a introduir la contrasenya i configurar una clau TOTP nova, sempre que la invitació continuï vigent.</p>
           </div>
         )}
 
@@ -169,8 +243,16 @@ export function ActivacioCompte({
             <button type="button" className="auth-secondary-button" onClick={() => void copiar(resultat.codis_recuperacio.join('\n'))}>
               {copiat ? 'Codis copiats' : 'Copiar els 10 codis'}
             </button>
-            <button type="button" className="auth-primary-button activation-login-button" onClick={anarALogin}>
-              Anar a iniciar sessió
+            <label className="recovery-acknowledgement">
+              <input
+                type="checkbox"
+                checked={confirmacioCodis}
+                onChange={(event) => setConfirmacioCodis(event.target.checked)}
+              />
+              Confirmo que he desat els deu codis de recuperació en un lloc segur.
+            </label>
+            <button type="button" className="auth-primary-button activation-login-button" onClick={anarALogin} disabled={!confirmacioCodis}>
+              He desat els codis — anar a iniciar sessió
             </button>
           </div>
         )}
