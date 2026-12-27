@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const API_BASE = 'https://nanu-api-proves.ponzoc.workers.dev';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || (window.location.hostname.endsWith('nanu-proves.pages.dev') ? 'https://nanu-api-proves.ponzoc.workers.dev' : 'https://nanu-api.ponzoc.workers.dev');
 const SESSION_KEY = 'nanu_session_v1';
 
 export interface UsuariAutenticat {
