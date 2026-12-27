@@ -15,6 +15,10 @@ import { validateJornadaEnJoc, validateRanquing, validateResultats } from './val
 type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'privada';
 type Vista = 'publica' | 'login';
 
+const CLAU_INVITACIO_ACTIVACIO = 'nanu_activation_invitation_v1';
+const CLAU_REPTE_ACTIVACIO = 'nanu_activation_challenge_v1';
+const CLAU_CODIS_ACTIVACIO = 'nanu_activation_recovery_codes_v1';
+
 interface DadesActivacioEnllac {
   codiInvitacio: string;
   correu: string;
@@ -67,15 +71,35 @@ export default function App() {
 
   useEffect(() => {
     const hash = window.location.hash;
-    if (!hash.startsWith('#activar?')) return;
-    const params = new URLSearchParams(hash.slice('#activar?'.length));
-    const dades = {
-      codiInvitacio: params.get('codi') ?? '',
-      correu: params.get('correu') ?? '',
-    };
-    // Retira el token de la invitació de l'adreça abans de fer cap petició.
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    if (dades.codiInvitacio && dades.correu) setDadesActivacio(dades);
+    if (hash.startsWith('#activar?')) {
+      const params = new URLSearchParams(hash.slice('#activar?'.length));
+      const dades = {
+        codiInvitacio: params.get('codi') ?? '',
+        correu: params.get('correu') ?? '',
+      };
+      // Retira el token de la invitació de l'adreça abans de fer cap petició.
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      if (dades.codiInvitacio && dades.correu) {
+        try {
+          sessionStorage.setItem(CLAU_INVITACIO_ACTIVACIO, JSON.stringify(dades));
+        } catch {
+          // La pantalla continua funcionant mentre aquesta pestanya romangui oberta.
+        }
+        setDadesActivacio(dades);
+        return;
+      }
+    }
+
+    // Recupera el flux si s'ha recarregat la pàgina dins de la mateixa pestanya.
+    try {
+      const guardades = sessionStorage.getItem(CLAU_INVITACIO_ACTIVACIO);
+      if (!guardades) return;
+      const dades = JSON.parse(guardades) as DadesActivacioEnllac;
+      if (dades.codiInvitacio && dades.correu) setDadesActivacio(dades);
+      else sessionStorage.removeItem(CLAU_INVITACIO_ACTIVACIO);
+    } catch {
+      sessionStorage.removeItem(CLAU_INVITACIO_ACTIVACIO);
+    }
   }, []);
   const [activeTab, setActiveTab] = useState<TabId>('jornada');
   const [vista, setVista] = useState<Vista>('publica');
@@ -196,7 +220,15 @@ export default function App() {
           correu={dadesActivacio.correu}
           iniciarActivacio={autenticacio.iniciarActivacio}
           verificarActivacio={autenticacio.verificarActivacio}
-          anarALogin={() => { setDadesActivacio(null); setVista('login'); }}
+          anarALogin={() => {
+            try {
+              sessionStorage.removeItem(CLAU_INVITACIO_ACTIVACIO);
+              sessionStorage.removeItem(CLAU_REPTE_ACTIVACIO);
+              sessionStorage.removeItem(CLAU_CODIS_ACTIVACIO);
+            } catch {}
+            setDadesActivacio(null);
+            setVista('login');
+          }}
         />
       ) : vista === 'publica' && (
         <>
@@ -277,6 +309,7 @@ export default function App() {
                 crearInvitacio={autenticacio.crearInvitacio}
                 llistarInvitacions={autenticacio.llistarInvitacions}
                 eliminarInvitacio={autenticacio.eliminarInvitacio}
+                regenerarCodisRecuperacio={autenticacio.regenerarCodisRecuperacio}
               />
             )}
           </main>
