@@ -4,18 +4,17 @@
   "_comentari_ids_lligues": [
     { "id": "4335", "lliga": "La Liga", "url_api": "https://www.thesportsdb.com/league/4335-spanish-la-liga" },
     { "id": "4400", "lliga": "La Liga 2", "url_api": "https://www.thesportsdb.com/league/4400-spanish-la-liga-2" },
-    { "id": "5106", "lliga": "La Liga F", "url_api": "https://www.thesportsdb.com/league/5106-spanish-liga-f" },
+    { "id": "5106", "lliga": "Liga F", "url_api": "https://www.thesportsdb.com/league/5106-spanish-liga-f" },
     { "id": "4483", "lliga": "Copa del Rey", "url_api": "https://www.thesportsdb.com/league/4483-copa-del-rey" },
-    { "id":     "2", "lliga": "Super Cup", "url_api": "" },
+    { "id": "4511", "lliga": "Supercopa de España", "url_api": "https://www.thesportsdb.com/league/4511-supercopa-de-espana" },
     { "id": "5703", "lliga": "Copa Federación", "url_api": "https://www.thesportsdb.com/league/5703-spanish-copa-federacion" },
-    { "id":     "4", "lliga": "Supercopa Femenina", "url_api": "" },
-    { "id":     "5", "lliga": "Copa de la Reina", "url_api": "" },
+    { "id": "5440", "lliga": "Supercopa de España Femenina", "url_api": "https://www.thesportsdb.com/league/5440-supercopa-de-espana-femenina" },
     { "id": "5086", "lliga": "Primera Federación (grupo 1)", "url_api": "https://www.thesportsdb.com/league/5086-spanish-primera-federaci%c3%b3n-group-1" },
     { "id": "5088", "lliga": "Primera Federación (grupo 2)", "url_api": "https://www.thesportsdb.com/league/5088-spanish-primera-federaci%c3%b3n-group-2" },
     { "id": "4480", "lliga": "UEFA Champions League", "url_api": "https://www.thesportsdb.com/league/4480-uefa-champions-league" },
     { "id": "4481", "lliga": "UEFA Europa League", "url_api": "https://www.thesportsdb.com/league/4481-uefa-europa-league" },
     { "id": "5071", "lliga": "UEFA Conference League", "url_api": "https://www.thesportsdb.com/league/5071-uefa-conference-league" },
-    { "id":     "9", "lliga": "Premier League", "url_api": "" }
+    { "id": "4889", "lliga": "UEFA Womens Champions League", "url_api": "https://www.thesportsdb.com/league/4889-uefa-womens-champions-league" }
   ],
   "lligues": [4335, 4400, 5106],
   "partits": [
