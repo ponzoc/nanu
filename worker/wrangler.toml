@@ -1,0 +1,23 @@
+name = "nanu-api"
+main = "src/index.js"
+compatibility_date = "2026-12-14"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ORIGEN_PERMES = "https://ponzoc.github.io"
+
+[[d1_databases]]
+binding = "NANU_DB"
+database_name = "d1-nanu"
+database_id = "4813d240-1d19-4c9c-bada-65b456f3020a"
+
+[env.proves]
+name = "nanu-api-proves"
+
+[env.proves.vars]
+ORIGEN_PERMES = "https://nanu-proves.pages.dev"
+
+[[env.proves.d1_databases]]
+binding = "NANU_DB"
+database_name = "d1-nanu-proves"
+database_id = "15c8e178-1552-46a3-814e-99e20a9bb5cc"
