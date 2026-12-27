@@ -56,6 +56,15 @@ La migració `worker/migrations/0002_reserva-codis-i-restabliment.sql` documenta
 
 Les taules de combinacions de la Quiniela encara no formen part de l'esquema de D1. Per tant, aquesta fase no implementa ni pot provar l'eliminació en cascada de combinacions futures. Quan s'afegeixin, caldrà definir-ne explícitament la relació i la política d'eliminació.
 
+## Desplegament a producció
+
+- La PR #1 s'ha fusionat a `main` amb una fusió *squash*.
+- La compilació de producció i el desplegament a GitHub Pages han finalitzat correctament.
+- S'ha desplegat el Worker `nanu-api` amb el codi fusionat, mantenint el binding D1 `NANU_DB` i els tres secrets de producció. S'ha activat `nodejs_compat`.
+- S'ha aplicat a `d1-nanu` la migració `0002_reserva-codis-i-restabliment.sql`. Abans de fer-ho s'ha obtingut un punt de restauració de D1.
+- La verificació posterior confirma que els dos comptes i els dos registres de participant existents es conserven, que els codis continuen assignats i que les credencials PBKDF2, el TOTP i els deu codis de recuperació disponibles per compte continuen presents.
+- L'origen CORS de producció continua restringit a `https://ponzoc.github.io`.
+
 ## Estat
 
-Les proves funcionals descrites s'han completat a l'entorn de proves. La PR continua oberta i sense fusionar. Abans d'integrar-la a `main`, cal revisar la compilació, el desplegament de Pages, la configuració de secrets i bindings dels dos entorns i fer una ronda final de proves sobre el codi reconstruït des de la branca.
+La fase 05 està fusionada i desplegada a producció. Les proves funcionals completes s'han fet a l'entorn de proves; les comprovacions de compilació, desplegament, configuració del Worker i migració D1 de producció també han finalitzat correctament. Resta fer la comprovació manual final d'inici de sessió i visualització de «El meu compte» a la web de producció.
