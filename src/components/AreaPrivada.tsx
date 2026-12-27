@@ -9,9 +9,10 @@ interface AreaPrivadaProps {
   llistarInvitacions: () => Promise<{ invitacions: InvitacioPendent[] }>;
   eliminarInvitacio: (id: number) => Promise<void>;
   regenerarCodisRecuperacio: (codi: string) => Promise<RespostaRegeneracioCodisRecuperacio>;
+  canviarContrasenya: (contrasenya: string, codi: string) => Promise<void>;
 }
 
-export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, eliminarInvitacio, regenerarCodisRecuperacio }: AreaPrivadaProps) {
+export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, eliminarInvitacio, regenerarCodisRecuperacio, canviarContrasenya }: AreaPrivadaProps) {
   const [correu, setCorreu] = useState('');
   const [codiParticipant, setCodiParticipant] = useState('');
   const [carregant, setCarregant] = useState(false);
@@ -28,6 +29,12 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
   const [regenerantCodis, setRegenerantCodis] = useState(false);
   const [errorCodis, setErrorCodis] = useState<string | null>(null);
   const [confirmacioCodis, setConfirmacioCodis] = useState(false);
+  const [novaContrasenya, setNovaContrasenya] = useState('');
+  const [confirmarContrasenya, setConfirmarContrasenya] = useState('');
+  const [codiTOTPCanvi, setCodiTOTPCanvi] = useState('');
+  const [canviantContrasenya, setCanviantContrasenya] = useState(false);
+  const [errorContrasenya, setErrorContrasenya] = useState<string | null>(null);
+  const [missatgeContrasenya, setMissatgeContrasenya] = useState<string | null>(null);
   const esAdministrador = usuari.rols.includes('administrador');
 
   useEffect(() => {
@@ -80,6 +87,32 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
       setErrorLlista(err instanceof Error ? err.message : "No s'ha pogut eliminar la invitació.");
     } finally {
       setEliminantId(null);
+    }
+  }
+
+  async function desarNovaContrasenya(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorContrasenya(null);
+    setMissatgeContrasenya(null);
+    if (novaContrasenya.length < 12 || novaContrasenya.length > 256) {
+      setErrorContrasenya('La contrasenya ha de tenir entre 12 i 256 caràcters.');
+      return;
+    }
+    if (novaContrasenya !== confirmarContrasenya) {
+      setErrorContrasenya('Les dues contrasenyes no coincideixen.');
+      return;
+    }
+    if (!/^\\d{6}$/.test(codiTOTPCanvi)) {
+      setErrorContrasenya('Introdueix el codi de sis dígits de l’aplicació autenticadora.');
+      return;
+    }
+    setCanviantContrasenya(true);
+    try {
+      await canviarContrasenya(novaContrasenya, codiTOTPCanvi);
+      setMissatgeContrasenya('La contrasenya s’ha actualitzat. Per seguretat, s’han tancat totes les sessions.');
+    } catch (err) {
+      setErrorContrasenya(err instanceof Error ? err.message : 'No s’ha pogut canviar la contrasenya.');
+      setCanviantContrasenya(false);
     }
   }
 
@@ -187,12 +220,27 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
         <span className="auth-status-pill">Sessió activa</span>
       </div>
 
-      <section className="private-area-section" aria-labelledby="participant-section-title">
-        <h3 id="participant-section-title">La meva quiniela</h3>
-        <p>
-          Aquesta és la teva àrea personal. La consulta i l'edició de les combinacions
-          s'hi incorporaran quan estigui disponible la corresponent API de quinieles.
-        </p>
+      <section className="private-area-section" aria-labelledby="account-data-title">
+        <h3 id="account-data-title">Dades del compte</h3>
+        <p><strong>Codi de participant:</strong> {usuari.codi_participant ?? '—'}</p>
+        <p><strong>Correu d’accés:</strong> {usuari.correu_electronic}</p>
+      </section>
+
+      <section className="private-area-section" aria-labelledby="password-change-title">
+        <h3 id="password-change-title">Canvi de contrasenya</h3>
+        <p>La contrasenya ha de tenir entre 12 i 256 caràcters. Et recomanem una frase llarga i única, fàcil de recordar i difícil d’endevinar. Evita dades personals i contrasenyes reutilitzades.</p>
+        <p>Per confirmar el canvi, hauràs d’introduir el codi actual de sis dígits de la teva aplicació autenticadora. En completar-lo, es tancaran totes les sessions obertes i hauràs de tornar a iniciar sessió.</p>
+        <form className="auth-form recovery-regeneration-form" onSubmit={(event) => void desarNovaContrasenya(event)}>
+          <label htmlFor="new-password">Nova contrasenya</label>
+          <input id="new-password" type="password" autoComplete="new-password" minLength={12} maxLength={256} value={novaContrasenya} onChange={(event) => setNovaContrasenya(event.target.value)} required disabled={canviantContrasenya} />
+          <label htmlFor="confirm-new-password">Repeteix la nova contrasenya</label>
+          <input id="confirm-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={256} value={confirmarContrasenya} onChange={(event) => setConfirmarContrasenya(event.target.value)} required disabled={canviantContrasenya} />
+          <label htmlFor="password-change-totp">Codi de l’aplicació autenticadora</label>
+          <input id="password-change-totp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={codiTOTPCanvi} onChange={(event) => setCodiTOTPCanvi(event.target.value.replace(/\\D/g, '').slice(0, 6))} required disabled={canviantContrasenya} />
+          {errorContrasenya && <p className="auth-error" role="alert">{errorContrasenya}</p>}
+          {missatgeContrasenya && <p className="invite-list-success" role="status">{missatgeContrasenya}</p>}
+          <button type="submit" className="auth-primary-button" disabled={canviantContrasenya || novaContrasenya.length < 12 || confirmarContrasenya.length < 12 || codiTOTPCanvi.length !== 6}>{canviantContrasenya ? 'Actualitzant…' : 'Canviar contrasenya'}</button>
+        </form>
       </section>
 
       <section className="private-area-section recovery-management" aria-labelledby="recovery-management-title">
