@@ -309,6 +309,12 @@ export default function App() {
                 crearInvitacio={autenticacio.crearInvitacio}
                 llistarInvitacions={autenticacio.llistarInvitacions}
                 eliminarInvitacio={autenticacio.eliminarInvitacio}
+                llistarUsuaris={autenticacio.llistarUsuaris}
+                canviarEstatUsuari={autenticacio.canviarEstatUsuari}
+                canviarCodiParticipant={autenticacio.canviarCodiParticipant}
+                canviarCorreuUsuari={autenticacio.canviarCorreuUsuari}
+                restablirAccesUsuari={autenticacio.restablirAccesUsuari}
+                eliminarCompteUsuari={autenticacio.eliminarCompteUsuari}
                 regenerarCodisRecuperacio={autenticacio.regenerarCodisRecuperacio}
                 canviarContrasenya={autenticacio.canviarContrasenya}
               />
