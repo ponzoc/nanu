@@ -24,5 +24,7 @@ jobs:
       - name: Instal·lar dependències
         run: npm install
 
+      - name: Comprovar sintaxi del Worker
+        run: node --check worker/src/index.js
       - name: Compilar i comprovar TypeScript
         run: npm run build
