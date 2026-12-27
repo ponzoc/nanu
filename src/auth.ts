@@ -15,10 +15,26 @@ export interface InvitacioPendent {
   correu_electronic: string;
   codi_participant: string;
   data_expiracio: string;
+  tipus: 'alta' | 'restabliment';
 }
 
 export interface RespostaLlistaInvitacions {
   invitacions: InvitacioPendent[];
+}
+
+export interface UsuariAdministrable {
+  id: number;
+  correu_electronic: string;
+  estat: 'actiu' | 'desactivat' | 'pendent' | 'bloquejat';
+  correu_verificat: number;
+  codi_participant: string;
+  estat_participant: 'actiu' | 'inactiu' | 'baixa';
+  estat_totp: 'actiu' | 'pendent' | null;
+  rols: string;
+}
+
+export interface RespostaLlistaUsuaris {
+  usuaris: UsuariAdministrable[];
 }
 
 export interface RespostaInvitacio {
@@ -27,6 +43,8 @@ export interface RespostaInvitacio {
   codi_participant: string;
   codi_invitacio: string;
   caduca: string;
+  tipus?: 'alta' | 'restabliment';
+  instruccio?: string;
 }
 
 export interface RespostaIniciActivacio {
@@ -328,6 +346,66 @@ export function useAutenticacio() {
     });
   }, []);
 
+
+  const llistarUsuaris = useCallback(async (): Promise<RespostaLlistaUsuaris> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaLlistaUsuaris>('/auth/admin/users', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const canviarEstatUsuari = useCallback(async (id: number, estat: 'actiu' | 'desactivat'): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/status', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, estat }),
+    });
+  }, []);
+
+  const canviarCodiParticipant = useCallback(async (id: number, codiParticipant: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/code', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, codi_participant: codiParticipant }),
+    });
+  }, []);
+
+  const canviarCorreuUsuari = useCallback(async (id: number, correu: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/email', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, correu_electronic: correu.trim().toLowerCase() }),
+    });
+  }, []);
+
+  const restablirAccesUsuari = useCallback(async (id: number): Promise<RespostaInvitacio> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaInvitacio>('/auth/admin/users/reset', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id }),
+    });
+  }, []);
+
+  const eliminarCompteUsuari = useCallback(async (id: number, codi: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/users/delete', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ usuari_id: id, codi }),
+    });
+  }, []);
+
   const iniciarActivacio = useCallback(async (
     codiInvitacio: string,
     correu: string,
@@ -398,6 +476,12 @@ export function useAutenticacio() {
     crearInvitacio,
     llistarInvitacions,
     eliminarInvitacio,
+    llistarUsuaris,
+    canviarEstatUsuari,
+    canviarCodiParticipant,
+    canviarCorreuUsuari,
+    restablirAccesUsuari,
+    eliminarCompteUsuari,
     iniciarActivacio,
     verificarActivacio,
     regenerarCodisRecuperacio,
