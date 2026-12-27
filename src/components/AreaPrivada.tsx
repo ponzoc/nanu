@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { InvitacioPendent, RespostaInvitacio, RespostaRegeneracioCodisRecuperacio, UsuariAutenticat } from '../auth';
+import { GestioUsuaris } from './GestioUsuaris';
 
 const CLAU_CODIS_REGENERATS = 'nanu_recovery_codes_pending_v1';
 
@@ -8,11 +9,17 @@ interface AreaPrivadaProps {
   crearInvitacio: (correu: string, codiParticipant: string) => Promise<RespostaInvitacio>;
   llistarInvitacions: () => Promise<{ invitacions: InvitacioPendent[] }>;
   eliminarInvitacio: (id: number) => Promise<void>;
+  llistarUsuaris: () => Promise<{ usuaris: import('../auth').UsuariAdministrable[] }>;
+  canviarEstatUsuari: (id: number, estat: 'actiu' | 'desactivat') => Promise<void>;
+  canviarCodiParticipant: (id: number, codi: string) => Promise<void>;
+  canviarCorreuUsuari: (id: number, correu: string) => Promise<void>;
+  restablirAccesUsuari: (id: number) => Promise<RespostaInvitacio>;
+  eliminarCompteUsuari: (id: number, codi: string) => Promise<void>;
   regenerarCodisRecuperacio: (codi: string) => Promise<RespostaRegeneracioCodisRecuperacio>;
   canviarContrasenya: (contrasenya: string, codi: string) => Promise<void>;
 }
 
-export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, eliminarInvitacio, regenerarCodisRecuperacio, canviarContrasenya }: AreaPrivadaProps) {
+export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, eliminarInvitacio, llistarUsuaris, canviarEstatUsuari, canviarCodiParticipant, canviarCorreuUsuari, restablirAccesUsuari, eliminarCompteUsuari, regenerarCodisRecuperacio, canviarContrasenya }: AreaPrivadaProps) {
   const [correu, setCorreu] = useState('');
   const [codiParticipant, setCodiParticipant] = useState('');
   const [carregant, setCarregant] = useState(false);
@@ -318,6 +325,16 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
               </ul>
             )}
           </div>
+
+          <GestioUsuaris
+            usuariActual={usuari}
+            llistarUsuaris={llistarUsuaris}
+            canviarEstatUsuari={canviarEstatUsuari}
+            canviarCodiParticipant={canviarCodiParticipant}
+            canviarCorreuUsuari={canviarCorreuUsuari}
+            restablirAccesUsuari={restablirAccesUsuari}
+            eliminarCompteUsuari={eliminarCompteUsuari}
+          />
 
           <form className="auth-form invite-form" onSubmit={enviarInvitacio}>
             <label htmlFor="invitacio-correu">Correu electrònic</label>
