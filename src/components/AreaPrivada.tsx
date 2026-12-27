@@ -1,14 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { InvitacioPendent, RespostaInvitacio, UsuariAutenticat } from '../auth';
+import type { InvitacioPendent, RespostaInvitacio, RespostaRegeneracioCodisRecuperacio, UsuariAutenticat } from '../auth';
+
+const CLAU_CODIS_REGENERATS = 'nanu_recovery_codes_pending_v1';
 
 interface AreaPrivadaProps {
   usuari: UsuariAutenticat;
   crearInvitacio: (correu: string, codiParticipant: string) => Promise<RespostaInvitacio>;
   llistarInvitacions: () => Promise<{ invitacions: InvitacioPendent[] }>;
   eliminarInvitacio: (id: number) => Promise<void>;
+  regenerarCodisRecuperacio: (codi: string) => Promise<RespostaRegeneracioCodisRecuperacio>;
 }
 
-export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, eliminarInvitacio }: AreaPrivadaProps) {
+export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, eliminarInvitacio, regenerarCodisRecuperacio }: AreaPrivadaProps) {
   const [correu, setCorreu] = useState('');
   const [codiParticipant, setCodiParticipant] = useState('');
   const [carregant, setCarregant] = useState(false);
@@ -20,7 +23,24 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
   const [eliminantId, setEliminantId] = useState<number | null>(null);
   const [errorLlista, setErrorLlista] = useState<string | null>(null);
   const [missatgeLlista, setMissatgeLlista] = useState<string | null>(null);
+  const [codiTOTPRecuperacio, setCodiTOTPRecuperacio] = useState('');
+  const [codisNous, setCodisNous] = useState<RespostaRegeneracioCodisRecuperacio | null>(null);
+  const [regenerantCodis, setRegenerantCodis] = useState(false);
+  const [errorCodis, setErrorCodis] = useState<string | null>(null);
+  const [confirmacioCodis, setConfirmacioCodis] = useState(false);
   const esAdministrador = usuari.rols.includes('administrador');
+
+  useEffect(() => {
+    try {
+      const guardats = sessionStorage.getItem(CLAU_CODIS_REGENERATS);
+      if (!guardats) return;
+      const desat = JSON.parse(guardats) as { usuariId: number; resposta: RespostaRegeneracioCodisRecuperacio };
+      if (desat.usuariId === usuari.id) setCodisNous(desat.resposta);
+      else sessionStorage.removeItem(CLAU_CODIS_REGENERATS);
+    } catch {
+      sessionStorage.removeItem(CLAU_CODIS_REGENERATS);
+    }
+  }, [usuari.id]);
 
   useEffect(() => {
     if (!esAdministrador) return;
@@ -61,6 +81,45 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
     } finally {
       setEliminantId(null);
     }
+  }
+
+  async function regenerarCodis(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorCodis(null);
+    setCodisNous(null);
+    setConfirmacioCodis(false);
+    setRegenerantCodis(true);
+    try {
+      const resposta = await regenerarCodisRecuperacio(codiTOTPRecuperacio);
+      setCodisNous(resposta);
+      setCodiTOTPRecuperacio('');
+      try {
+        sessionStorage.setItem(CLAU_CODIS_REGENERATS, JSON.stringify({ usuariId: usuari.id, resposta }));
+      } catch {
+        setErrorCodis("No s'han pogut desar temporalment els codis. Copia'ls o apunta'ls abans de continuar.");
+      }
+    } catch (err) {
+      setErrorCodis(err instanceof Error ? err.message : "No s'han pogut regenerar els codis.");
+    } finally {
+      setRegenerantCodis(false);
+    }
+  }
+
+  async function copiarCodisNous() {
+    if (!codisNous) return;
+    try {
+      await navigator.clipboard.writeText(codisNous.codis_recuperacio.join('\\n'));
+      setMissatgeLlista('Codis de recuperació copiats.');
+    } catch {
+      setErrorCodis("No s'han pogut copiar. Selecciona els codis i copia'ls manualment.");
+    }
+  }
+
+  function confirmarCodisDesats() {
+    try { sessionStorage.removeItem(CLAU_CODIS_REGENERATS); } catch {}
+    setCodisNous(null);
+    setConfirmacioCodis(false);
+    setErrorCodis(null);
   }
 
   async function enviarInvitacio(event: FormEvent<HTMLFormElement>) {
@@ -134,6 +193,46 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
           Aquesta és la teva àrea personal. La consulta i l'edició de les combinacions
           s'hi incorporaran quan estigui disponible la corresponent API de quinieles.
         </p>
+      </section>
+
+      <section className="private-area-section recovery-management" aria-labelledby="recovery-management-title">
+        <h3 id="recovery-management-title">Seguretat del compte</h3>
+        <p>Pots generar un nou conjunt de codis de recuperació quan ho necessitis. Per seguretat, cal validar un codi actual de la teva aplicació autenticadora. Els codis anteriors quedaran invalidats.</p>
+        {!codisNous && (
+          <form className="auth-form recovery-regeneration-form" onSubmit={(event) => void regenerarCodis(event)}>
+            <label htmlFor="recovery-current-totp">Codi actual de l'aplicació autenticadora</label>
+            <input
+              id="recovery-current-totp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              value={codiTOTPRecuperacio}
+              onChange={(event) => setCodiTOTPRecuperacio(event.target.value.replace(/\\D/g, '').slice(0, 6))}
+              required
+              disabled={regenerantCodis}
+            />
+            {errorCodis && <p className="auth-error" role="alert">{errorCodis}</p>}
+            <button type="submit" className="auth-primary-button" disabled={regenerantCodis || codiTOTPRecuperacio.length !== 6}>
+              {regenerantCodis ? 'Regenerant...' : 'Regenerar els 10 codis'}
+            </button>
+          </form>
+        )}
+        {codisNous && (
+          <div className="activation-complete">
+            <p className="invite-warning">Els codis anteriors ja no són vàlids. Desa aquests deu codis ara; només es mostraran aquesta vegada.</p>
+            <ol className="recovery-code-list">
+              {codisNous.codis_recuperacio.map((valor) => <li key={valor}><code>{valor}</code></li>)}
+            </ol>
+            <button type="button" className="auth-secondary-button" onClick={() => void copiarCodisNous()}>Copiar els 10 codis</button>
+            <label className="recovery-acknowledgement">
+              <input type="checkbox" checked={confirmacioCodis} onChange={(event) => setConfirmacioCodis(event.target.checked)} />
+              Confirmo que he desat els deu codis de recuperació en un lloc segur.
+            </label>
+            <button type="button" className="auth-primary-button" onClick={confirmarCodisDesats} disabled={!confirmacioCodis}>He desat els codis</button>
+          </div>
+        )}
       </section>
 
       {esAdministrador && (
