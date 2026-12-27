@@ -1118,3 +1118,109 @@ body {
   height: 1.05rem;
   margin-top: 0.15rem;
 }
+
+
+/* Gestió administrativa de comptes */
+.admin-users-management {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.admin-users-management > p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.admin-user-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-user-item {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.9rem;
+  border: 1px solid #e5d4d5;
+  border-radius: 0.65rem;
+  background: #fffdfd;
+  min-width: 0;
+}
+
+.admin-user-summary {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-summary strong {
+  display: inline-block;
+  min-width: 3rem;
+  color: var(--quiniela-red-dark);
+}
+
+.admin-user-summary small {
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.admin-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-user-actions button,
+.admin-inline-form button {
+  min-height: 2.25rem;
+}
+
+.admin-inline-form {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border-radius: 0.55rem;
+  background: #f8f4f4;
+}
+
+.admin-inline-form input {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.admin-inline-form p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.admin-delete-button {
+  border-color: #b42318 !important;
+  color: #b42318 !important;
+}
+
+.admin-delete-button:hover:not(:disabled) {
+  background: #fff1f0 !important;
+}
+
+@media (max-width: 600px) {
+  .admin-users-management {
+    padding: 0.75rem;
+  }
+
+  .admin-user-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-user-actions button {
+    width: 100%;
+    padding-inline: 0.45rem;
+    font-size: 0.82rem;
+  }
+}
