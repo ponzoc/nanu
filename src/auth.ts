@@ -37,6 +37,41 @@ export interface RespostaLlistaUsuaris {
   usuaris: UsuariAdministrable[];
 }
 
+export interface TemporadaGestio {
+  id: number;
+  nom: string;
+  activa: number;
+  participants_actius: number;
+  total_jornades: number;
+}
+
+export interface JornadaGestio {
+  id: number;
+  temporada_id: number;
+  temporada: string;
+  numero_jornada: number;
+  data_jornada: string;
+  data_limit_apostes: string;
+  estat: 'oberta' | 'tancada' | 'publicada';
+  total_apostes: number;
+}
+
+export interface PartitGestio {
+  numero: number;
+  idLeague: number;
+  local: string;
+  visitant: string;
+}
+
+export interface RespostaLlistaTemporades {
+  temporades: TemporadaGestio[];
+}
+
+export interface RespostaLlistaJornades {
+  jornades: JornadaGestio[];
+}
+
+
 export interface RespostaInvitacio {
   invitacio_creada: true;
   correu_electronic: string;
@@ -406,6 +441,60 @@ export function useAutenticacio() {
     });
   }, []);
 
+  const llistarTemporades = useCallback(async (): Promise<RespostaLlistaTemporades> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaLlistaTemporades>('/auth/admin/temporades', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const crearTemporada = useCallback(async (nom: string): Promise<{ temporada: TemporadaGestio }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON('/auth/admin/temporades', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ nom }),
+    });
+  }, []);
+
+  const canviarNomTemporada = useCallback(async (temporadaId: number, nom: string): Promise<void> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    await peticioJSON('/auth/admin/temporades/nom', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ temporada_id: temporadaId, nom }),
+    });
+  }, []);
+
+  const llistarJornades = useCallback(async (): Promise<RespostaLlistaJornades> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON<RespostaLlistaJornades>('/auth/admin/jornades', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const crearJornada = useCallback(async (dades: {
+    temporada_id: number;
+    data_jornada: string;
+    data_limit_apostes: string;
+    lligues: number[];
+    partits: PartitGestio[];
+  }): Promise<{ jornada: JornadaGestio }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON('/auth/admin/jornades', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(dades),
+    });
+  }, []);
+
   const iniciarActivacio = useCallback(async (
     codiInvitacio: string,
     correu: string,
@@ -486,6 +575,11 @@ export function useAutenticacio() {
     verificarActivacio,
     regenerarCodisRecuperacio,
     canviarContrasenya,
+    llistarTemporades,
+    crearTemporada,
+    canviarNomTemporada,
+    llistarJornades,
+    crearJornada,
     tancarSessio,
   };
 }
