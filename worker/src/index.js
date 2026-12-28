@@ -1445,12 +1445,12 @@ async function gestionarEliminacioDefinitivaUsuari(request, env) {
 
 function textGestio(valor, max=120) {
   if (typeof valor !== "string") return "";
-  return valor.replace(/[\\u0000-\\u001F\\u007F]/g, "").trim().slice(0, max);
+  return valor.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
 }
 
 function dataDDMMYYYYValida(valor) {
   if (typeof valor !== "string") return false;
-  const m = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(valor);
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
   if (!m) return false;
   const d = new Date(Date.UTC(Number(m[3]), Number(m[2])-1, Number(m[1])));
   return d.getUTCFullYear() === Number(m[3]) && d.getUTCMonth() === Number(m[2])-1 && d.getUTCDate() === Number(m[1]);
