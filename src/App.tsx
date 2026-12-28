@@ -7,12 +7,13 @@ import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import { AccesPrivat } from './components/AccesPrivat';
 import { AreaPrivada } from './components/AreaPrivada';
+import { GestioTab } from './components/GestioTab';
 import { ActivacioCompte } from './components/ActivacioCompte';
 import { useAutenticacio } from './auth';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada, ValidationResult } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
-type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'privada';
+type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'privada' | 'gestio';
 type Vista = 'publica' | 'login';
 
 const CLAU_INVITACIO_ACTIVACIO = 'nanu_activation_invitation_v1';
@@ -175,7 +176,10 @@ export default function App() {
       setVista('publica');
       setActiveTab('privada');
     }
-    if (autenticacio.estat === 'anonim' && activeTab === 'privada') {
+    if (autenticacio.estat === 'anonim' && (activeTab === 'privada' || activeTab === 'gestio')) {
+      setActiveTab('jornada');
+    }
+    if (autenticacio.estat === 'autenticat' && !autenticacio.usuari?.rols.includes('administrador') && activeTab === 'gestio') {
       setActiveTab('jornada');
     }
   }, [autenticacio.estat, vista, activeTab]);
@@ -271,6 +275,17 @@ export default function App() {
                 El meu compte
               </button>
             )}
+            {autenticacio.estat === 'autenticat' && autenticacio.usuari?.rols.includes('administrador') && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'gestio'}
+                className={`tab-btn ${activeTab === 'gestio' ? 'active' : ''}`}
+                onClick={() => setActiveTab('gestio')}
+              >
+                Gestió
+              </button>
+            )}
           </nav>
 
           <main className="tab-panel" role="tabpanel">
@@ -317,6 +332,15 @@ export default function App() {
                 eliminarCompteUsuari={autenticacio.eliminarCompteUsuari}
                 regenerarCodisRecuperacio={autenticacio.regenerarCodisRecuperacio}
                 canviarContrasenya={autenticacio.canviarContrasenya}
+              />
+            )}
+            {activeTab === 'gestio' && autenticacio.estat === 'autenticat' && autenticacio.usuari?.rols.includes('administrador') && (
+              <GestioTab
+                llistarTemporades={autenticacio.llistarTemporades}
+                crearTemporada={autenticacio.crearTemporada}
+                canviarNomTemporada={autenticacio.canviarNomTemporada}
+                llistarJornades={autenticacio.llistarJornades}
+                crearJornada={autenticacio.crearJornada}
               />
             )}
           </main>
