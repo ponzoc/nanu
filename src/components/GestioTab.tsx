@@ -72,6 +72,7 @@ export function GestioTab({
   const [jornades, setJornades] = useState<JornadaGestio[]>([]);
   const [lliguesDisponibles, setLliguesDisponibles] = useState<Lliga[]>([]);
   const [equips, setEquips] = useState<Equip[]>([]);
+  const [ranquingActual, setRanquingActual] = useState<unknown | null>(null);
   const [nomTemporada, setNomTemporada] = useState('');
   const [temporadaSeleccionada, setTemporadaSeleccionada] = useState('');
   const [nomEdicio, setNomEdicio] = useState('');
@@ -91,7 +92,7 @@ export function GestioTab({
     setCarregant(true);
     setError(null);
     try {
-      const [temporadesRes, jornadesRes, lliguesRes, equipsRes] = await Promise.all([
+      const [temporadesRes, jornadesRes, lliguesRes, equipsRes, ranquingRes] = await Promise.all([
         llistarTemporades(),
         llistarJornades(),
         fetch(`${import.meta.env.BASE_URL}data/dbLeagues.json`, { cache: 'no-store' }).then(r => {
@@ -102,11 +103,17 @@ export function GestioTab({
           if (!r.ok) throw new Error('No s’ha pogut carregar dbTeams.json.');
           return r.json();
         }),
+        fetch(`${import.meta.env.BASE_URL}data/ranquing.json`, { cache: 'no-store' }).then(r => {
+          if (!r.ok) throw new Error('No s’ha pogut carregar el rànquing anterior per conservar-lo.');
+          return r.json();
+        }),
       ]);
       setTemporades(temporadesRes.temporades);
       setJornades(jornadesRes.jornades);
       setLliguesDisponibles(Array.isArray(lliguesRes?.leagues) ? lliguesRes.leagues : []);
       setEquips(Array.isArray(equipsRes?.teams) ? equipsRes.teams : []);
+      if (!ranquingRes || !Array.isArray(ranquingRes.participants)) throw new Error('El fitxer ranquing.json no té un format vàlid.');
+      setRanquingActual(ranquingRes);
       const activa = temporadesRes.temporades.find(t => t.activa === 1);
       if (activa) setTemporadaSeleccionada(String(activa.id));
       else if (temporadesRes.temporades[0]) setTemporadaSeleccionada(String(temporadesRes.temporades[0].id));
@@ -136,9 +143,10 @@ export function GestioTab({
     setMissatge(null);
     setDesant(true);
     try {
-      const resultat = await crearTemporada(nomTemporada.trim());
+      if (!ranquingActual) throw new Error('No s’ha pogut carregar el rànquing anterior. Actualitza les dades abans de crear la temporada.');
+      const resultat = await crearTemporada(nomTemporada.trim(), ranquingActual);
       setNomTemporada('');
-      setMissatge(`La temporada «${resultat.temporada.nom}» s’ha creat i ja és l’actual.`);
+      setMissatge(`La temporada «${resultat.temporada.nom}» s’ha creat i ja és l’actual. El rànquing anterior s’ha conservat com «${resultat.temporada.historic_nom ?? `historic_${resultat.temporada.nom.replace(/ /g, '_')}`}».`);
       await carregarDades();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No s’ha pogut crear la temporada.');
@@ -250,7 +258,8 @@ export function GestioTab({
               <li key={t.id}>
                 <div>
                   <strong>{t.nom}</strong> {t.activa === 1 && <span className="auth-status-pill">Actual</span>}
-                  <small>{t.participants_actius} participants · {t.total_jornades} jornades</small>
+                  <small>{t.participants_actius ?? 0} participants · {t.total_jornades ?? 0} jornades</small>
+                  {t.historic_nom && <small>Rànquing anterior: {t.historic_nom}</small>}
                 </div>
                 {edicioTemporadaId === t.id ? (
                   <form className="gestio-rename-form" onSubmit={desarNomTemporada}>
