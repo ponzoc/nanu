@@ -1560,7 +1560,7 @@ async function gestionarCanviarNomTemporada(request, env) {
     const resultats = await env.NANU_DB.batch([
       env.NANU_DB.prepare("UPDATE temporades SET nom=? WHERE id=?").bind(nom,id),
       env.NANU_DB.prepare("UPDATE temporada_historics SET nom=? WHERE temporada_id=?")
-        .bind(\`historic_\${nom.replace(/ /g, "_")}\`, id)
+        .bind(`historic_${nom.replace(/ /g, "_")}`, id)
     ]);
     if ((resultats[0]?.meta?.changes || 0) !== 1) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
   } catch {
