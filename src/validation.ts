@@ -114,6 +114,13 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
     const numero = item.numero;
     const local = sanitizeText(item.local, 60);
     const visitant = sanitizeText(item.visitant, 60);
+    const idLeague =
+      typeof item.idLeague === 'number' && Number.isSafeInteger(item.idLeague) && item.idLeague > 0
+        ? item.idLeague
+        : undefined;
+    if (item.idLeague !== undefined && idLeague === undefined) {
+      return { ok: false, error: `La lliga del partit ${numero} no és vàlida.` };
+    }
 
     if (
       typeof numero !== 'number' ||
@@ -129,7 +136,7 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
     }
 
     seenNumbers.add(numero);
-    partits.push({ numero, local, visitant });
+    partits.push({ numero, local, visitant, ...(idLeague !== undefined ? { idLeague } : {}) });
   }
 
   partits.sort((a, b) => a.numero - b.numero);
