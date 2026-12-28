@@ -1,4 +1,4 @@
-name: Validar compilació de la fase 06
+name: Validar compilació i sintaxi de la fase 06
 
 on:
   push:
