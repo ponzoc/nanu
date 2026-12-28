@@ -276,10 +276,10 @@ export function GestioTab({
         )}
       </section>
 
-      <section className="private-area-section">
-        <h3>Jornada</h3>
-        <p>Selecciona la temporada, la data de referència, el termini límit per apostar i les lligues. Després defineix els 15 enfrontaments.</p>
-        <form className="auth-form gestio-jornada-form" onSubmit={desarJornada}>
+      <form className="auth-form gestio-jornada-form" onSubmit={desarJornada}>
+        <section className="private-area-section">
+          <h3>Jornada</h3>
+          <p>Selecciona la temporada, la data de referència, el termini límit per apostar i les lligues.</p>
           <label htmlFor="jornada-temporada">Temporada</label>
           <select id="jornada-temporada" value={temporadaSeleccionada} onChange={e => setTemporadaSeleccionada(e.target.value)} required disabled={desant || !temporadaActiva}>
             {temporades.filter(t => t.activa === 1).map(t => <option key={t.id} value={t.id}>{t.nom}</option>)}
@@ -302,8 +302,13 @@ export function GestioTab({
             </div>
           </fieldset>
 
+        </section>
+
+        <section className="private-area-section">
+          <h3>Quiniela</h3>
+          <p>Defineix els 15 enfrontaments. Els equips disponibles depenen de la lliga seleccionada per a cada partit.</p>
           <div className="gestio-fixtures">
-            <h4>Quiniela: 15 partits</h4>
+            <h4>15 partits</h4>
             {partits.map((p,index) => {
               const equipsLliga = equipsPerLliga.get(Number(p.idLeague)) ?? [];
               return (
@@ -325,9 +330,9 @@ export function GestioTab({
               );
             })}
           </div>
-          <button type="submit" className="auth-primary-button" disabled={desant || carregant || !temporadaActiva}>{desant ? 'Desant…' : 'Crear jornada i obrir les apostes'}</button>
-        </form>
-      </section>
+          <button type="submit" className="auth-primary-button" disabled={desant || carregant || !temporadaActiva}>{desant ? 'Desant…' : 'Crear jornada'}</button>
+        </section>
+      </form>
 
       <section className="private-area-section">
         <h3>Jornades creades</h3>
