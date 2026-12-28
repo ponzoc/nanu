@@ -1638,6 +1638,97 @@ async function gestionarCrearJornada(request, env) {
   }
 }
 
+async function validarTOTPPerAccioAdmin(usuariId, codi, env) {
+  if (typeof codi !== "string" || !/^\d{6}$/.test(codi)) return false;
+  const fila = await env.NANU_DB.prepare(
+    "SELECT secret_xifrat, vector_inicialitzacio, darrer_pas_validat FROM autenticacio_totp WHERE usuari_id=? AND estat='actiu' LIMIT 1"
+  ).bind(usuariId).first();
+  if (!fila) return false;
+  let pas;
+  try {
+    const secret = await desxifrarSecretTOTP(fila.secret_xifrat, fila.vector_inicialitzacio, env);
+    pas = await verificarTOTP(secret, codi, fila.darrer_pas_validat);
+  } catch { return false; }
+  if (pas === null) return false;
+  const actualitzacio = await env.NANU_DB.prepare(
+    "UPDATE autenticacio_totp SET darrer_pas_validat=? WHERE usuari_id=? AND estat='actiu' AND (darrer_pas_validat IS NULL OR darrer_pas_validat<?)"
+  ).bind(pas, usuariId, pas).run();
+  return actualitzacio.meta?.changes === 1;
+}
+
+function validarDadesJornada(cos) {
+  const dataJornada = textGestio(cos?.data_jornada, 10);
+  const dataLimit = Date.parse(typeof cos?.data_limit_apostes === "string" ? cos.data_limit_apostes : "");
+  if (!dataDDMMYYYYValida(dataJornada)) throw new Error("La data de la jornada no és vàlida");
+  if (!Number.isFinite(dataLimit)) throw new Error("La data límit d'apostes no és vàlida");
+  if (!Array.isArray(cos.lligues) || cos.lligues.length === 0 || cos.lligues.length > 30) throw new Error("Selecciona almenys una lliga");
+  const lligues = [...new Set(cos.lligues.map(Number))];
+  if (lligues.some(id => !Number.isSafeInteger(id) || id < 1)) throw new Error("Hi ha un identificador de lliga no vàlid");
+  if (!Array.isArray(cos.partits) || cos.partits.length !== 15) throw new Error("Cal definir exactament 15 partits");
+  const partits = [];
+  const numeros = new Set();
+  for (const raw of cos.partits) {
+    const numero = Number(raw?.numero), idLeague = Number(raw?.idLeague);
+    const local = textGestio(raw?.local, 60), visitant = textGestio(raw?.visitant, 60);
+    if (!Number.isInteger(numero) || numero < 1 || numero > 15 || numeros.has(numero) ||
+        !Number.isSafeInteger(idLeague) || !lligues.includes(idLeague) ||
+        !local || !visitant || local.toLocaleLowerCase() === visitant.toLocaleLowerCase()) {
+      throw new Error("Un dels partits no és vàlid: revisa el número, la lliga i els dos equips");
+    }
+    numeros.add(numero); partits.push({ numero, idLeague, local, visitant });
+  }
+  if (numeros.size !== 15) throw new Error("Cal definir els 15 números de partit");
+  partits.sort((a,b) => a.numero-b.numero);
+  return { dataJornada, dataLimit, lligues, partits };
+}
+
+async function gestionarEditarJornada(request, env, idRaw) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  if (request.method !== "POST" || !/^\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  const lectura = await llegirJSON(request, 20000);
+  if (lectura.error) return lectura.error;
+  let dades;
+  try { dades = validarDadesJornada(lectura.cos || {}); }
+  catch (error) { return respostaJSON({ error: error.message }, 400); }
+  const jornada = await env.NANU_DB.prepare("SELECT id, estat_cicle FROM jornades WHERE id=?").bind(Number(idRaw)).first();
+  if (!jornada) return respostaJSON({ error: "No s'ha trobat la jornada" }, 404);
+  if (!["creada","publicada","en_joc"].includes(jornada.estat_cicle)) return respostaJSON({ error: "Una jornada finalitzada no es pot editar" }, 409);
+  const total = await env.NANU_DB.prepare("SELECT COUNT(*) AS total FROM apostes WHERE jornada_id=?").bind(Number(idRaw)).first();
+  const result = await env.NANU_DB.prepare(`
+    UPDATE jornades SET data_jornada=?, data_limit_apostes=?, lligues_json=?, partits_json=?
+    WHERE id=? AND estat_cicle IN ('creada','publicada','en_joc')
+  `).bind(dades.dataJornada, new Date(dades.dataLimit).toISOString(), JSON.stringify(dades.lligues), JSON.stringify(dades.partits), Number(idRaw)).run();
+  if (result.meta?.changes !== 1) return respostaJSON({ error: "La jornada ha canviat d'estat i no s'ha pogut editar" }, 409);
+  return respostaJSON({ jornada_actualitzada: true, apostes_afectades: Number(total?.total || 0) });
+}
+
+async function gestionarEliminarJornada(request, env, idRaw) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  if (request.method !== "POST" || !/^\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const codi = typeof lectura.cos?.codi === "string" ? lectura.cos.codi : "";
+  const jornada = await env.NANU_DB.prepare("SELECT id, estat_cicle FROM jornades WHERE id=?").bind(Number(idRaw)).first();
+  if (!jornada) return respostaJSON({ error: "No s'ha trobat la jornada" }, 404);
+  if (jornada.estat_cicle === "finalitzada") return respostaJSON({ error: "No es pot eliminar una jornada finalitzada" }, 409);
+  if (!await validarTOTPPerAccioAdmin(auth.sessio.usuari_id, codi, env)) {
+    return respostaJSON({ error: "Codi TOTP incorrecte o ja utilitzat" }, 401);
+  }
+  try {
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE jornades SET estat='oberta' WHERE id=?").bind(Number(idRaw)),
+      env.NANU_DB.prepare("DELETE FROM apostes WHERE jornada_id=?").bind(Number(idRaw)),
+      env.NANU_DB.prepare("DELETE FROM jornada_resultats WHERE jornada_id=?").bind(Number(idRaw)),
+      env.NANU_DB.prepare("DELETE FROM jornades WHERE id=? AND estat_cicle<>'finalitzada'").bind(Number(idRaw))
+    ]);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut eliminar la jornada i les seves apostes" }, 409);
+  }
+  return respostaJSON({ jornada_eliminada: true });
+}
+
 export default {
   async scheduled(controller, env) {
     if (controller.cron !== "1 * * * *") return;
@@ -1717,6 +1808,10 @@ export default {
       response = await gestionarCanviarNomTemporada(request, env);
     } else if (url.pathname === "/auth/admin/jornades" && request.method === "GET") {
       response = await gestionarLlistarJornades(request, env);
+    } else if (/^\/auth\/admin\/jornades\/\d+\/editar$/.test(url.pathname)) {
+      response = await gestionarEditarJornada(request, env, url.pathname.split("/")[4]);
+    } else if (/^\/auth\/admin\/jornades\/\d+\/eliminar$/.test(url.pathname)) {
+      response = await gestionarEliminarJornada(request, env, url.pathname.split("/")[4]);
     } else if (url.pathname === "/auth/admin/jornades") {
       response = await gestionarCrearJornada(request, env);
     } else if (url.pathname === "/auth/login") {
