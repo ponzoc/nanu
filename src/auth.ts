@@ -41,8 +41,8 @@ export interface TemporadaGestio {
   id: number;
   nom: string;
   activa: number;
-  participants_actius: number;
-  total_jornades: number;
+  participants_actius?: number;
+  total_jornades?: number;
 }
 
 export interface JornadaGestio {
@@ -53,7 +53,7 @@ export interface JornadaGestio {
   data_jornada: string;
   data_limit_apostes: string;
   estat: 'oberta' | 'tancada' | 'publicada';
-  total_apostes: number;
+  total_apostes?: number;
 }
 
 export interface PartitGestio {
