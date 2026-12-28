@@ -21,3 +21,6 @@ ORIGEN_PERMES = "https://nanu-proves.pages.dev"
 binding = "NANU_DB"
 database_name = "d1-nanu-proves"
 database_id = "15c8e178-1552-46a3-814e-99e20a9bb5cc"
+
+[env.proves.triggers]
+crons = ["1 * * * *"]
