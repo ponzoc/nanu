@@ -1462,8 +1462,10 @@ async function gestionarLlistarTemporades(request, env) {
   const result = await env.NANU_DB.prepare(`
     SELECT t.id, t.nom, t.activa, t.data_creacio,
       (SELECT COUNT(*) FROM temporada_participants p WHERE p.temporada_id=t.id AND p.actiu=1) AS participants_actius,
-      (SELECT COUNT(*) FROM jornades j WHERE j.temporada_id=t.id) AS total_jornades
+      (SELECT COUNT(*) FROM jornades j WHERE j.temporada_id=t.id) AS total_jornades,
+      h.nom AS historic_nom
     FROM temporades t
+    LEFT JOIN temporada_historics h ON h.temporada_id=t.id
     ORDER BY t.activa DESC, t.id DESC
   `).all();
   return respostaJSON({ temporades: result.results || [] });
@@ -1473,21 +1475,39 @@ async function gestionarCrearTemporada(request, env) {
   const auth = await autoritzarAdministrador(request, env);
   if (auth.error) return auth.error;
   if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
-  const lectura = await llegirJSON(request, 4096);
+  const lectura = await llegirJSON(request, 100000);
   if (lectura.error) return lectura.error;
   const nom = textGestio(lectura.cos?.nom, 80);
   if (!nom) return respostaJSON({ error: "El nom de la temporada és obligatori i no pot superar els 80 caràcters" }, 400);
+
+  const historic = lectura.cos?.ranquing_historic;
+  if (!historic || typeof historic !== "object" || Array.isArray(historic) ||
+      !Array.isArray(historic.participants) || historic.participants.length > 100) {
+    return respostaJSON({ error: "No s'ha pogut recuperar el rànquing anterior. Actualitza la pantalla i torna-ho a provar." }, 400);
+  }
+  for (const participant of historic.participants) {
+    if (!participant || typeof participant !== "object" ||
+        typeof participant.nom !== "string" || !/^[A-Z]{3}$/.test(participant.nom) ||
+        !Array.isArray(participant.jornades) || participant.jornades.length > 100 ||
+        typeof participant.premis !== "number" || !Number.isFinite(participant.premis) || participant.premis < 0) {
+      return respostaJSON({ error: "El rànquing anterior no té un format vàlid i no es pot arxivar." }, 400);
+    }
+    if (participant.jornades.some(p => typeof p !== "number" || !Number.isFinite(p) || p < 0)) {
+      return respostaJSON({ error: "Les puntuacions del rànquing anterior no són vàlides." }, 400);
+    }
+  }
 
   const jornadaPendent = await env.NANU_DB.prepare(`
     SELECT j.id, j.numero_jornada FROM jornades j
     JOIN temporades t ON t.id=j.temporada_id
     WHERE t.activa=1 AND j.estat='oberta' LIMIT 1
   `).first();
-  if (jornadaPendent) return respostaJSON({ error: "No es pot iniciar una temporada nova mentre hi hagi una jornada oberta. Tanca o publica primer la jornada actual." }, 409);
+  if (jornadaPendent) return respostaJSON({ error: "No es pot iniciar una temporada nova mentre hi hagi una jornada oberta. Tanca primer la jornada actual." }, 409);
 
   const duplicada = await env.NANU_DB.prepare("SELECT id FROM temporades WHERE nom=? COLLATE NOCASE LIMIT 1").bind(nom).first();
   if (duplicada) return respostaJSON({ error: "Ja existeix una temporada amb aquest nom" }, 409);
 
+  const nomHistoric = `historic_${nom.replace(/ /g, "_")}`;
   let temporadaId;
   try {
     const insert = await env.NANU_DB.prepare("INSERT INTO temporades (nom, activa) VALUES (?, 0)").bind(nom).run();
@@ -1505,13 +1525,21 @@ async function gestionarCrearTemporada(request, env) {
         SELECT temporada_id, usuari_id, codi_participant
         FROM temporada_participants WHERE temporada_id=?
       `).bind(temporadaId),
+      env.NANU_DB.prepare("INSERT INTO temporada_historics (temporada_id, nom, dades_json) VALUES (?, ?, ?)")
+        .bind(temporadaId, nomHistoric, JSON.stringify(historic)),
       env.NANU_DB.prepare("UPDATE temporades SET activa=0 WHERE activa=1"),
       env.NANU_DB.prepare("UPDATE temporades SET activa=1 WHERE id=?").bind(temporadaId)
     ]);
   } catch {
-    return respostaJSON({ error: "No s'ha pogut crear la temporada. Comprova que el nom no estigui duplicat i torna-ho a provar." }, 409);
+    if (Number.isSafeInteger(temporadaId) && temporadaId > 0) {
+      try { await env.NANU_DB.prepare("DELETE FROM temporades WHERE id=?").bind(temporadaId).run(); } catch {}
+    }
+    return respostaJSON({ error: "No s'ha pogut crear la temporada ni conservar el rànquing anterior. No s'ha activat cap temporada nova." }, 409);
   }
-  return respostaJSON({ temporada_creada: true, temporada: { id: temporadaId, nom, activa: 1 } }, 201);
+  return respostaJSON({
+    temporada_creada: true,
+    temporada: { id: temporadaId, nom, activa: 1, historic_nom: nomHistoric }
+  }, 201);
 }
 
 async function gestionarCanviarNomTemporada(request, env) {
@@ -1526,6 +1554,8 @@ async function gestionarCanviarNomTemporada(request, env) {
   try {
     const result = await env.NANU_DB.prepare("UPDATE temporades SET nom=? WHERE id=?").bind(nom,id).run();
     if ((result.meta?.changes || 0) !== 1) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
+    await env.NANU_DB.prepare("UPDATE temporada_historics SET nom=? WHERE temporada_id=?")
+      .bind(`historic_${nom.replace(/ /g, "_")}`, id).run();
   } catch {
     return respostaJSON({ error: "Ja existeix una temporada amb aquest nom" }, 409);
   }
