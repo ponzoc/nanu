@@ -328,13 +328,15 @@ async function syncMissingTeams({ leagueIds, dbLeagues, dbTeams, isTest }) {
   return { addedCount, apiCalls };
 }
 
-async function loadPreviousState(dataJornada, expectedPartits) {
+async function loadPreviousState(dataJornada, expectedPartits, temporadaId, numeroJornada) {
   const saved = new Map();
   let rawPrevious = null;
 
   try {
     rawPrevious = await readJsonFile(RESULTATS_PATH, null);
-    if (!rawPrevious || rawPrevious?.dataJornada !== dataJornada || !Array.isArray(rawPrevious?.partits)) {
+    if (!rawPrevious || rawPrevious?.dataJornada !== dataJornada || !Array.isArray(rawPrevious?.partits) ||
+        (temporadaId !== undefined && Number(rawPrevious?.temporadaId) !== Number(temporadaId)) ||
+        (numeroJornada !== undefined && Number(rawPrevious?.numeroJornada) !== Number(numeroJornada))) {
       return { saved, rawPrevious };
     }
 
@@ -404,6 +406,8 @@ function hasMeaningfulChanges(rawPrevious, nextOutput) {
   if (!rawPrevious || typeof rawPrevious !== 'object') return true;
   if (Boolean(rawPrevious.publicat) !== nextOutput.publicat) return true;
   if (rawPrevious.dataJornada !== nextOutput.dataJornada) return true;
+  if (Number(rawPrevious.temporadaId ?? 0) !== Number(nextOutput.temporadaId ?? 0)) return true;
+  if (Number(rawPrevious.numeroJornada ?? 0) !== Number(nextOutput.numeroJornada ?? 0)) return true;
   if (!Array.isArray(rawPrevious.partits) || rawPrevious.partits.length !== nextOutput.partits.length) {
     return true;
   }
@@ -601,7 +605,9 @@ async function runNovaJornada(isTest) {
 
   const { saved: previousState, rawPrevious } = await loadPreviousState(
     dataJornada,
-    jornadaRaw.partits
+    jornadaRaw.partits,
+    jornadaRaw.temporadaId,
+    numeroJornada
   );
 
   // Finestra de 3 dies de la quiniela: [-1, 0, +1] respecte a dataJornada (dia central)
@@ -818,6 +824,8 @@ async function runNovaJornada(isTest) {
   const output = {
     publicat: finishedCount > 0,
     dataJornada,
+    ...(Number.isSafeInteger(jornadaRaw.temporadaId) ? { temporadaId: jornadaRaw.temporadaId } : {}),
+    numeroJornada,
     dataActualitzacio: new Date().toISOString(),
     partits,
   };
