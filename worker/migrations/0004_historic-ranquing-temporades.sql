@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS temporada_historics (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  temporada_id INTEGER NOT NULL REFERENCES temporades(id) ON DELETE RESTRICT,
+  nom TEXT NOT NULL UNIQUE,
+  dades_json TEXT NOT NULL,
+  data_creacio TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (temporada_id)
+);
