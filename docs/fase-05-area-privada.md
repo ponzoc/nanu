@@ -16,6 +16,7 @@ Integrar l'accés privat a NANU com a quarta pestanya, «El meu compte», i comp
 - En reactivar un compte es neteja el bloqueig de login associat al correu del compte; no s'elimina el control compartit per IP.
 - El canvi de correu revoca les sessions existents.
 - El restabliment conserva el registre de participant i el codi, però invalida contrasenya, TOTP, codis de recuperació, reptes i sessions. El participant torna a configurar les credencials a través d'una invitació específica de restabliment.
+- Els enllaços d'activació i restabliment preserven la ruta base de l'aplicació, inclòs el subdirectori `/nanu/` de GitHub Pages.
 - La supressió definitiva requereix TOTP de l'administrador, impedeix eliminar el compte propi o l'últim administrador actiu i allibera el codi de participant.
 
 ## Dades i regles
@@ -51,6 +52,7 @@ La migració `worker/migrations/0002_reserva-codis-i-restabliment.sql` documenta
 - Restabliment d'accés complet, amb noves credencials, nou TOTP, deu codis de recuperació i inici de sessió correcte.
 - Supressió definitiva: el compte desapareix, les credencials antigues no permeten entrar i el codi alliberat es pot reutilitzar en una invitació nova.
 - Canvi posterior del correu del compte recreat i inici de sessió correcte amb el correu original.
+- La correcció de la ruta dels enllaços d'activació i restabliment s'ha provat a l'entorn de proves.
 
 ## Límits coneguts
 
@@ -59,12 +61,15 @@ Les taules de combinacions de la Quiniela encara no formen part de l'esquema de 
 ## Desplegament a producció
 
 - La PR #1 s'ha fusionat a `main` amb una fusió *squash*.
-- La compilació de producció i el desplegament a GitHub Pages han finalitzat correctament.
+- La PR #2 s'ha fusionat a `main` amb una fusió *squash*. Inclou la correcció de la ruta base en generar els enllaços d'activació i restabliment.
+- La compilació de producció i els desplegaments a GitHub Pages han finalitzat correctament.
 - S'ha desplegat el Worker `nanu-api` amb el codi fusionat, mantenint el binding D1 `NANU_DB` i els tres secrets de producció. S'ha activat `nodejs_compat`.
 - S'ha aplicat a `d1-nanu` la migració `0002_reserva-codis-i-restabliment.sql`. Abans de fer-ho s'ha obtingut un punt de restauració de D1.
 - La verificació posterior confirma que els dos comptes i els dos registres de participant existents es conserven, que els codis continuen assignats i que les credencials PBKDF2, el TOTP i els deu codis de recuperació disponibles per compte continuen presents.
 - L'origen CORS de producció continua restringit a `https://ponzoc.github.io`.
+- A producció s'ha verificat l'accés a «El meu compte», el canvi de contrasenya, la regeneració dels codis de recuperació, la desactivació i reactivació d'un participant, el canvi del seu codi i correu, i el restabliment complet del compte.
+- Després de la PR #2, s'ha verificat a producció que l'enllaç de restabliment ja inclou automàticament la ruta `/nanu/` i permet completar el restabliment i iniciar sessió.
 
 ## Estat
 
-La fase 05 està fusionada i desplegada a producció. Les proves funcionals completes s'han fet a l'entorn de proves; les comprovacions de compilació, desplegament, configuració del Worker i migració D1 de producció també han finalitzat correctament. Resta fer la comprovació manual final d'inici de sessió i visualització de «El meu compte» a la web de producció.
+La fase 05 està completada, fusionada i desplegada a producció. Les proves funcionals a proves i les comprovacions manuals a producció han confirmat els fluxos d'autenticació, gestió de comptes i restabliment d'accés. La limitació relativa a les futures combinacions de la Quiniela queda documentada i fora de l'abast d'aquesta fase.
