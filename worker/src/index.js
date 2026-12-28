@@ -1575,6 +1575,7 @@ async function gestionarLlistarJornades(request, env) {
   const result = await env.NANU_DB.prepare(`
     SELECT j.id, j.temporada_id, t.nom AS temporada, j.numero_jornada, j.data_jornada,
       j.data_limit_apostes, j.estat_cicle AS estat, j.data_creacio, j.data_publicacio,
+      j.lligues_json, j.partits_json,
       (SELECT COUNT(*) FROM apostes a WHERE a.jornada_id=j.id) AS total_apostes
     FROM jornades j JOIN temporades t ON t.id=j.temporada_id
     ORDER BY j.temporada_id DESC, j.numero_jornada DESC
