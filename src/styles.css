@@ -1343,3 +1343,26 @@ body {
     flex-direction: column;
   }
 }
+
+
+/* Controls de manteniment de jornades a l'àrea d'administració. */
+.gestio-jornada-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.gestio-jornada-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.gestio-delete-button {
+  border-color: #b94a48;
+  color: #a33331;
+}
+.gestio-jornada-item {
+  gap: 0.75rem;
+}
