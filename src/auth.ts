@@ -601,6 +601,8 @@ export function useAutenticacio() {
     canviarNomTemporada,
     llistarJornades,
     crearJornada,
+    editarJornada,
+    eliminarJornada,
     tancarSessio,
   };
 }
