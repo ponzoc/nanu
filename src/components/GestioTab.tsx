@@ -9,7 +9,7 @@ import type {
 
 interface GestioTabProps {
   llistarTemporades: () => Promise<RespostaLlistaTemporades>;
-  crearTemporada: (nom: string) => Promise<{ temporada: TemporadaGestio }>;
+  crearTemporada: (nom: string, ranquingHistoric: unknown) => Promise<{ temporada: TemporadaGestio }>;
   canviarNomTemporada: (temporadaId: number, nom: string) => Promise<void>;
   llistarJornades: () => Promise<RespostaLlistaJornades>;
   crearJornada: (dades: {
