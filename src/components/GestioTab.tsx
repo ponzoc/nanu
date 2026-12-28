@@ -54,7 +54,9 @@ function terminiPredeterminat(): string {
   const diesFinsDivendres = (5 - dia + 7) % 7;
   const divendres = new Date(ara);
   divendres.setDate(ara.getDate() + diesFinsDivendres);
-  divendres.setHours(8, 0, 0, 0);
+  const zona = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', timeZoneName: 'short' })
+    .formatToParts(divendres).find(p => p.type === 'timeZoneName')?.value ?? '';
+  divendres.setHours(zona.includes('+2') || zona.includes('GMT+2') ? 9 : 8, 0, 0, 0);
   if (divendres.getTime() <= ara.getTime()) divendres.setDate(divendres.getDate() + 7);
   return formatDataHoraLocal(divendres);
 }
