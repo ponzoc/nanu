@@ -1442,6 +1442,161 @@ async function gestionarEliminacioDefinitivaUsuari(request, env) {
   return respostaJSON({ compte_eliminat: true, usuari_id: id });
 }
 
+
+function textGestio(valor, max=120) {
+  if (typeof valor !== "string") return "";
+  return valor.replace(/[\\u0000-\\u001F\\u007F]/g, "").trim().slice(0, max);
+}
+
+function dataDDMMYYYYValida(valor) {
+  if (typeof valor !== "string") return false;
+  const m = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(valor);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[3]), Number(m[2])-1, Number(m[1])));
+  return d.getUTCFullYear() === Number(m[3]) && d.getUTCMonth() === Number(m[2])-1 && d.getUTCDate() === Number(m[1]);
+}
+
+async function gestionarLlistarTemporades(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const result = await env.NANU_DB.prepare(`
+    SELECT t.id, t.nom, t.activa, t.data_creacio,
+      (SELECT COUNT(*) FROM temporada_participants p WHERE p.temporada_id=t.id AND p.actiu=1) AS participants_actius,
+      (SELECT COUNT(*) FROM jornades j WHERE j.temporada_id=t.id) AS total_jornades
+    FROM temporades t
+    ORDER BY t.activa DESC, t.id DESC
+  `).all();
+  return respostaJSON({ temporades: result.results || [] });
+}
+
+async function gestionarCrearTemporada(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const nom = textGestio(lectura.cos?.nom, 80);
+  if (!nom) return respostaJSON({ error: "El nom de la temporada és obligatori i no pot superar els 80 caràcters" }, 400);
+
+  const jornadaPendent = await env.NANU_DB.prepare(`
+    SELECT j.id, j.numero_jornada FROM jornades j
+    JOIN temporades t ON t.id=j.temporada_id
+    WHERE t.activa=1 AND j.estat='oberta' LIMIT 1
+  `).first();
+  if (jornadaPendent) return respostaJSON({ error: "No es pot iniciar una temporada nova mentre hi hagi una jornada oberta. Tanca o publica primer la jornada actual." }, 409);
+
+  const duplicada = await env.NANU_DB.prepare("SELECT id FROM temporades WHERE nom=? COLLATE NOCASE LIMIT 1").bind(nom).first();
+  if (duplicada) return respostaJSON({ error: "Ja existeix una temporada amb aquest nom" }, 409);
+
+  let temporadaId;
+  try {
+    const insert = await env.NANU_DB.prepare("INSERT INTO temporades (nom, activa) VALUES (?, 0)").bind(nom).run();
+    temporadaId = Number(insert.meta?.last_row_id);
+    if (!Number.isSafeInteger(temporadaId) || temporadaId < 1) throw new Error("ID_TEMPORADA_INVALID");
+    await env.NANU_DB.batch([
+      env.NANU_DB.prepare(`
+        INSERT INTO temporada_participants (temporada_id, usuari_id, codi_participant)
+        SELECT ?, u.id, s.codi
+        FROM usuaris u JOIN socis s ON s.id=u.soci_id
+        WHERE u.estat='actiu' AND s.estat='actiu' AND s.codi GLOB '[A-Z][A-Z][A-Z]'
+      `).bind(temporadaId),
+      env.NANU_DB.prepare(`
+        INSERT INTO temporada_ranquing (temporada_id, usuari_id, codi_participant)
+        SELECT temporada_id, usuari_id, codi_participant
+        FROM temporada_participants WHERE temporada_id=?
+      `).bind(temporadaId),
+      env.NANU_DB.prepare("UPDATE temporades SET activa=0 WHERE activa=1"),
+      env.NANU_DB.prepare("UPDATE temporades SET activa=1 WHERE id=?").bind(temporadaId)
+    ]);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut crear la temporada. Comprova que el nom no estigui duplicat i torna-ho a provar." }, 409);
+  }
+  return respostaJSON({ temporada_creada: true, temporada: { id: temporadaId, nom, activa: 1 } }, 201);
+}
+
+async function gestionarCanviarNomTemporada(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const id = Number(lectura.cos?.temporada_id);
+  const nom = textGestio(lectura.cos?.nom, 80);
+  if (!Number.isSafeInteger(id) || id < 1 || !nom) return respostaJSON({ error: "Identificador o nom de temporada no vàlid" }, 400);
+  try {
+    const result = await env.NANU_DB.prepare("UPDATE temporades SET nom=? WHERE id=?").bind(nom,id).run();
+    if ((result.meta?.changes || 0) !== 1) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
+  } catch {
+    return respostaJSON({ error: "Ja existeix una temporada amb aquest nom" }, 409);
+  }
+  return respostaJSON({ nom_actualitzat: true, temporada_id: id, nom });
+}
+
+async function gestionarLlistarJornades(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  const result = await env.NANU_DB.prepare(`
+    SELECT j.id, j.temporada_id, t.nom AS temporada, j.numero_jornada, j.data_jornada,
+      j.data_limit_apostes, j.estat, j.data_creacio, j.data_publicacio,
+      (SELECT COUNT(*) FROM apostes a WHERE a.jornada_id=j.id) AS total_apostes
+    FROM jornades j JOIN temporades t ON t.id=j.temporada_id
+    ORDER BY j.temporada_id DESC, j.numero_jornada DESC
+  `).all();
+  return respostaJSON({ jornades: result.results || [] });
+}
+
+async function gestionarCrearJornada(request, env) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const lectura = await llegirJSON(request, 20000);
+  if (lectura.error) return lectura.error;
+  const cos = lectura.cos || {};
+  const temporadaId = Number(cos.temporada_id);
+  const dataJornada = textGestio(cos.data_jornada, 10);
+  const dataLimitRaw = typeof cos.data_limit_apostes === "string" ? cos.data_limit_apostes : "";
+  const dataLimit = Date.parse(dataLimitRaw);
+  if (!Number.isSafeInteger(temporadaId) || temporadaId < 1) return respostaJSON({ error: "Selecciona una temporada vàlida" }, 400);
+  if (!dataDDMMYYYYValida(dataJornada)) return respostaJSON({ error: "La data de la jornada no és vàlida" }, 400);
+  if (!Number.isFinite(dataLimit) || dataLimit <= Date.now()) return respostaJSON({ error: "El termini per apostar ha de ser una data futura vàlida" }, 400);
+  if (!Array.isArray(cos.lligues) || cos.lligues.length === 0 || cos.lligues.length > 30) return respostaJSON({ error: "Selecciona almenys una lliga" }, 400);
+  const lligues = [...new Set(cos.lligues.map(Number))];
+  if (lligues.some(id => !Number.isSafeInteger(id) || id < 1)) return respostaJSON({ error: "Hi ha un identificador de lliga no vàlid" }, 400);
+  if (!Array.isArray(cos.partits) || cos.partits.length !== 15) return respostaJSON({ error: "Cal definir exactament 15 partits" }, 400);
+  const partits = [];
+  const numeros = new Set();
+  for (const raw of cos.partits) {
+    const numero = Number(raw?.numero);
+    const idLeague = Number(raw?.idLeague);
+    const local = textGestio(raw?.local, 60);
+    const visitant = textGestio(raw?.visitant, 60);
+    if (!Number.isInteger(numero) || numero < 1 || numero > 15 || numeros.has(numero) ||
+        !Number.isSafeInteger(idLeague) || !lligues.includes(idLeague) ||
+        !local || !visitant || local.toLocaleLowerCase() === visitant.toLocaleLowerCase()) {
+      return respostaJSON({ error: "Un dels partits no és vàlid: revisa el número, la lliga i els dos equips" }, 400);
+    }
+    numeros.add(numero);
+    partits.push({ numero, idLeague, local, visitant });
+  }
+  partits.sort((a,b) => a.numero-b.numero);
+  const temporada = await env.NANU_DB.prepare("SELECT id, nom, activa FROM temporades WHERE id=?").bind(temporadaId).first();
+  if (!temporada) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
+  if (Number(temporada.activa) !== 1) return respostaJSON({ error: "Només es poden crear jornades a la temporada activa" }, 409);
+  const oberta = await env.NANU_DB.prepare("SELECT id FROM jornades WHERE temporada_id=? AND estat='oberta' LIMIT 1").bind(temporadaId).first();
+  if (oberta) return respostaJSON({ error: "Aquesta temporada ja té una jornada oberta" }, 409);
+  const next = await env.NANU_DB.prepare("SELECT COALESCE(MAX(numero_jornada),0)+1 AS numero FROM jornades WHERE temporada_id=?").bind(temporadaId).first();
+  const numeroJornada = Number(next?.numero || 1);
+  try {
+    const insert = await env.NANU_DB.prepare(`
+      INSERT INTO jornades (temporada_id, numero_jornada, data_jornada, data_limit_apostes, lligues_json, partits_json, estat)
+      VALUES (?, ?, ?, ?, ?, ?, 'oberta')
+    `).bind(temporadaId, numeroJornada, dataJornada, new Date(dataLimit).toISOString(), JSON.stringify(lligues), JSON.stringify(partits)).run();
+    return respostaJSON({ jornada_creada: true, jornada: { id: Number(insert.meta?.last_row_id), temporada_id: temporadaId, temporada: temporada.nom, numero_jornada: numeroJornada, data_jornada: dataJornada, data_limit_apostes: new Date(dataLimit).toISOString(), lligues, partits, estat: "oberta" } }, 201);
+  } catch {
+    return respostaJSON({ error: "No s'ha pogut crear la jornada. Potser ja existeix una jornada oberta o hi ha un conflicte de numeració." }, 409);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1496,6 +1651,16 @@ export default {
       response = await gestionarRestablimentAccesUsuari(request, env);
     } else if (url.pathname === "/auth/admin/users/delete") {
       response = await gestionarEliminacioDefinitivaUsuari(request, env);
+    } else if (url.pathname === "/auth/admin/temporades" && request.method === "GET") {
+      response = await gestionarLlistarTemporades(request, env);
+    } else if (url.pathname === "/auth/admin/temporades") {
+      response = await gestionarCrearTemporada(request, env);
+    } else if (url.pathname === "/auth/admin/temporades/nom") {
+      response = await gestionarCanviarNomTemporada(request, env);
+    } else if (url.pathname === "/auth/admin/jornades" && request.method === "GET") {
+      response = await gestionarLlistarJornades(request, env);
+    } else if (url.pathname === "/auth/admin/jornades") {
+      response = await gestionarCrearJornada(request, env);
     } else if (url.pathname === "/auth/login") {
       response = await gestionarLogin(request, env);
     } else if (url.pathname === "/auth/totp/verify") {
