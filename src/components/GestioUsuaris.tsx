@@ -154,7 +154,7 @@ export function GestioUsuaris({
 
   function crearEnllacActivacio(): string {
     if (!invitacioRestabliment) return '';
-    const enllac = new URL(import.meta.env.BASE_URL, window.location.origin);
+    const enllac = new URL(window.location.pathname, window.location.origin);
     enllac.hash = 'activar?codi=' + encodeURIComponent(invitacioRestabliment.codi_invitacio)
       + '&correu=' + encodeURIComponent(invitacioRestabliment.correu_electronic);
     return enllac.toString();
