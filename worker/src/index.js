@@ -1497,6 +1497,11 @@ async function gestionarCrearTemporada(request, env) {
     }
   }
 
+  await env.NANU_DB.prepare(`
+    UPDATE jornades SET estat='tancada'
+    WHERE estat='oberta' AND datetime(data_limit_apostes)<=CURRENT_TIMESTAMP
+      AND temporada_id IN (SELECT id FROM temporades WHERE activa=1)
+  `).run();
   const jornadaPendent = await env.NANU_DB.prepare(`
     SELECT j.id, j.numero_jornada FROM jornades j
     JOIN temporades t ON t.id=j.temporada_id
@@ -1552,12 +1557,14 @@ async function gestionarCanviarNomTemporada(request, env) {
   const nom = textGestio(lectura.cos?.nom, 80);
   if (!Number.isSafeInteger(id) || id < 1 || !nom) return respostaJSON({ error: "Identificador o nom de temporada no vàlid" }, 400);
   try {
-    const result = await env.NANU_DB.prepare("UPDATE temporades SET nom=? WHERE id=?").bind(nom,id).run();
-    if ((result.meta?.changes || 0) !== 1) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
-    await env.NANU_DB.prepare("UPDATE temporada_historics SET nom=? WHERE temporada_id=?")
-      .bind(`historic_${nom.replace(/ /g, "_")}`, id).run();
+    const resultats = await env.NANU_DB.batch([
+      env.NANU_DB.prepare("UPDATE temporades SET nom=? WHERE id=?").bind(nom,id),
+      env.NANU_DB.prepare("UPDATE temporada_historics SET nom=? WHERE temporada_id=?")
+        .bind(\`historic_\${nom.replace(/ /g, "_")}\`, id)
+    ]);
+    if ((resultats[0]?.meta?.changes || 0) !== 1) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
   } catch {
-    return respostaJSON({ error: "Ja existeix una temporada amb aquest nom" }, 409);
+    return respostaJSON({ error: "Ja existeix una temporada amb aquest nom o no s'ha pogut actualitzar l'històric." }, 409);
   }
   return respostaJSON({ nom_actualitzat: true, temporada_id: id, nom });
 }
@@ -1612,6 +1619,10 @@ async function gestionarCrearJornada(request, env) {
   const temporada = await env.NANU_DB.prepare("SELECT id, nom, activa FROM temporades WHERE id=?").bind(temporadaId).first();
   if (!temporada) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
   if (Number(temporada.activa) !== 1) return respostaJSON({ error: "Només es poden crear jornades a la temporada activa" }, 409);
+  await env.NANU_DB.prepare(`
+    UPDATE jornades SET estat='tancada'
+    WHERE temporada_id=? AND estat='oberta' AND datetime(data_limit_apostes)<=CURRENT_TIMESTAMP
+  `).bind(temporadaId).run();
   const oberta = await env.NANU_DB.prepare("SELECT id FROM jornades WHERE temporada_id=? AND estat='oberta' LIMIT 1").bind(temporadaId).first();
   if (oberta) return respostaJSON({ error: "Aquesta temporada ja té una jornada oberta" }, 409);
   const next = await env.NANU_DB.prepare("SELECT COALESCE(MAX(numero_jornada),0)+1 AS numero FROM jornades WHERE temporada_id=?").bind(temporadaId).first();
