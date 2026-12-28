@@ -183,7 +183,7 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
 
   function crearEnllacActivacio(): string {
     if (!invitacio) return '';
-    const enllac = new URL(import.meta.env.BASE_URL, window.location.origin);
+    const enllac = new URL(window.location.pathname, window.location.origin);
     enllac.hash = `activar?codi=${encodeURIComponent(invitacio.codi_invitacio)}&correu=${encodeURIComponent(invitacio.correu_electronic)}`;
     return enllac.toString();
   }
