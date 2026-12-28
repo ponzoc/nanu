@@ -14,7 +14,6 @@ const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 const DATE_REGEX = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const MAX_TEXT_LENGTH = 120;
 const EXPECTED_PARTITS = 15;
-const EXPECTED_PARTICIPANTS = 12;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -77,17 +76,28 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
     lligues = parsedLligues;
   }
 
-  let temporada: number | undefined;
+  let temporada: string | undefined;
   if (raw.temporada !== undefined) {
-    if (
-      typeof raw.temporada !== 'number' ||
-      !Number.isInteger(raw.temporada) ||
-      raw.temporada < 2000 ||
-      raw.temporada > 2100
-    ) {
-      return { ok: false, error: 'El camp temporada ha de ser un any vàlid (ex. 2026).' };
+    temporada = sanitizeText(raw.temporada, 80) ?? undefined;
+    if (!temporada) {
+      return { ok: false, error: 'El camp temporada ha de contenir un nom vàlid.' };
     }
-    temporada = raw.temporada;
+  }
+
+  let temporadaId: number | undefined;
+  if (raw.temporadaId !== undefined) {
+    if (typeof raw.temporadaId !== 'number' || !Number.isSafeInteger(raw.temporadaId) || raw.temporadaId < 1) {
+      return { ok: false, error: 'temporadaId ha de ser un identificador enter positiu.' };
+    }
+    temporadaId = raw.temporadaId;
+  }
+
+  let dataLimitApostes: string | undefined;
+  if (raw.dataLimitApostes !== undefined) {
+    if (typeof raw.dataLimitApostes !== 'string' || Number.isNaN(Date.parse(raw.dataLimitApostes))) {
+      return { ok: false, error: 'dataLimitApostes ha de ser una data i hora ISO vàlida.' };
+    }
+    dataLimitApostes = raw.dataLimitApostes;
   }
 
   if (!Array.isArray(raw.partits) || raw.partits.length !== EXPECTED_PARTITS) {
@@ -124,19 +134,25 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
 
   partits.sort((a, b) => a.numero - b.numero);
 
-  if (!Array.isArray(raw.apostes) || raw.apostes.length !== EXPECTED_PARTICIPANTS) {
-    return { ok: false, error: `Cal definir exactament ${EXPECTED_PARTICIPANTS} apostes.` };
+  if (!Array.isArray(raw.apostes)) {
+    return { ok: false, error: 'El camp apostes ha de ser una llista.' };
   }
 
   const apostes: ApostaPersona[] = [];
+  const seenParticipants = new Set<string>();
   for (const item of raw.apostes) {
     if (!isRecord(item)) {
       return { ok: false, error: 'Una de les apostes té un format incorrecte.' };
     }
     const nom = sanitizeText(item.nom, 40);
     if (!nom) {
-      return { ok: false, error: 'Cada aposta ha de tenir un nom de participant vàlid.' };
+      return { ok: false, error: 'Cada aposta ha de tenir un codi de participant vàlid.' };
     }
+    const clauParticipant = nom.toUpperCase();
+    if (seenParticipants.has(clauParticipant)) {
+      return { ok: false, error: `El participant ${nom} apareix més d'una vegada a les apostes.` };
+    }
+    seenParticipants.add(clauParticipant);
     if (!Array.isArray(item.signes) || item.signes.length !== EXPECTED_PARTITS) {
       return { ok: false, error: `L'aposta de ${nom} ha de contenir exactament 15 signes.` };
     }
@@ -177,6 +193,8 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
       dataJornada: raw.dataJornada.trim(),
       ...(lligues ? { lligues } : {}),
       ...(temporada ? { temporada } : {}),
+      ...(temporadaId !== undefined ? { temporadaId } : {}),
+      ...(dataLimitApostes ? { dataLimitApostes } : {}),
       partits,
       apostes,
     },
@@ -342,13 +360,6 @@ export function validateRanquing(raw: unknown): ValidationResult<RanquingData> {
 
     const punts = jornades.reduce((acc, n) => acc + n, 0);
     participants.push({ nom, premis, jornades, punts });
-  }
-
-  if (participants.length !== EXPECTED_PARTICIPANTS) {
-    return {
-      ok: false,
-      error: `El rànquing ha de contenir exactament ${EXPECTED_PARTICIPANTS} participants.`,
-    };
   }
 
   return {
