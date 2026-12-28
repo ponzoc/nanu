@@ -618,11 +618,14 @@ async function runNovaJornada(isTest) {
   let pendingMatchesCount = 0;
   let rateLimitHit = false;
 
-  const findMatchingEventInCache = (localName, visitantName, savedFixtureId) => {
+  const findMatchingEventInCache = (localName, visitantName, savedFixtureId, expectedLeagueId) => {
+    const leagueId = expectedLeagueId === undefined ? null : String(expectedLeagueId);
     if (savedFixtureId !== undefined && eventsById.has(String(savedFixtureId))) {
-      return eventsById.get(String(savedFixtureId));
+      const savedEvent = eventsById.get(String(savedFixtureId));
+      if (!leagueId || String(savedEvent?.idLeague ?? '') === leagueId) return savedEvent;
     }
     return candidateEvents.find((ev) => {
+      if (leagueId && String(ev?.idLeague ?? '') !== leagueId) return false;
       const homeDbTeam = teamsById.get(String(ev?.idHomeTeam ?? '').trim());
       const awayDbTeam = teamsById.get(String(ev?.idAwayTeam ?? '').trim());
       const homeCandidates = [ev?.strHomeTeam, homeDbTeam?.strTeam, homeDbTeam?.strTeamAlternate];
@@ -717,7 +720,7 @@ async function runNovaJornada(isTest) {
     const local = sanitizeText(p.local, 60);
     const visitant = sanitizeText(p.visitant, 60);
     const prev = previousState.get(numero);
-    const matched = findMatchingEventInCache(local, visitant, prev?.fixtureId);
+    const matched = findMatchingEventInCache(local, visitant, prev?.fixtureId, p.idLeague);
 
     return { numero, local, visitant, prev, matched };
   });
