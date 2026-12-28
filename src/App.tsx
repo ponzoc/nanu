@@ -341,6 +341,8 @@ export default function App() {
                 canviarNomTemporada={autenticacio.canviarNomTemporada}
                 llistarJornades={autenticacio.llistarJornades}
                 crearJornada={autenticacio.crearJornada}
+                editarJornada={autenticacio.editarJornada}
+                eliminarJornada={autenticacio.eliminarJornada}
               />
             )}
           </main>
