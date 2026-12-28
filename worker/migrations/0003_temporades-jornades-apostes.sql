@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS jornades (
   UNIQUE (temporada_id, numero_jornada)
 );
 CREATE INDEX IF NOT EXISTS idx_jornades_temporada_estat ON jornades(temporada_id, estat, numero_jornada);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_jornades_una_oberta_per_temporada ON jornades(temporada_id) WHERE estat='oberta';
 
 CREATE TABLE IF NOT EXISTS apostes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,12 +76,14 @@ CREATE TABLE IF NOT EXISTS temporada_ranquing_jornades (
 CREATE TRIGGER IF NOT EXISTS trg_apostes_no_modificar_tancades
 BEFORE INSERT ON apostes
 WHEN (SELECT estat FROM jornades WHERE id=NEW.jornada_id) <> 'oberta'
+  OR datetime((SELECT data_limit_apostes FROM jornades WHERE id=NEW.jornada_id)) <= CURRENT_TIMESTAMP
 BEGIN
   SELECT RAISE(ABORT, 'La jornada ja no accepta apostes');
 END;
 CREATE TRIGGER IF NOT EXISTS trg_apostes_no_actualitzar_tancades
 BEFORE UPDATE ON apostes
 WHEN (SELECT estat FROM jornades WHERE id=OLD.jornada_id) <> 'oberta'
+  OR datetime((SELECT data_limit_apostes FROM jornades WHERE id=OLD.jornada_id)) <= CURRENT_TIMESTAMP
 BEGIN
   SELECT RAISE(ABORT, 'La jornada ja no accepta apostes');
 END;
