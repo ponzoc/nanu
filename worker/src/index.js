@@ -1574,7 +1574,7 @@ async function gestionarLlistarJornades(request, env) {
   if (auth.error) return auth.error;
   const result = await env.NANU_DB.prepare(`
     SELECT j.id, j.temporada_id, t.nom AS temporada, j.numero_jornada, j.data_jornada,
-      j.data_limit_apostes, j.estat, j.data_creacio, j.data_publicacio,
+      j.data_limit_apostes, j.estat_cicle AS estat, j.data_creacio, j.data_publicacio,
       (SELECT COUNT(*) FROM apostes a WHERE a.jornada_id=j.id) AS total_apostes
     FROM jornades j JOIN temporades t ON t.id=j.temporada_id
     ORDER BY j.temporada_id DESC, j.numero_jornada DESC
@@ -1629,8 +1629,8 @@ async function gestionarCrearJornada(request, env) {
   const numeroJornada = Number(next?.numero || 1);
   try {
     const insert = await env.NANU_DB.prepare(`
-      INSERT INTO jornades (temporada_id, numero_jornada, data_jornada, data_limit_apostes, lligues_json, partits_json, estat)
-      VALUES (?, ?, ?, ?, ?, ?, 'oberta')
+      INSERT INTO jornades (temporada_id, numero_jornada, data_jornada, data_limit_apostes, lligues_json, partits_json, estat, estat_cicle)
+      VALUES (?, ?, ?, ?, ?, ?, 'oberta', 'creada')
     `).bind(temporadaId, numeroJornada, dataJornada, new Date(dataLimit).toISOString(), JSON.stringify(lligues), JSON.stringify(partits)).run();
     return respostaJSON({ jornada_creada: true, jornada: { id: Number(insert.meta?.last_row_id), temporada_id: temporadaId, temporada: temporada.nom, numero_jornada: numeroJornada, data_jornada: dataJornada, data_limit_apostes: new Date(dataLimit).toISOString(), lligues, partits, estat: "oberta" } }, 201);
   } catch {
@@ -1639,6 +1639,23 @@ async function gestionarCrearJornada(request, env) {
 }
 
 export default {
+  async scheduled(controller, env) {
+    if (controller.cron !== "1 * * * *") return;
+    const resultat = await env.NANU_DB.prepare(`
+      UPDATE jornades
+      SET estat='publicada',
+          estat_cicle='publicada',
+          data_publicacio=CURRENT_TIMESTAMP
+      WHERE estat='oberta'
+        AND estat_cicle='creada'
+        AND datetime(data_limit_apostes) <= datetime('now')
+    `).run();
+    console.log(JSON.stringify({
+      event: "publicacio_jornades",
+      scheduled_time: new Date(controller.scheduledTime).toISOString(),
+      jornades_publicades: resultat.meta?.changes || 0
+    }));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
