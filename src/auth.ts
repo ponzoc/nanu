@@ -43,6 +43,7 @@ export interface TemporadaGestio {
   activa: number;
   participants_actius?: number;
   total_jornades?: number;
+  historic_nom?: string | null;
 }
 
 export interface JornadaGestio {
@@ -450,13 +451,13 @@ export function useAutenticacio() {
     });
   }, []);
 
-  const crearTemporada = useCallback(async (nom: string): Promise<{ temporada: TemporadaGestio }> => {
+  const crearTemporada = useCallback(async (nom: string, ranquingHistoric: unknown): Promise<{ temporada: TemporadaGestio }> => {
     const token = tokenRef.current;
     if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
     return peticioJSON('/auth/admin/temporades', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ nom }),
+      body: JSON.stringify({ nom, ranquing_historic: ranquingHistoric }),
     });
   }, []);
 
