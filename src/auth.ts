@@ -53,8 +53,10 @@ export interface JornadaGestio {
   numero_jornada: number;
   data_jornada: string;
   data_limit_apostes: string;
-  estat: 'oberta' | 'tancada' | 'publicada';
+  estat: 'creada' | 'publicada' | 'en_joc' | 'finalitzada';
   total_apostes?: number;
+  lligues_json?: string;
+  partits_json?: string;
 }
 
 export interface PartitGestio {
@@ -493,6 +495,24 @@ export function useAutenticacio() {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify(dades),
+    });
+  }, []);
+
+  const editarJornada = useCallback(async (id: number, dades: {
+    data_jornada: string; data_limit_apostes: string; lligues: number[]; partits: PartitGestio[];
+  }): Promise<{ jornada_actualitzada: true; apostes_afectades: number }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON(`/auth/admin/jornades/${id}/editar`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(dades),
+    });
+  }, []);
+
+  const eliminarJornada = useCallback(async (id: number, codi: string): Promise<{ jornada_eliminada: true }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON(`/auth/admin/jornades/${id}/eliminar`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ codi }),
     });
   }, []);
 
