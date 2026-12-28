@@ -1,4 +1,4 @@
-# NANU --- Documentació del projecte
+# NANU — Documentació del projecte
 
 ## Document 00 --- Infraestructura inicial i model de dades
 
