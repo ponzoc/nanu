@@ -19,6 +19,8 @@ interface GestioTabProps {
     lligues: number[];
     partits: PartitGestio[];
   }) => Promise<{ jornada: JornadaGestio }>;
+  editarJornada: (id: number, dades: { data_jornada: string; data_limit_apostes: string; lligues: number[]; partits: PartitGestio[] }) => Promise<{ jornada_actualitzada: true; apostes_afectades: number }>;
+  eliminarJornada: (id: number, codi: string) => Promise<{ jornada_eliminada: true }>;
 }
 
 interface Lliga {
@@ -67,6 +69,8 @@ export function GestioTab({
   canviarNomTemporada,
   llistarJornades,
   crearJornada,
+  editarJornada,
+  eliminarJornada,
 }: GestioTabProps) {
   const [temporades, setTemporades] = useState<TemporadaGestio[]>([]);
   const [jornades, setJornades] = useState<JornadaGestio[]>([]);
@@ -77,6 +81,7 @@ export function GestioTab({
   const [temporadaSeleccionada, setTemporadaSeleccionada] = useState('');
   const [nomEdicio, setNomEdicio] = useState('');
   const [edicioTemporadaId, setEdicioTemporadaId] = useState<number | null>(null);
+  const [edicioJornadaId, setEdicioJornadaId] = useState<number | null>(null);
   const [dataJornada, setDataJornada] = useState('');
   const [dataLimit, setDataLimit] = useState(terminiPredeterminat);
   const [lliguesSeleccionades, setLliguesSeleccionades] = useState<number[]>([]);
@@ -173,6 +178,50 @@ export function GestioTab({
     }
   }
 
+  function iniciarEdicioJornada(j: JornadaGestio) {
+    try {
+      const partitsGuardats = JSON.parse(j.partits_json ?? '[]') as PartitEsborrany[];
+      const lliguesGuardades = JSON.parse(j.lligues_json ?? '[]') as number[];
+      if (partitsGuardats.length !== 15 || lliguesGuardades.length === 0) throw new Error();
+      const [dia, mes, any] = j.data_jornada.split('/');
+      setDataJornada(any ? `${any}-${mes.padStart(2,'0')}-${dia.padStart(2,'0')}` : j.data_jornada);
+      const dataLimit = new Date(j.data_limit_apostes);
+      setDataLimit(formatDataHoraLocal(dataLimit));
+      setLliguesSeleccionades(lliguesGuardades.map(Number));
+      setPartits(partitsGuardats.map(p => ({ idLeague: String(p.idLeague), local: p.local, visitant: p.visitant })));
+      setEdicioJornadaId(j.id);
+      setMissatge(`Editant la jornada ${j.numero_jornada}. Els canvis no s'han desat encara.`);
+      setError(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setError('No s’han pogut recuperar les dades de la jornada per editar-la. Actualitza la llista i torna-ho a provar.');
+    }
+  }
+
+  function cancel·larEdicioJornada() {
+    setEdicioJornadaId(null);
+    setPartits(Array.from({ length: 15 }, () => ({ idLeague: '', local: '', visitant: '' })));
+    setLliguesSeleccionades([]);
+    setDataJornada('');
+    setDataLimit(terminiPredeterminat());
+  }
+
+  async function esborrarJornada(j: JornadaGestio) {
+    const confirmacio = window.confirm(`Vols eliminar definitivament la jornada ${j.numero_jornada} de «${j.temporada}» i totes les apostes associades? Aquesta acció és irreversible.`);
+    if (!confirmacio) return;
+    const codi = window.prompt('Introdueix el codi TOTP de 6 xifres per autoritzar l’eliminació:');
+    if (codi === null) return;
+    if (!/^\\d{6}$/.test(codi.trim())) { setError('El codi TOTP ha de tenir exactament 6 xifres.'); return; }
+    setDesant(true); setError(null); setMissatge(null);
+    try {
+      await eliminarJornada(j.id, codi.trim());
+      setMissatge(`La jornada ${j.numero_jornada} i les seves apostes s’han eliminat.`);
+      if (edicioJornadaId === j.id) cancel·larEdicioJornada();
+      await carregarDades();
+    } catch (err) { setError(err instanceof Error ? err.message : 'No s’ha pogut eliminar la jornada.'); }
+    finally { setDesant(false); }
+  }
+
   function canviarLligaPartit(index: number, value: string) {
     setPartits(actuals => actuals.map((p,i) => i === index ? { idLeague: value, local: '', visitant: '' } : p));
   }
@@ -201,21 +250,28 @@ export function GestioTab({
       setError('Cal completar els tres selectors de cadascun dels 15 partits.');
       return;
     }
+    if (edicioJornadaId !== null) {
+      const jornadaEditada = jornades.find(j => j.id === edicioJornadaId);
+      if (!jornadaEditada) { setError('No s’ha trobat la jornada que vols editar. Actualitza la llista.'); return; }
+      if ((jornadaEditada.total_apostes ?? 0) > 0 && !window.confirm(`ATENCIÓ: aquesta jornada té ${jornadaEditada.total_apostes} apostes. En desar els canvis, les apostes dels participants NO es modificaran. Has de comunicar el canvi als participants afectats. Vols continuar?`)) return;
+    }
     setDesant(true);
     try {
-      const resposta = await crearJornada({
-        temporada_id: idTemporada,
+      const dades = {
         data_jornada: dataDDMMYYYY(dataJornada),
         data_limit_apostes: new Date(dataLimit).toISOString(),
         lligues: lliguesSeleccionades,
-        partits: partits.map((p,i) => ({
-          numero: i+1,
-          idLeague: Number(p.idLeague),
-          local: p.local,
-          visitant: p.visitant,
-        })),
-      });
-      setMissatge(`S’ha creat la jornada ${resposta.jornada.numero_jornada} de «${resposta.jornada.temporada}» i ja accepta apostes fins al termini indicat.`);
+        partits: partits.map((p,i) => ({ numero: i+1, idLeague: Number(p.idLeague), local: p.local, visitant: p.visitant })),
+      };
+      if (edicioJornadaId !== null) {
+        const idEditat = edicioJornadaId;
+        const resultat = await editarJornada(idEditat, dades);
+        setMissatge(`La jornada s’ha actualitzat. Apostes afectades: ${resultat.apostes_afectades}. Recorda comunicar els canvis als participants afectats si tenen apostes.`);
+        setEdicioJornadaId(null);
+      } else {
+        const resposta = await crearJornada({ temporada_id: idTemporada, ...dades });
+        setMissatge(`S’ha creat la jornada ${resposta.jornada.numero_jornada} de «${resposta.jornada.temporada}» i ja accepta apostes fins al termini indicat.`);
+      }
       setPartits(Array.from({ length: 15 }, () => ({ idLeague: '', local: '', visitant: '' })));
       setLliguesSeleccionades([]);
       setDataJornada('');
@@ -278,12 +334,14 @@ export function GestioTab({
 
       <form className="auth-form gestio-jornada-form" onSubmit={desarJornada}>
         <section className="private-area-section">
-          <h3>Jornada</h3>
-          <p>Selecciona la temporada, la data de referència, el termini límit per apostar i les lligues.</p>
-          <label htmlFor="jornada-temporada">Temporada</label>
-          <select id="jornada-temporada" value={temporadaSeleccionada} onChange={e => setTemporadaSeleccionada(e.target.value)} required disabled={desant || !temporadaActiva}>
-            {temporades.filter(t => t.activa === 1).map(t => <option key={t.id} value={t.id}>{t.nom}</option>)}
-          </select>
+          <h3>{edicioJornadaId !== null ? 'Editar jornada' : 'Jornada'}</h3>
+          <p>{edicioJornadaId !== null ? 'Modifica les dades de la jornada seleccionada.' : 'Selecciona la temporada, la data de referència, el termini límit per apostar i les lligues.'}</p>
+          {edicioJornadaId === null && <>
+            <label htmlFor="jornada-temporada">Temporada</label>
+            <select id="jornada-temporada" value={temporadaSeleccionada} onChange={e => setTemporadaSeleccionada(e.target.value)} required disabled={desant || !temporadaActiva}>
+              {temporades.filter(t => t.activa === 1).map(t => <option key={t.id} value={t.id}>{t.nom}</option>)}
+            </select>
+          </>}
           <label htmlFor="jornada-data">Data de la jornada</label>
           <input id="jornada-data" type="date" value={dataJornada} onChange={e => setDataJornada(e.target.value)} required disabled={desant} />
           <label htmlFor="jornada-limit">Data i hora límit per fer apostes</label>
@@ -330,7 +388,10 @@ export function GestioTab({
               );
             })}
           </div>
-          <button type="submit" className="auth-primary-button" disabled={desant || carregant || !temporadaActiva}>{desant ? 'Desant…' : 'Crear jornada'}</button>
+          <div className="gestio-jornada-actions">
+            <button type="submit" className="auth-primary-button" disabled={desant || carregant || (edicioJornadaId === null && !temporadaActiva)}>{desant ? 'Desant…' : edicioJornadaId !== null ? 'Desar canvis' : 'Crear jornada'}</button>
+            {edicioJornadaId !== null && <button type="button" className="auth-secondary-button" onClick={cancel·larEdicioJornada} disabled={desant}>Cancel·lar edició</button>}
+          </div>
         </section>
       </form>
 
@@ -344,7 +405,13 @@ export function GestioTab({
                   <strong>{j.temporada} · Jornada {j.numero_jornada}</strong>
                   <small>{j.data_jornada} · Límit: {new Date(j.data_limit_apostes).toLocaleString('ca-ES')}</small>
                 </div>
-                <span className={`gestio-jornada-status ${j.estat}`}>{j.estat} · {j.total_apostes} apostes</span>
+                <div className="gestio-jornada-controls">
+                  <span className={`gestio-jornada-status ${j.estat}`}>{({ creada: 'Creada', publicada: 'Publicada', en_joc: 'En joc', finalitzada: 'Finalitzada' } as Record<string,string>)[j.estat] ?? j.estat} · {j.total_apostes ?? 0} apostes</span>
+                  <div className="gestio-jornada-actions">
+                    {j.estat !== 'finalitzada' && <button type="button" className="auth-secondary-button" onClick={() => iniciarEdicioJornada(j)} disabled={desant}>Editar</button>}
+                    {j.estat !== 'finalitzada' && <button type="button" className="auth-secondary-button gestio-delete-button" onClick={() => void esborrarJornada(j)} disabled={desant}>Eliminar</button>}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
