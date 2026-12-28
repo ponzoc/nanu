@@ -1,0 +1,30 @@
+name: Desplegar Worker de proves de NANU
+
+on:
+  push:
+    branches:
+      - fase-06-gestio-temporades-jornades
+    paths:
+      - 'worker/**'
+      - '.github/workflows/deploy-worker-proves.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-proves:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtenir el codi
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Desplegar exclusivament a nanu-api-proves
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: bc35bb9ee93beeed8d0273769a2c3194
+        run: npx --yes wrangler@4 deploy --config wrangler.toml --env proves
