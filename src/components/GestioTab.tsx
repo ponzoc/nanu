@@ -211,7 +211,7 @@ export function GestioTab({
     if (!confirmacio) return;
     const codi = window.prompt('Introdueix el codi TOTP de 6 xifres per autoritzar l’eliminació:');
     if (codi === null) return;
-    if (!/^\\d{6}$/.test(codi.trim())) { setError('El codi TOTP ha de tenir exactament 6 xifres.'); return; }
+    if (!/^\d{6}$/.test(codi.trim())) { setError('El codi TOTP ha de tenir exactament 6 xifres.'); return; }
     setDesant(true); setError(null); setMissatge(null);
     try {
       await eliminarJornada(j.id, codi.trim());
