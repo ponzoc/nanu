@@ -4,6 +4,8 @@ import type {
   PartitGestio,
   RespostaLlistaJornades,
   RespostaLlistaTemporades,
+  ResultatPartitGestio,
+  ResultatsJornadaGestio,
   TemporadaGestio,
 } from '../auth';
 
@@ -21,6 +23,8 @@ interface GestioTabProps {
   }) => Promise<{ jornada: JornadaGestio }>;
   editarJornada: (id: number, dades: { data_jornada: string; data_limit_apostes: string; lligues: number[]; partits: PartitGestio[] }) => Promise<{ jornada_actualitzada: true; apostes_afectades: number }>;
   eliminarJornada: (id: number, codi: string) => Promise<{ jornada_eliminada: true }>;
+  llistarResultatsJornada: (id: number) => Promise<{ resultats: ResultatsJornadaGestio }>;
+  desarResultatsJornada: (id: number, resultats: ResultatsJornadaGestio) => Promise<{ resultats_desar: true; sincronitzacio_fitxer: boolean }>;
 }
 
 interface Lliga {
@@ -71,6 +75,8 @@ export function GestioTab({
   crearJornada,
   editarJornada,
   eliminarJornada,
+  llistarResultatsJornada,
+  desarResultatsJornada,
 }: GestioTabProps) {
   const [temporades, setTemporades] = useState<TemporadaGestio[]>([]);
   const [jornades, setJornades] = useState<JornadaGestio[]>([]);
@@ -92,6 +98,55 @@ export function GestioTab({
   const [desant, setDesant] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missatge, setMissatge] = useState<string | null>(null);
+  const [jornadaResultatsId, setJornadaResultatsId] = useState<number | null>(null);
+  const [resultatsEdicio, setResultatsEdicio] = useState<ResultatsJornadaGestio | null>(null);
+  const [carregantResultats, setCarregantResultats] = useState(false);
+  const [desantResultats, setDesantResultats] = useState(false);
+
+
+  async function obrirRevisioResultats(jornada: JornadaGestio) {
+    setError(null);
+    setMissatge(null);
+    setJornadaResultatsId(jornada.id);
+    setResultatsEdicio(null);
+    setCarregantResultats(true);
+    try {
+      const resposta = await llistarResultatsJornada(jornada.id);
+      setResultatsEdicio(resposta.resultats);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No s’han pogut carregar els resultats de la jornada.');
+      setJornadaResultatsId(null);
+    } finally {
+      setCarregantResultats(false);
+    }
+  }
+
+  function actualitzarResultatPartit(numero: number, canvi: Partial<ResultatPartitGestio>) {
+    setResultatsEdicio(actual => actual ? ({
+      ...actual,
+      partits: actual.partits.map(p => p.numero === numero ? { ...p, ...canvi } : p),
+    }) : actual);
+  }
+
+  async function desarResultats() {
+    if (jornadaResultatsId === null || !resultatsEdicio) return;
+    setError(null);
+    setMissatge(null);
+    setDesantResultats(true);
+    try {
+      const resposta = await desarResultatsJornada(jornadaResultatsId, resultatsEdicio);
+      setMissatge(resposta.sincronitzacio_fitxer
+        ? 'Els resultats s’han desat. La sincronització amb resultats.json i la publicació de la web s’estan executant.'
+        : 'Els resultats corregits s’han desat a D1. resultats.json ja correspon a una altra jornada i no s’ha modificat.');
+      await carregarDades();
+      setJornadaResultatsId(null);
+      setResultatsEdicio(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No s’han pogut desar els resultats.');
+    } finally {
+      setDesantResultats(false);
+    }
+  }
 
   async function carregarDades() {
     setCarregant(true);
@@ -409,6 +464,7 @@ export function GestioTab({
                 <div className="gestio-jornada-controls">
                   <span className={`gestio-jornada-status ${j.estat}`}>{({ creada: 'Creada', publicada: 'Publicada', en_joc: 'En joc', finalitzada: 'Finalitzada' } as Record<string,string>)[j.estat] ?? j.estat} · {j.total_apostes ?? 0} apostes</span>
                   <div className="gestio-jornada-actions">
+                    {(j.estat === 'en_joc' || j.estat === 'finalitzada') && <button type="button" className="auth-primary-button" onClick={() => void obrirRevisioResultats(j)} disabled={desant || desantResultats || carregantResultats}>Revisar resultats</button>}
                     {j.estat !== 'finalitzada' && <button type="button" className="auth-secondary-button" onClick={() => iniciarEdicioJornada(j)} disabled={desant}>Editar</button>}
                     {j.estat !== 'finalitzada' && <button type="button" className="auth-secondary-button gestio-delete-button" onClick={() => void esborrarJornada(j)} disabled={desant}>Eliminar</button>}
                   </div>
@@ -418,6 +474,47 @@ export function GestioTab({
           </div>
         )}
       </section>
+
+      {jornadaResultatsId !== null && (
+        <section className="private-area-section gestio-resultats-editor" aria-label="Revisió de resultats">
+          <div className="private-area-heading">
+            <div>
+              <h3>Revisar resultats · Jornada {jornades.find(j => j.id === jornadaResultatsId)?.numero_jornada}</h3>
+              <p>Edita el marcador i l’estat dels partits. Els resultats d’una jornada finalitzada també queden consolidats a D1.</p>
+            </div>
+            <button type="button" className="auth-secondary-button" onClick={() => { setJornadaResultatsId(null); setResultatsEdicio(null); }} disabled={desantResultats}>Tancar</button>
+          </div>
+          {carregantResultats && <p className="status-msg">Carregant resultats…</p>}
+          {resultatsEdicio && (
+            <>
+              <div className="gestio-resultats-list">
+                {resultatsEdicio.partits.map(p => (
+                  <div className="gestio-resultat-item" key={p.numero}>
+                    <strong>{p.numero}. {p.local} – {p.visitant}</strong>
+                    <label>
+                      Estat
+                      <select value={p.strStatus ?? 'NS'} onChange={e => actualitzarResultatPartit(p.numero, { strStatus: e.target.value })} disabled={desantResultats}>
+                        {['NS','1H','HT','2H','ET','AET','PEN','FT','AP','AWD','WO','PST','POSTP','CANC','ABD'].map(estat => <option key={estat} value={estat}>{estat}</option>)}
+                      </select>
+                    </label>
+                    <label>
+                      Gols local
+                      <input type="number" min="0" max="99" value={p.intHomeScore ?? ''} onChange={e => actualitzarResultatPartit(p.numero, { intHomeScore: e.target.value === '' ? null : Number(e.target.value) })} disabled={desantResultats} />
+                    </label>
+                    <label>
+                      Gols visitant
+                      <input type="number" min="0" max="99" value={p.intAwayScore ?? ''} onChange={e => actualitzarResultatPartit(p.numero, { intAwayScore: e.target.value === '' ? null : Number(e.target.value) })} disabled={desantResultats} />
+                    </label>
+                  </div>
+                ))}
+              </div>
+              <div className="gestio-jornada-actions">
+                <button type="button" className="auth-primary-button" onClick={() => void desarResultats()} disabled={desantResultats || carregantResultats}>{desantResultats ? 'Desant…' : 'Desar resultats'}</button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </section>
   );
 }
