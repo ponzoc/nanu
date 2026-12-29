@@ -24,7 +24,7 @@ interface GestioTabProps {
   editarJornada: (id: number, dades: { data_jornada: string; data_limit_apostes: string; lligues: number[]; partits: PartitGestio[] }) => Promise<{ jornada_actualitzada: true; apostes_afectades: number }>;
   eliminarJornada: (id: number, codi: string) => Promise<{ jornada_eliminada: true }>;
   llistarResultatsJornada: (id: number) => Promise<{ resultats: ResultatsJornadaGestio }>;
-  desarResultatsJornada: (id: number, resultats: ResultatsJornadaGestio) => Promise<{ resultats_desar: true; sincronitzacio_fitxer: boolean }>;
+  desarResultatsJornada: (id: number, resultats: ResultatsJornadaGestio) => Promise<{ resultats_desar: true; sincronitzacio_fitxer: boolean; avis_sincronitzacio: string | null; dataActualitzacio: string }>;
 }
 
 interface Lliga {
