@@ -24,7 +24,6 @@ concurrency:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   execute-actions:
@@ -42,8 +41,7 @@ jobs:
           INPUT_ISTEST: ${{ inputs.isTest }}
           INPUT_PAYLOAD: ${{ inputs.payload }}
         run: node scripts/cronActions.mjs
-      - name: Desar canvis i republicar web si hi ha novetats
-        env:
+      - name: Desar canvis si hi ha novetats
         run: |
           if [ -n "$(git status --porcelain public/data/resultats.json public/data/ranquing.json public/data/dbTeams.json)" ]; then
             git config user.name "github-actions[bot]"
