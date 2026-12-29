@@ -2047,10 +2047,16 @@ async function actualitzarEstatsJornades(env) {
 
 export default {
   async scheduled(controller, env) {
-    if (controller.cron !== "1 * * * *") return;
+    if (!["1 * * * *", "*/15 * * * *"].includes(controller.cron)) return;
+    console.log(JSON.stringify({
+      event: "inici_actualitzacio_estats_jornades",
+      cron: controller.cron,
+      scheduled_time: new Date(controller.scheduledTime).toISOString()
+    }));
     const resultat = await actualitzarEstatsJornades(env);
     console.log(JSON.stringify({
       event: "actualitzacio_estats_jornades",
+      cron: controller.cron,
       scheduled_time: new Date(controller.scheduledTime).toISOString(),
       ...resultat
     }));
