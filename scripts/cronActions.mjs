@@ -10,7 +10,7 @@ const DB_LEAGUES_PATH = resolve('public/data/dbLeagues.json');
 const DB_TEAMS_PATH = resolve('public/data/dbTeams.json');
 
 // FT=Final Time, AET=After Extra Time, PEN=After Penalty, AWD=Technical Loss, WO=WalkOver
-const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN', 'AWD', 'WO']);
+const FINISHED_STATUSES = new Set(['FT', 'AET', 'PEN', 'AP', 'AWD', 'WO']);
 const VALID_SIGNES_1_14 = new Set(['1', 'X', '2']);
 const PLENO_15_REGEX = /^\d{1,2}-\d{1,2}$/;
 
