@@ -1750,6 +1750,8 @@ function normalitzarEquip(valor) {
 
 function resultatsDeJornada(dades, jornada) {
   if (!dades || dades.dataJornada !== jornada.data_jornada ||
+      (dades.temporadaId !== undefined && Number(dades.temporadaId) !== Number(jornada.temporada_id)) ||
+      (dades.numeroJornada !== undefined && Number(dades.numeroJornada) !== Number(jornada.numero_jornada)) ||
       !Array.isArray(dades.partits) || dades.partits.length !== 15) return null;
   let configurats;
   try { configurats = JSON.parse(jornada.partits_json); } catch { return null; }
@@ -1850,7 +1852,7 @@ async function gestionarLlegirResultatsJornada(request, env, idRaw) {
   if (auth.error) return auth.error;
   if (request.method !== "GET" || !/^\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
   const jornada = await env.NANU_DB.prepare(
-    "SELECT id, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
+    "SELECT id, temporada_id, numero_jornada, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
   ).bind(Number(idRaw)).first();
   if (!jornada) return respostaJSON({ error: "No s'ha trobat la jornada" }, 404);
   if (!["en_joc", "finalitzada"].includes(jornada.estat_cicle)) {
@@ -1863,6 +1865,7 @@ async function gestionarLlegirResultatsJornada(request, env, idRaw) {
     if (!fila) return respostaJSON({ error: "La jornada finalitzada encara no té resultats consolidats a D1" }, 409);
     try {
       return respostaJSON({ resultats: {
+        temporadaId: Number(jornada.temporada_id), numeroJornada: Number(jornada.numero_jornada),
         dataJornada: jornada.data_jornada, publicat: Number(fila.publicat) === 1,
         dataActualitzacio: fila.data_actualitzacio, partits: JSON.parse(fila.partits_json)
       }});
@@ -1881,7 +1884,7 @@ async function gestionarDesarResultatsJornada(request, env, idRaw) {
   const lectura = await llegirJSON(request, 30000);
   if (lectura.error) return lectura.error;
   const jornada = await env.NANU_DB.prepare(
-    "SELECT id, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
+    "SELECT id, temporada_id, numero_jornada, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
   ).bind(Number(idRaw)).first();
   if (!jornada) return respostaJSON({ error: "No s'ha trobat la jornada" }, 404);
   if (!["en_joc", "finalitzada"].includes(jornada.estat_cicle)) {
@@ -1923,8 +1926,8 @@ async function gestionarDesarResultatsJornada(request, env, idRaw) {
   const dadesActuals = await llegirResultatsJornada(env);
   const coincideixFitxer = resultatsDeJornada(dadesActuals, jornada) !== null;
   const dades = {
-    ...(dadesActuals?.temporadaId !== undefined ? { temporadaId: dadesActuals.temporadaId } : {}),
-    ...(dadesActuals?.numeroJornada !== undefined ? { numeroJornada: dadesActuals.numeroJornada } : {}),
+    temporadaId: Number(dadesActuals?.temporadaId ?? jornada.temporada_id),
+    numeroJornada: Number(dadesActuals?.numeroJornada ?? jornada.numero_jornada),
     publicat: true, dataJornada: jornada.data_jornada,
     dataActualitzacio: new Date().toISOString(), partits
   };
@@ -1959,7 +1962,7 @@ async function actualitzarEstatsJornades(env) {
 
   const dades = await llegirResultatsJornada(env);
   const candidates = await env.NANU_DB.prepare(`
-    SELECT id, data_jornada, partits_json, estat_cicle
+    SELECT id, temporada_id, numero_jornada, data_jornada, partits_json, estat_cicle
     FROM jornades WHERE estat_cicle IN ('publicada','en_joc')
   `).all();
   let jornadesEnJoc = 0;
