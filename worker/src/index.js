@@ -1790,7 +1790,7 @@ async function actualitzarEstatsJornades(env) {
               const inici = Date.parse(p.dataInici || "");
               const estat = String(p.strStatus || "NS").trim().toUpperCase();
               return Number.isFinite(inici) && inici <= ara &&
-                !["NS", "TBD", "POSTP", "CANC"].includes(estat);
+                !["NS", "TBD", "POSTP", "POSTPONED", "CANC", "CANCELED", "CANCELLED"].includes(estat);
             });
             if (!haComencat) continue;
             const canvi = await env.NANU_DB.prepare(`
