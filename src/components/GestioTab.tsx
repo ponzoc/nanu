@@ -144,11 +144,9 @@ export function GestioTab({
     try {
       const resposta = await desarResultatsJornada(jornadaResultatsId, resultatsEdicio);
       setMissatge(resposta.sincronitzacio_fitxer
-        ? 'Els resultats s’han desat. La sincronització amb resultats.json i la publicació de la web s’estan executant.'
-        : 'Els resultats corregits s’han desat a D1. resultats.json ja correspon a una altra jornada i no s’ha modificat.');
+        ? 'La petició s’ha acceptat. GitHub Actions està actualitzant el fitxer de resultats de la jornada; aquesta resposta encara no confirma que la sincronització hagi acabat. Mantén aquesta secció oberta i torna a carregar els resultats per comprovar-ho.'
+        : 'Els resultats corregits s’han desat a D1. El fitxer JSON no correspon a aquesta jornada i no s’ha modificat.');
       await carregarDades();
-      setJornadaResultatsId(null);
-      setResultatsEdicio(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No s’han pogut desar els resultats.');
     } finally {
