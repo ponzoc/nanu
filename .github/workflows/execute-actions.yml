@@ -17,6 +17,16 @@ on:
         required: false
         default: 'false'
         type: string
+      payload:
+        description: 'Dades de resultats manuals en format JSON'
+        required: false
+        default: ''
+        type: string
+      resultatsFile:
+        description: 'Fitxer de resultats actiu'
+        required: false
+        default: 'resultats.json'
+        type: string
 
 permissions:
   contents: write
