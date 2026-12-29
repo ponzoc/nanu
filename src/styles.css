@@ -1407,3 +1407,41 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+
+/* Estil unificat dels botons de la pestanya Gestió. */
+.private-area .auth-primary-button,
+.private-area .auth-secondary-button,
+.private-area .gestio-delete-button {
+  border: 1px solid var(--quiniela-red-dark);
+  background: var(--quiniela-red-dark);
+  color: #fff;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+}
+
+.private-area .auth-primary-button:hover:not(:disabled),
+.private-area .auth-secondary-button:hover:not(:disabled),
+.private-area .gestio-delete-button:hover:not(:disabled) {
+  border-color: #e58b90;
+  background: #e58b90;
+  color: #fff;
+}
+
+.private-area .auth-primary-button:active:not(:disabled),
+.private-area .auth-secondary-button:active:not(:disabled),
+.private-area .gestio-delete-button:active:not(:disabled) {
+  border-color: #650d13;
+  background: #650d13;
+  transform: translateY(1px);
+}
+
+.private-area .auth-primary-button:focus-visible,
+.private-area .auth-secondary-button:focus-visible,
+.private-area .gestio-delete-button:focus-visible {
+  outline: 3px solid rgba(179, 27, 36, 0.25);
+  outline-offset: 2px;
+}
+
+.gestio-jornada-actions {
+  justify-content: flex-end;
+}
