@@ -1498,8 +1498,11 @@ async function gestionarCrearTemporada(request, env) {
   }
 
   await env.NANU_DB.prepare(`
-    UPDATE jornades SET estat='tancada'
-    WHERE estat='oberta' AND datetime(data_limit_apostes)<=CURRENT_TIMESTAMP
+    UPDATE jornades
+    SET estat='publicada', estat_cicle='publicada',
+        data_publicacio=COALESCE(data_publicacio, CURRENT_TIMESTAMP)
+    WHERE estat_cicle='creada'
+      AND datetime(data_limit_apostes)<=CURRENT_TIMESTAMP
       AND temporada_id IN (SELECT id FROM temporades WHERE activa=1)
   `).run();
   const jornadaPendent = await env.NANU_DB.prepare(`
@@ -1512,7 +1515,17 @@ async function gestionarCrearTemporada(request, env) {
   const duplicada = await env.NANU_DB.prepare("SELECT id FROM temporades WHERE nom=? COLLATE NOCASE LIMIT 1").bind(nom).first();
   if (duplicada) return respostaJSON({ error: "Ja existeix una temporada amb aquest nom" }, 409);
 
-  const nomHistoric = `historic_${nom.replace(/ /g, "_")}`;
+  const temporadaAnterior = await env.NANU_DB.prepare(
+    "SELECT id, nom FROM temporades WHERE activa=1 LIMIT 1"
+  ).first();
+  const nomTemporadaHistoric = temporadaAnterior?.nom ||
+    textGestio(lectura.cos?.nom_temporada_historic, 80);
+  if (!nomTemporadaHistoric) {
+    return respostaJSON({
+      error: "Indica el nom de la temporada a què pertany el rànquing que s'arxivarà."
+    }, 400);
+  }
+  const nomHistoric = `historic_${nomTemporadaHistoric.replace(/ /g, "_")}`;
   let temporadaId;
   try {
     const insert = await env.NANU_DB.prepare("INSERT INTO temporades (nom, activa) VALUES (?, 0)").bind(nom).run();
@@ -1557,14 +1570,14 @@ async function gestionarCanviarNomTemporada(request, env) {
   const nom = textGestio(lectura.cos?.nom, 80);
   if (!Number.isSafeInteger(id) || id < 1 || !nom) return respostaJSON({ error: "Identificador o nom de temporada no vàlid" }, 400);
   try {
-    const resultats = await env.NANU_DB.batch([
-      env.NANU_DB.prepare("UPDATE temporades SET nom=? WHERE id=?").bind(nom,id),
-      env.NANU_DB.prepare("UPDATE temporada_historics SET nom=? WHERE temporada_id=?")
-        .bind(`historic_${nom.replace(/ /g, "_")}`, id)
-    ]);
-    if ((resultats[0]?.meta?.changes || 0) !== 1) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
+    const resultat = await env.NANU_DB.prepare(
+      "UPDATE temporades SET nom=? WHERE id=?"
+    ).bind(nom, id).run();
+    if ((resultat.meta?.changes || 0) !== 1) {
+      return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
+    }
   } catch {
-    return respostaJSON({ error: "Ja existeix una temporada amb aquest nom o no s'ha pogut actualitzar l'històric." }, 409);
+    return respostaJSON({ error: "Ja existeix una temporada amb aquest nom." }, 409);
   }
   return respostaJSON({ nom_actualitzat: true, temporada_id: id, nom });
 }
@@ -1621,8 +1634,11 @@ async function gestionarCrearJornada(request, env) {
   if (!temporada) return respostaJSON({ error: "No s'ha trobat la temporada" }, 404);
   if (Number(temporada.activa) !== 1) return respostaJSON({ error: "Només es poden crear jornades a la temporada activa" }, 409);
   await env.NANU_DB.prepare(`
-    UPDATE jornades SET estat='tancada'
-    WHERE temporada_id=? AND estat='oberta' AND datetime(data_limit_apostes)<=CURRENT_TIMESTAMP
+    UPDATE jornades
+    SET estat='publicada', estat_cicle='publicada',
+        data_publicacio=COALESCE(data_publicacio, CURRENT_TIMESTAMP)
+    WHERE temporada_id=? AND estat_cicle='creada'
+      AND datetime(data_limit_apostes)<=CURRENT_TIMESTAMP
   `).bind(temporadaId).run();
   const oberta = await env.NANU_DB.prepare("SELECT id FROM jornades WHERE temporada_id=? AND estat='oberta' LIMIT 1").bind(temporadaId).first();
   if (oberta) return respostaJSON({ error: "Aquesta temporada ja té una jornada oberta" }, 409);
@@ -1633,7 +1649,7 @@ async function gestionarCrearJornada(request, env) {
       INSERT INTO jornades (temporada_id, numero_jornada, data_jornada, data_limit_apostes, lligues_json, partits_json, estat, estat_cicle)
       VALUES (?, ?, ?, ?, ?, ?, 'oberta', 'creada')
     `).bind(temporadaId, numeroJornada, dataJornada, new Date(dataLimit).toISOString(), JSON.stringify(lligues), JSON.stringify(partits)).run();
-    return respostaJSON({ jornada_creada: true, jornada: { id: Number(insert.meta?.last_row_id), temporada_id: temporadaId, temporada: temporada.nom, numero_jornada: numeroJornada, data_jornada: dataJornada, data_limit_apostes: new Date(dataLimit).toISOString(), lligues, partits, estat: "oberta" } }, 201);
+    return respostaJSON({ jornada_creada: true, jornada: { id: Number(insert.meta?.last_row_id), temporada_id: temporadaId, temporada: temporada.nom, numero_jornada: numeroJornada, data_jornada: dataJornada, data_limit_apostes: new Date(dataLimit).toISOString(), lligues, partits, estat: "creada" } }, 201);
   } catch {
     return respostaJSON({ error: "No s'ha pogut crear la jornada. Potser ja existeix una jornada oberta o hi ha un conflicte de numeració." }, 409);
   }
@@ -1730,22 +1746,81 @@ async function gestionarEliminarJornada(request, env, idRaw) {
   return respostaJSON({ jornada_eliminada: true });
 }
 
+async function actualitzarEstatsJornades(env) {
+  const publicacio = await env.NANU_DB.prepare(`
+    UPDATE jornades
+    SET estat='publicada',
+        estat_cicle='publicada',
+        data_publicacio=COALESCE(data_publicacio, CURRENT_TIMESTAMP)
+    WHERE estat_cicle='creada'
+      AND datetime(data_limit_apostes) <= datetime('now')
+  `).run();
+
+  let jornadesEnJoc = 0;
+  if (typeof env.JORNADA_RESULTATS_URL === "string" && env.JORNADA_RESULTATS_URL) {
+    try {
+      const response = await fetch(env.JORNADA_RESULTATS_URL, {
+        headers: { Accept: "application/json" }
+      });
+      if (response.ok) {
+        const dades = await response.json();
+        if (Array.isArray(dades?.partits) && dades.partits.length === 15) {
+          const normalitzar = valor => String(valor || "")
+            .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+            .toLocaleLowerCase("ca").replace(/[^a-z0-9]/g, "");
+          const candidates = await env.NANU_DB.prepare(`
+            SELECT id, data_jornada, partits_json
+            FROM jornades WHERE estat_cicle='publicada'
+          `).all();
+          const ara = Date.now();
+          for (const jornada of candidates.results || []) {
+            if (jornada.data_jornada !== dades.dataJornada) continue;
+            let partitsConfigurats;
+            try { partitsConfigurats = JSON.parse(jornada.partits_json); } catch { continue; }
+            if (!Array.isArray(partitsConfigurats) || partitsConfigurats.length !== 15) continue;
+            const mapResultats = new Map(dades.partits.map(p => [Number(p.numero), p]));
+            const coincideixen = partitsConfigurats.every(p => {
+              const resultat = mapResultats.get(Number(p.numero));
+              return resultat &&
+                normalitzar(p.local) === normalitzar(resultat.local) &&
+                normalitzar(p.visitant) === normalitzar(resultat.visitant);
+            });
+            if (!coincideixen) continue;
+            const haComencat = dades.partits.some(p => {
+              const inici = Date.parse(p.dataInici || "");
+              const estat = String(p.strStatus || "NS").trim().toUpperCase();
+              return Number.isFinite(inici) && inici <= ara &&
+                !["NS", "TBD", "POSTP", "CANC"].includes(estat);
+            });
+            if (!haComencat) continue;
+            const canvi = await env.NANU_DB.prepare(`
+              UPDATE jornades SET estat_cicle='en_joc'
+              WHERE id=? AND estat_cicle='publicada'
+            `).bind(jornada.id).run();
+            jornadesEnJoc += canvi.meta?.changes || 0;
+          }
+        }
+      } else {
+        console.warn(JSON.stringify({ event: "consulta_resultats_fallida", status: response.status }));
+      }
+    } catch (error) {
+      console.warn(JSON.stringify({ event: "consulta_resultats_error", message: String(error?.message || error) }));
+    }
+  }
+  return {
+    jornades_publicades: publicacio.meta?.changes || 0,
+    jornades_en_joc: jornadesEnJoc
+  };
+}
+
 export default {
   async scheduled(controller, env) {
     if (controller.cron !== "1 * * * *") return;
-    const resultat = await env.NANU_DB.prepare(`
-      UPDATE jornades
-      SET estat='publicada',
-          estat_cicle='publicada',
-          data_publicacio=CURRENT_TIMESTAMP
-      WHERE estat='oberta'
-        AND estat_cicle='creada'
-        AND datetime(data_limit_apostes) <= datetime('now')
-    `).run();
+    const resultat = await actualitzarEstatsJornades(env);
     console.log(JSON.stringify({
-      event: "publicacio_jornades",
+      event: "actualitzacio_estats_jornades",
       scheduled_time: new Date(controller.scheduledTime).toISOString(),
-      jornades_publicades: resultat.meta?.changes || 0
+      ...resultat
     }));
   },
   async fetch(request, env) {
