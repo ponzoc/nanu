@@ -112,7 +112,15 @@ export function GestioTab({
     setCarregantResultats(true);
     try {
       const resposta = await llistarResultatsJornada(jornada.id);
-      setResultatsEdicio(resposta.resultats);
+      setResultatsEdicio({
+        ...resposta.resultats,
+        partits: resposta.resultats.partits.map(p => ({
+          ...p,
+          strStatus: p.strStatus ?? 'NS',
+          intHomeScore: typeof p.intHomeScore === 'number' ? p.intHomeScore : null,
+          intAwayScore: typeof p.intAwayScore === 'number' ? p.intAwayScore : null,
+        })),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No s’han pogut carregar els resultats de la jornada.');
       setJornadaResultatsId(null);
