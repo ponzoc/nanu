@@ -308,6 +308,7 @@ export function validateResultats(raw: unknown): ValidationResult<ResultatsJorna
     ok: true,
     data: {
       publicat,
+      finalitzada: raw.finalitzada === true,
       dataJornada,
       dataActualitzacio,
       partits,
