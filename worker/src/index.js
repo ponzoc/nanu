@@ -1482,6 +1482,7 @@ async function gestionarCrearTemporada(request, env) {
 
   const historic = lectura.cos?.ranquing_historic;
   if (!historic || typeof historic !== "object" || Array.isArray(historic) ||
+      typeof historic.nom_temporada !== "string" || !textGestio(historic.nom_temporada, 80) ||
       !Array.isArray(historic.participants) || historic.participants.length > 100) {
     return respostaJSON({ error: "No s'ha pogut recuperar el rànquing anterior. Actualitza la pantalla i torna-ho a provar." }, 400);
   }
@@ -1518,14 +1519,7 @@ async function gestionarCrearTemporada(request, env) {
   const temporadaAnterior = await env.NANU_DB.prepare(
     "SELECT id, nom FROM temporades WHERE activa=1 LIMIT 1"
   ).first();
-  const nomTemporadaHistoric = temporadaAnterior?.nom ||
-    textGestio(lectura.cos?.nom_temporada_historic, 80) ||
-    textGestio(historic?.nom_temporada, 80);
-  if (!nomTemporadaHistoric) {
-    return respostaJSON({
-      error: "Indica el nom de la temporada a què pertany el rànquing que s'arxivarà."
-    }, 400);
-  }
+  const nomTemporadaHistoric = textGestio(historic.nom_temporada, 80);
   const nomHistoric = `historic_${nomTemporadaHistoric.replace(/ /g, "_")}`;
   let temporadaId;
   try {
@@ -1790,8 +1784,8 @@ async function actualitzarEstatsJornades(env) {
             const haComencat = dades.partits.some(p => {
               const inici = Date.parse(p.dataInici || "");
               const estat = String(p.strStatus || "NS").trim().toUpperCase();
-              return Number.isFinite(inici) && inici <= ara &&
-                !["NS", "TBD", "POSTP", "POSTPONED", "CANC", "CANCELED", "CANCELLED"].includes(estat);
+              const estatPrevi = ["NS", "NOT STARTED", "TBD", "POSTP", "POSTPONED", "CANC", "CANCELED", "CANCELLED"];
+              return Number.isFinite(inici) && inici <= ara && !estatPrevi.includes(estat);
             });
             if (!haComencat) continue;
             const canvi = await env.NANU_DB.prepare(`
