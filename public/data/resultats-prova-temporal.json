@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "30/12/2026",
-  "dataActualitzacio": "2026-12-29T21:41:49.612Z",
+  "dataActualitzacio": "2026-12-29T21:45:29.755Z",
   "partits": [
     {
       "numero": 1,
@@ -156,5 +156,5 @@
   ],
   "temporadaId": 1,
   "numeroJornada": 1,
-  "finalitzada": false
+  "finalitzada": true
 }
