@@ -1845,7 +1845,7 @@ async function enviarResultatsGitHub(env, dades) {
 async function gestionarLlegirResultatsJornada(request, env, idRaw) {
   const auth = await autoritzarAdministrador(request, env);
   if (auth.error) return auth.error;
-  if (request.method !== "GET" || !/^\\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  if (request.method !== "GET" || !/^\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
   const jornada = await env.NANU_DB.prepare(
     "SELECT id, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
   ).bind(Number(idRaw)).first();
@@ -1874,7 +1874,7 @@ async function gestionarLlegirResultatsJornada(request, env, idRaw) {
 async function gestionarDesarResultatsJornada(request, env, idRaw) {
   const auth = await autoritzarAdministrador(request, env);
   if (auth.error) return auth.error;
-  if (request.method !== "POST" || !/^\\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  if (request.method !== "POST" || !/^\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
   const lectura = await llegirJSON(request, 30000);
   if (lectura.error) return lectura.error;
   const jornada = await env.NANU_DB.prepare(
