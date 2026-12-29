@@ -2006,7 +2006,7 @@ async function actualitzarEstatsJornades(env) {
             partits_json=excluded.partits_json, publicat=1, data_actualitzacio=CURRENT_TIMESTAMP
         `).bind(jornada.id, JSON.stringify(consolidats)),
         env.NANU_DB.prepare(`
-          UPDATE jornades SET estat='finalitzada', estat_cicle='finalitzada'
+          UPDATE jornades SET estat='publicada', estat_cicle='finalitzada'
           WHERE id=? AND estat_cicle='en_joc'
         `).bind(jornada.id)
       ]);
