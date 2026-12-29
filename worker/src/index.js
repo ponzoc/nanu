@@ -1866,7 +1866,7 @@ async function gestionarLlegirResultatsJornada(request, env, idRaw) {
     try {
       return respostaJSON({ resultats: {
         temporadaId: Number(jornada.temporada_id), numeroJornada: Number(jornada.numero_jornada),
-        dataJornada: jornada.data_jornada, publicat: Number(fila.publicat) === 1,
+        dataJornada: jornada.data_jornada, publicat: Number(fila.publicat) === 1, finalitzada: true,
         dataActualitzacio: fila.data_actualitzacio, partits: JSON.parse(fila.partits_json)
       }});
     } catch { return respostaJSON({ error: "Els resultats consolidats de D1 no són vàlids" }, 500); }
@@ -1928,8 +1928,8 @@ async function gestionarDesarResultatsJornada(request, env, idRaw) {
   const dades = {
     temporadaId: Number(dadesActuals?.temporadaId ?? jornada.temporada_id),
     numeroJornada: Number(dadesActuals?.numeroJornada ?? jornada.numero_jornada),
-    publicat: true, dataJornada: jornada.data_jornada,
-    dataActualitzacio: new Date().toISOString(), partits
+    publicat: true, finalitzada: jornada.estat_cicle === "finalitzada",
+    dataJornada: jornada.data_jornada, dataActualitzacio: new Date().toISOString(), partits
   };
   if (jornada.estat_cicle === "en_joc" && !coincideixFitxer) {
     return respostaJSON({ error: "No es pot actualitzar resultats.json perquè ja no conté aquesta jornada" }, 409);
