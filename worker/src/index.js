@@ -1766,7 +1766,7 @@ async function actualitzarEstatsJornades(env) {
         const dades = await response.json();
         if (Array.isArray(dades?.partits) && dades.partits.length === 15) {
           const normalitzar = valor => String(valor || "")
-            .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
             .toLocaleLowerCase("ca").replace(/[^a-z0-9]/g, "");
           const candidates = await env.NANU_DB.prepare(`
             SELECT id, data_jornada, partits_json
