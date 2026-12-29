@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "30/12/2026",
-  "dataActualitzacio": "2026-12-29T21:45:29.755Z",
+  "dataActualitzacio": "2026-12-29T21:52:56.259Z",
   "partits": [
     {
       "numero": 1,
@@ -149,9 +149,9 @@
       "visitant": "Villarreal",
       "dataInici": "2026-12-30T15:05:00.000Z",
       "strStatus": "FT",
-      "intHomeScore": 1,
-      "intAwayScore": 1,
-      "signe": "1-1"
+      "intHomeScore": 2,
+      "intAwayScore": 2,
+      "signe": "2-2"
     }
   ],
   "temporadaId": 1,
