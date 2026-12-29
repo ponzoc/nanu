@@ -1965,15 +1965,14 @@ async function actualitzarEstatsJornades(env) {
   for (const jornada of candidates.results || []) {
     const resultats = resultatsDeJornada(dades, jornada);
     if (jornada.estat_cicle === "publicada") {
-      if (!resultats) continue;
       const ara = Date.now();
-      const haComencat = resultats.some(p => {
+      const haComencat = Array.isArray(resultats) && resultats.some(p => {
         const inici = Date.parse(p.dataInici || "");
         const estat = String(p.strStatus || "NS").trim().toUpperCase();
         return Number.isFinite(inici) && inici <= ara &&
           !["NS", "NOT STARTED", "TBD", "PST", "POSTP", "POSTPONED", "CANC", "CANCELED", "CANCELLED"].includes(estat);
       });
-      if (!haComencat) continue;
+      if (!haComencat && !hanPassatTresDies(jornada.data_jornada)) continue;
       const canvi = await env.NANU_DB.prepare(`
         UPDATE jornades SET estat_cicle='en_joc'
         WHERE id=? AND estat_cicle='publicada'
@@ -2011,6 +2010,18 @@ async function actualitzarEstatsJornades(env) {
           WHERE id=? AND estat_cicle='en_joc'
         `).bind(jornada.id)
       ]);
+      if (resultats) {
+        try {
+          await enviarResultatsGitHub(env, {
+            ...(dades?.temporadaId !== undefined ? { temporadaId: dades.temporadaId } : {}),
+            ...(dades?.numeroJornada !== undefined ? { numeroJornada: dades.numeroJornada } : {}),
+            publicat: true, finalitzada: true, dataJornada: jornada.data_jornada,
+            dataActualitzacio: new Date().toISOString(), partits: consolidats
+          });
+        } catch (error) {
+          console.warn(JSON.stringify({ event: "sincronitzacio_finalitzacio_fitxer_error", jornada_id: jornada.id, message: String(error?.message || error) }));
+        }
+      }
       jornadesFinalitzades += 1;
     } catch (error) {
       console.error(JSON.stringify({ event: "finalitzacio_jornada_error", jornada_id: jornada.id, message: String(error?.message || error) }));
