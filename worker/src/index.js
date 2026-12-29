@@ -1820,7 +1820,7 @@ async function llegirResultatsJornada(env) {
 async function enviarResultatsGitHub(env, dades) {
   if (!env.GITHUB_TOKEN) throw new Error("Falta configurar el secret GITHUB_TOKEN al Worker de proves.");
   const ref = typeof env.GITHUB_REF === "string" && env.GITHUB_REF.trim()
-    ? env.GITHUB_REF.trim() : "fase-06-gestio-temporades-jornades";
+    ? env.GITHUB_REF.trim() : "main";
   const response = await fetch("https://api.github.com/repos/ponzoc/nanu/actions/workflows/execute-actions.yml/dispatches", {
     method: "POST",
     headers: {
