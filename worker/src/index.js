@@ -1519,7 +1519,8 @@ async function gestionarCrearTemporada(request, env) {
     "SELECT id, nom FROM temporades WHERE activa=1 LIMIT 1"
   ).first();
   const nomTemporadaHistoric = temporadaAnterior?.nom ||
-    textGestio(lectura.cos?.nom_temporada_historic, 80);
+    textGestio(lectura.cos?.nom_temporada_historic, 80) ||
+    textGestio(historic?.nom_temporada, 80);
   if (!nomTemporadaHistoric) {
     return respostaJSON({
       error: "Indica el nom de la temporada a què pertany el rànquing que s'arxivarà."
