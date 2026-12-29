@@ -502,7 +502,7 @@ export function GestioTab({
                     <label>
                       Estat
                       <select value={p.strStatus ?? 'NS'} onChange={e => actualitzarResultatPartit(p.numero, { strStatus: e.target.value })} disabled={desantResultats}>
-                        {['NS','1H','HT','2H','ET','AET','PEN','FT','AP','AWD','WO','PST','POSTP','CANC','ABD'].map(estat => <option key={estat} value={estat}>{estat}</option>)}
+                        {['NS','TBD','1H','HT','2H','ET','AET','PEN','FT','AP','AWD','WO','PST','POSTP','POSTPONED','SUSP','CANC','CANCELED','CANCELLED','ABD'].map(estat => <option key={estat} value={estat}>{estat}</option>)}
                       </select>
                     </label>
                     <label>
