@@ -453,13 +453,13 @@ export function useAutenticacio() {
     });
   }, []);
 
-  const crearTemporada = useCallback(async (nom: string, nomTemporadaHistoric: string | null, ranquingHistoric: unknown): Promise<{ temporada: TemporadaGestio }> => {
+  const crearTemporada = useCallback(async (nom: string, ranquingHistoric: unknown): Promise<{ temporada: TemporadaGestio }> => {
     const token = tokenRef.current;
     if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
     return peticioJSON('/auth/admin/temporades', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ nom, nom_temporada_historic: nomTemporadaHistoric, ranquing_historic: ranquingHistoric }),
+      body: JSON.stringify({ nom, ranquing_historic: ranquingHistoric }),
     });
   }, []);
 
