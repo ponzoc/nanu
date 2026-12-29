@@ -517,6 +517,10 @@ export function GestioTab({
               </div>
               <div className="gestio-jornada-actions">
                 <button type="button" className="auth-primary-button" onClick={() => void desarResultats()} disabled={desantResultats || carregantResultats}>{desantResultats ? 'Desant…' : 'Desar resultats'}</button>
+                <button type="button" className="auth-secondary-button" onClick={() => {
+                  const jornada = jornades.find(j => j.id === jornadaResultatsId);
+                  if (jornada) void obrirRevisioResultats(jornada);
+                }} disabled={desantResultats || carregantResultats}>Recarregar resultats desats</button>
               </div>
             </>
           )}
