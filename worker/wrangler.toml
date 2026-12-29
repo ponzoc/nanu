@@ -17,6 +17,7 @@ name = "nanu-api-proves"
 [env.proves.vars]
 ORIGEN_PERMES = "https://nanu-proves.pages.dev"
 JORNADA_RESULTATS_URL = "https://nanu-proves.pages.dev/data/resultats-prova-temporal.json"
+GITHUB_REF = "fase-06-gestio-temporades-jornades"
 
 [[env.proves.d1_databases]]
 binding = "NANU_DB"
