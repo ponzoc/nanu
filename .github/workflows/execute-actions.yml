@@ -52,5 +52,5 @@ jobs:
             git add public/data/resultats.json public/data/ranquing.json public/data/dbTeams.json
             git commit -m "chore: actualitza resultats oficials, dbTeams i ranquing"
             git push
-            gh workflow run deploy.yml
+            gh workflow run deploy.yml --ref "$GITHUB_REF_NAME"
           fi
