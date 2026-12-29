@@ -12,6 +12,11 @@ on:
         required: false
         default: 'false'
         type: string
+      payload:
+        description: 'Dades de resultats manuals en format JSON'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: nanu-thesportsdb-api
