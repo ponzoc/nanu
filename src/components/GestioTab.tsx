@@ -9,7 +9,7 @@ import type {
 
 interface GestioTabProps {
   llistarTemporades: () => Promise<RespostaLlistaTemporades>;
-  crearTemporada: (nom: string, nomTemporadaHistoric: string | null, ranquingHistoric: unknown) => Promise<{ temporada: TemporadaGestio }>;
+  crearTemporada: (nom: string, ranquingHistoric: unknown) => Promise<{ temporada: TemporadaGestio }>;
   canviarNomTemporada: (temporadaId: number, nom: string) => Promise<void>;
   llistarJornades: () => Promise<RespostaLlistaJornades>;
   crearJornada: (dades: {
@@ -78,7 +78,6 @@ export function GestioTab({
   const [equips, setEquips] = useState<Equip[]>([]);
   const [ranquingActual, setRanquingActual] = useState<unknown | null>(null);
   const [nomTemporada, setNomTemporada] = useState('');
-  const [nomTemporadaHistoric, setNomTemporadaHistoric] = useState('');
   const [temporadaSeleccionada, setTemporadaSeleccionada] = useState('');
   const [nomEdicio, setNomEdicio] = useState('');
   const [edicioTemporadaId, setEdicioTemporadaId] = useState<number | null>(null);
@@ -118,7 +117,7 @@ export function GestioTab({
       setJornades(jornadesRes.jornades);
       setLliguesDisponibles(Array.isArray(lliguesRes?.leagues) ? lliguesRes.leagues : []);
       setEquips(Array.isArray(equipsRes?.teams) ? equipsRes.teams : []);
-      if (!ranquingRes || !Array.isArray(ranquingRes.participants)) throw new Error('El fitxer ranquing.json no té un format vàlid.');
+      if (!ranquingRes || !Array.isArray(ranquingRes.participants) || typeof ranquingRes.nom_temporada !== 'string' || !ranquingRes.nom_temporada.trim()) throw new Error('El fitxer ranquing.json ha d’incloure participants i el nom_temporada de la temporada que s’arxivarà.');
       setRanquingActual(ranquingRes);
       const activa = temporadesRes.temporades.find(t => t.activa === 1);
       if (activa) setTemporadaSeleccionada(String(activa.id));
@@ -150,14 +149,9 @@ export function GestioTab({
     setMissatge(null);
     setDesant(true);
     try {
-      if (!ranquingActual) throw new Error('No s’ha pogut carregar el rànquing anterior. Actualitza les dades abans de crear la temporada.');
-      const resultat = await crearTemporada(
-        nomTemporada.trim(),
-        temporadaActiva ? null : (nomTemporadaHistoric.trim() || null),
-        ranquingActual
-      );
+      if (!ranquingActual || !nomTemporadaAlRanquing) throw new Error('No s’ha pogut recuperar el nom de la temporada anterior de ranquing.json. Actualitza les dades abans de crear la temporada.');
+      const resultat = await crearTemporada(nomTemporada.trim(), ranquingActual);
       setNomTemporada('');
-      setNomTemporadaHistoric('');
       setMissatge(`La temporada «${resultat.temporada.nom}» s’ha creat i ja és l’actual. El rànquing de la temporada anterior s’ha conservat com «${resultat.temporada.historic_nom}».`);
       await carregarDades();
     } catch (err) {
@@ -313,12 +307,7 @@ export function GestioTab({
         <form className="auth-form invite-form" onSubmit={desarTemporada}>
           <label htmlFor="nova-temporada-nom">Nom de la nova temporada</label>
           <input id="nova-temporada-nom" value={nomTemporada} onChange={e => setNomTemporada(e.target.value)} maxLength={80} placeholder="Ex. 1a volta 26/27" required disabled={desant} />
-          {!temporadaActiva && !nomTemporadaAlRanquing && <>
-            <label htmlFor="temporada-historic-nom">Nom de la temporada del rànquing que s’arxivarà</label>
-            <input id="temporada-historic-nom" value={nomTemporadaHistoric} onChange={e => setNomTemporadaHistoric(e.target.value)} maxLength={80} placeholder="Nom de la temporada anterior" required disabled={desant} />
-            <small>El fitxer del rànquing no identifica la temporada d’origen. Indica’n el nom per arxivar-lo correctament.</small>
-          </>}
-          <button type="submit" className="auth-primary-button" disabled={desant || !nomTemporada.trim() || (!temporadaActiva && !nomTemporadaAlRanquing && !nomTemporadaHistoric.trim())}>Crear temporada</button>
+          <button type="submit" className="auth-primary-button" disabled={desant || !nomTemporada.trim() || !nomTemporadaAlRanquing}>Crear temporada</button>
         </form>
         {temporades.length > 0 && (
           <ul className="gestio-temporades-list">
