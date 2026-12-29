@@ -452,6 +452,7 @@ export function GestioTab({
             <button type="submit" className="auth-primary-button" disabled={desant || carregant || (edicioJornadaId === null && !temporadaActiva)}>{desant ? 'Desant…' : edicioJornadaId !== null ? 'Desar canvis' : 'Crear jornada'}</button>
             {edicioJornadaId !== null && <button type="button" className="auth-secondary-button" onClick={cancel·larEdicioJornada} disabled={desant}>Cancel·lar edició</button>}
           </div>
+        </section>
       </form>
 
       <section className="private-area-section">
