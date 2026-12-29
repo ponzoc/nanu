@@ -365,7 +365,7 @@ export function GestioTab({
 
       <section className="private-area-section">
         <h3>Temporada</h3>
-        <p>La temporada nova passa a ser l’actual. Es conserva el rànquing de les temporades anteriors.</p>
+        <p>La nova temporada passarà a ser l'actual i es guardarà el rànquing de les temporades anteriors com a històrics.</p>
         {temporadaActiva && <p><strong>Temporada actual:</strong> {temporadaActiva.nom}</p>}
         <form className="auth-form invite-form" onSubmit={desarTemporada}>
           <label htmlFor="nova-temporada-nom">Nom de la nova temporada</label>
@@ -424,13 +424,9 @@ export function GestioTab({
             </div>
           </fieldset>
 
-        </section>
-
-        <section className="private-area-section">
           <h3>Quiniela</h3>
           <p>Defineix els 15 enfrontaments. Els equips disponibles depenen de la lliga seleccionada per a cada partit.</p>
           <div className="gestio-fixtures">
-            <h4>15 partits</h4>
             {partits.map((p,index) => {
               const equipsLliga = equipsPerLliga.get(Number(p.idLeague)) ?? [];
               return (
@@ -456,7 +452,6 @@ export function GestioTab({
             <button type="submit" className="auth-primary-button" disabled={desant || carregant || (edicioJornadaId === null && !temporadaActiva)}>{desant ? 'Desant…' : edicioJornadaId !== null ? 'Desar canvis' : 'Crear jornada'}</button>
             {edicioJornadaId !== null && <button type="button" className="auth-secondary-button" onClick={cancel·larEdicioJornada} disabled={desant}>Cancel·lar edició</button>}
           </div>
-        </section>
       </form>
 
       <section className="private-area-section">
