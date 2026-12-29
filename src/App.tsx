@@ -343,6 +343,8 @@ export default function App() {
                 crearJornada={autenticacio.crearJornada}
                 editarJornada={autenticacio.editarJornada}
                 eliminarJornada={autenticacio.eliminarJornada}
+                llistarResultatsJornada={autenticacio.llistarResultatsJornada}
+                desarResultatsJornada={autenticacio.desarResultatsJornada}
               />
             )}
           </main>
