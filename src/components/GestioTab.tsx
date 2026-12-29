@@ -78,6 +78,7 @@ export function GestioTab({
   const [equips, setEquips] = useState<Equip[]>([]);
   const [ranquingActual, setRanquingActual] = useState<unknown | null>(null);
   const [nomTemporada, setNomTemporada] = useState('');
+  const [nomTemporadaHistoric, setNomTemporadaHistoric] = useState('');
   const [temporadaSeleccionada, setTemporadaSeleccionada] = useState('');
   const [nomEdicio, setNomEdicio] = useState('');
   const [edicioTemporadaId, setEdicioTemporadaId] = useState<number | null>(null);
@@ -149,9 +150,14 @@ export function GestioTab({
     setDesant(true);
     try {
       if (!ranquingActual) throw new Error('No s’ha pogut carregar el rànquing anterior. Actualitza les dades abans de crear la temporada.');
-      const resultat = await crearTemporada(nomTemporada.trim(), ranquingActual);
+      const resultat = await crearTemporada(
+        nomTemporada.trim(),
+        temporadaActiva ? null : nomTemporadaHistoric.trim(),
+        ranquingActual
+      );
       setNomTemporada('');
-      setMissatge(`La temporada «${resultat.temporada.nom}» s’ha creat i ja és l’actual. El rànquing anterior s’ha conservat com «${resultat.temporada.historic_nom ?? `historic_${resultat.temporada.nom.replace(/ /g, '_')}`}».`);
+      setNomTemporadaHistoric('');
+      setMissatge(`La temporada «${resultat.temporada.nom}» s’ha creat i ja és l’actual. El rànquing de la temporada anterior s’ha conservat com «${resultat.temporada.historic_nom}».`);
       await carregarDades();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No s’ha pogut crear la temporada.');
@@ -306,7 +312,12 @@ export function GestioTab({
         <form className="auth-form invite-form" onSubmit={desarTemporada}>
           <label htmlFor="nova-temporada-nom">Nom de la nova temporada</label>
           <input id="nova-temporada-nom" value={nomTemporada} onChange={e => setNomTemporada(e.target.value)} maxLength={80} placeholder="Ex. 1a volta 26/27" required disabled={desant} />
-          <button type="submit" className="auth-primary-button" disabled={desant || !nomTemporada.trim()}>Crear temporada</button>
+          {!temporadaActiva && <>
+            <label htmlFor="temporada-historic-nom">Nom de la temporada del rànquing que s’arxivarà</label>
+            <input id="temporada-historic-nom" value={nomTemporadaHistoric} onChange={e => setNomTemporadaHistoric(e.target.value)} maxLength={80} placeholder="Nom de la temporada anterior" required disabled={desant} />
+            <small>Com que encara no hi ha cap temporada registrada a NANU, indica a quina temporada correspon el rànquing actual.</small>
+          </>}
+          <button type="submit" className="auth-primary-button" disabled={desant || !nomTemporada.trim() || (!temporadaActiva && !nomTemporadaHistoric.trim())}>Crear temporada</button>
         </form>
         {temporades.length > 0 && (
           <ul className="gestio-temporades-list">
