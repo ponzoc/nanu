@@ -465,7 +465,7 @@ export function GestioTab({
                   <span className={`gestio-jornada-status ${j.estat}`}>{({ creada: 'Creada', publicada: 'Publicada', en_joc: 'En joc', finalitzada: 'Finalitzada' } as Record<string,string>)[j.estat] ?? j.estat} · {j.total_apostes ?? 0} apostes</span>
                   <div className="gestio-jornada-actions">
                     {(j.estat === 'en_joc' || j.estat === 'finalitzada') && <button type="button" className="auth-primary-button" onClick={() => void obrirRevisioResultats(j)} disabled={desant || desantResultats || carregantResultats}>Revisar resultats</button>}
-                    {j.estat !== 'finalitzada' && <button type="button" className="auth-secondary-button" onClick={() => iniciarEdicioJornada(j)} disabled={desant}>Editar</button>}
+                    {(j.estat === 'creada' || j.estat === 'publicada') && <button type="button" className="auth-secondary-button" onClick={() => iniciarEdicioJornada(j)} disabled={desant}>Editar</button>}
                     {j.estat !== 'finalitzada' && <button type="button" className="auth-secondary-button gestio-delete-button" onClick={() => void esborrarJornada(j)} disabled={desant}>Eliminar</button>}
                   </div>
                 </div>
