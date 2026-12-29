@@ -74,6 +74,28 @@ export interface RespostaLlistaJornades {
   jornades: JornadaGestio[];
 }
 
+export interface ResultatPartitGestio {
+  numero: number;
+  local: string;
+  visitant: string;
+  signe: string;
+  fixtureId?: number;
+  dataInici?: string;
+  strStatus?: string;
+  intHomeScore: number | null;
+  intAwayScore: number | null;
+}
+
+export interface ResultatsJornadaGestio {
+  publicat: boolean;
+  dataJornada: string;
+  dataActualitzacio: string;
+  temporadaId?: number;
+  numeroJornada?: number;
+  partits: ResultatPartitGestio[];
+}
+
+
 
 export interface RespostaInvitacio {
   invitacio_creada: true;
@@ -508,6 +530,23 @@ export function useAutenticacio() {
     });
   }, []);
 
+  const llistarResultatsJornada = useCallback(async (id: number): Promise<{ resultats: ResultatsJornadaGestio }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON(`/auth/admin/jornades/${id}/resultats`, {
+      method: 'GET', headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const desarResultatsJornada = useCallback(async (id: number, resultats: ResultatsJornadaGestio): Promise<{ resultats_desar: true; sincronitzacio_fitxer: boolean }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON(`/auth/admin/jornades/${id}/resultats`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ resultats }),
+    });
+  }, []);
+
   const eliminarJornada = useCallback(async (id: number, codi: string): Promise<{ jornada_eliminada: true }> => {
     const token = tokenRef.current;
     if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
@@ -602,6 +641,8 @@ export function useAutenticacio() {
     llistarJornades,
     crearJornada,
     editarJornada,
+    llistarResultatsJornada,
+    desarResultatsJornada,
     eliminarJornada,
     tancarSessio,
   };
