@@ -133,6 +133,7 @@ export function GestioTab({
   useEffect(() => { void carregarDades(); }, []);
 
   const temporadaActiva = temporades.find(t => t.activa === 1) ?? null;
+  const nomTemporadaAlRanquing = (ranquingActual as { nom_temporada?: string } | null)?.nom_temporada?.trim() ?? '';
   const equipsPerLliga = useMemo(() => {
     const mapa = new Map<number, Equip[]>();
     for (const id of lliguesSeleccionades) {
@@ -152,7 +153,7 @@ export function GestioTab({
       if (!ranquingActual) throw new Error('No s’ha pogut carregar el rànquing anterior. Actualitza les dades abans de crear la temporada.');
       const resultat = await crearTemporada(
         nomTemporada.trim(),
-        temporadaActiva ? null : nomTemporadaHistoric.trim(),
+        temporadaActiva ? null : (nomTemporadaHistoric.trim() || null),
         ranquingActual
       );
       setNomTemporada('');
@@ -312,12 +313,12 @@ export function GestioTab({
         <form className="auth-form invite-form" onSubmit={desarTemporada}>
           <label htmlFor="nova-temporada-nom">Nom de la nova temporada</label>
           <input id="nova-temporada-nom" value={nomTemporada} onChange={e => setNomTemporada(e.target.value)} maxLength={80} placeholder="Ex. 1a volta 26/27" required disabled={desant} />
-          {!temporadaActiva && <>
+          {!temporadaActiva && !nomTemporadaAlRanquing && <>
             <label htmlFor="temporada-historic-nom">Nom de la temporada del rànquing que s’arxivarà</label>
             <input id="temporada-historic-nom" value={nomTemporadaHistoric} onChange={e => setNomTemporadaHistoric(e.target.value)} maxLength={80} placeholder="Nom de la temporada anterior" required disabled={desant} />
-            <small>Com que encara no hi ha cap temporada registrada a NANU, indica a quina temporada correspon el rànquing actual.</small>
+            <small>El fitxer del rànquing no identifica la temporada d’origen. Indica’n el nom per arxivar-lo correctament.</small>
           </>}
-          <button type="submit" className="auth-primary-button" disabled={desant || !nomTemporada.trim() || (!temporadaActiva && !nomTemporadaHistoric.trim())}>Crear temporada</button>
+          <button type="submit" className="auth-primary-button" disabled={desant || !nomTemporada.trim() || (!temporadaActiva && !nomTemporadaAlRanquing && !nomTemporadaHistoric.trim())}>Crear temporada</button>
         </form>
         {temporades.length > 0 && (
           <ul className="gestio-temporades-list">
