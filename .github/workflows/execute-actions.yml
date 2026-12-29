@@ -27,9 +27,12 @@ permissions:
 
 jobs:
   execute-actions:
+    if: github.ref_name == 'fase-06-gestio-temporades-jornades'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -41,6 +44,12 @@ jobs:
           INPUT_ISTEST: ${{ inputs.isTest }}
           INPUT_PAYLOAD: ${{ inputs.payload }}
         run: node scripts/cronActions.mjs
+      - name: Verificar branca de proves
+        run: |
+          if [ "$GITHUB_REF_NAME" != "fase-06-gestio-temporades-jornades" ]; then
+            echo "ERROR: aquest workflow només pot modificar la branca de proves."
+            exit 1
+          fi
       - name: Desar canvis si hi ha novetats
         run: |
           if [ -n "$(git status --porcelain public/data/resultats.json public/data/ranquing.json public/data/dbTeams.json)" ]; then
@@ -48,5 +57,5 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/data/resultats.json public/data/ranquing.json public/data/dbTeams.json
             git commit -m "chore: actualitza resultats oficials, dbTeams i ranquing"
-            git push
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
