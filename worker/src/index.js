@@ -1806,8 +1806,11 @@ function resultatsSenseDades(jornada) {
 async function llegirResultatsJornada(env) {
   if (!env.JORNADA_RESULTATS_URL) return null;
   try {
-    const response = await fetch(env.JORNADA_RESULTATS_URL, {
-      headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000)
+    const url = new URL(env.JORNADA_RESULTATS_URL);
+    url.searchParams.set("_nanu", String(Date.now()));
+    const response = await fetch(url.toString(), {
+      headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      signal: AbortSignal.timeout(10000)
     });
     return response.ok ? await response.json() : null;
   } catch (error) {
