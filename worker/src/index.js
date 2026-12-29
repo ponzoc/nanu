@@ -1830,6 +1830,10 @@ async function enviarResultatsGitHub(env, dades) {
     console.error(JSON.stringify({ event: "github_dispatch_blocked", ref: ref || null }));
     throw new Error("L'actualització de resultats només està autoritzada a la branca de proves de NANU.");
   }
+  const resultatsFile = typeof env.GITHUB_RESULTATS_FILE === "string" ? env.GITHUB_RESULTATS_FILE.trim() : "";
+  if (!["resultats.json", "resultats-prova-temporal.json"].includes(resultatsFile)) {
+    throw new Error("El Worker no té un fitxer de resultats autoritzat per sincronitzar.");
+  }
   const response = await fetch("https://api.github.com/repos/ponzoc/nanu/actions/workflows/execute-actions.yml/dispatches", {
     method: "POST",
     headers: {
@@ -1841,7 +1845,12 @@ async function enviarResultatsGitHub(env, dades) {
     },
     body: JSON.stringify({
       ref,
-      inputs: { action: "desar-resultats-manuals", isTest: "false", payload: JSON.stringify(dades) }
+      inputs: {
+        action: "desar-resultats-manuals",
+        isTest: "false",
+        payload: JSON.stringify(dades),
+        resultatsFile
+      }
     })
   });
   if (response.status !== 204) {
