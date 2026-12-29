@@ -1741,70 +1741,155 @@ async function gestionarEliminarJornada(request, env, idRaw) {
   return respostaJSON({ jornada_eliminada: true });
 }
 
+const ESTATS_PARTIT_FINALITZAT = new Set(["FT", "AET", "PEN", "AP", "AWD", "WO"]);
+
+function normalitzarEquip(valor) {
+  return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("ca").replace(/[^a-z0-9]/g, "");
+}
+
+function resultatsDeJornada(dades, jornada) {
+  if (!dades || dades.dataJornada !== jornada.data_jornada ||
+      !Array.isArray(dades.partits) || dades.partits.length !== 15) return null;
+  let configurats;
+  try { configurats = JSON.parse(jornada.partits_json); } catch { return null; }
+  if (!Array.isArray(configurats) || configurats.length !== 15) return null;
+  const mapa = new Map(dades.partits.map(p => [Number(p.numero), p]));
+  const coincideixen = configurats.every(p => {
+    const r = mapa.get(Number(p.numero));
+    return r && normalitzarEquip(p.local) === normalitzarEquip(r.local) &&
+      normalitzarEquip(p.visitant) === normalitzarEquip(r.visitant);
+  });
+  return coincideixen ? dades.partits : null;
+}
+
+function partitAmbResultatValid(p) {
+  const numero = Number(p?.numero);
+  const estat = String(p?.strStatus || "").trim().toUpperCase();
+  const marcador = Number.isInteger(p?.intHomeScore) && p.intHomeScore >= 0 &&
+    Number.isInteger(p?.intAwayScore) && p.intAwayScore >= 0;
+  if (!ESTATS_PARTIT_FINALITZAT.has(estat) || !marcador) return false;
+  return numero === 15
+    ? /^\d{1,2}-\d{1,2}$/.test(String(p?.signe || ""))
+    : ["1", "X", "2"].includes(String(p?.signe || ""));
+}
+
+function iniciDiaMadridUTC(any, mes, dia) {
+  const migdia = new Date(Date.UTC(any, mes - 1, dia, 12));
+  const zona = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Madrid", timeZoneName: "shortOffset"
+  }).formatToParts(migdia).find(p => p.type === "timeZoneName")?.value || "GMT+1";
+  const m = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(zona);
+  const signe = m?.[1] === "-" ? -1 : 1;
+  const minuts = (Number(m?.[2] || 1) * 60 + Number(m?.[3] || 0)) * signe;
+  return Date.UTC(any, mes - 1, dia) - minuts * 60000;
+}
+
+function hanPassatTresDies(dataJornada) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(dataJornada || ""));
+  if (!m) return false;
+  const dia = Number(m[1]), mes = Number(m[2]), any = Number(m[3]);
+  const validacio = new Date(Date.UTC(any, mes - 1, dia));
+  if (validacio.getUTCFullYear() !== any || validacio.getUTCMonth() !== mes - 1 || validacio.getUTCDate() !== dia) return false;
+  return Date.now() >= iniciDiaMadridUTC(any, mes, dia + 2);
+}
+
+function resultatsSenseDades(jornada) {
+  try {
+    return JSON.parse(jornada.partits_json).map(p => ({
+      numero: Number(p.numero), local: p.local, visitant: p.visitant,
+      signe: "-", strStatus: "NS", intHomeScore: null, intAwayScore: null
+    }));
+  } catch { return []; }
+}
+
+async function llegirResultatsJornada(env) {
+  if (!env.JORNADA_RESULTATS_URL) return null;
+  try {
+    const response = await fetch(env.JORNADA_RESULTATS_URL, {
+      headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000)
+    });
+    return response.ok ? await response.json() : null;
+  } catch (error) {
+    console.warn(JSON.stringify({ event: "consulta_resultats_error", message: String(error?.message || error) }));
+    return null;
+  }
+}
+
 async function actualitzarEstatsJornades(env) {
   const publicacio = await env.NANU_DB.prepare(`
-    UPDATE jornades
-    SET estat='publicada',
-        estat_cicle='publicada',
-        data_publicacio=COALESCE(data_publicacio, CURRENT_TIMESTAMP)
-    WHERE estat_cicle='creada'
-      AND datetime(data_limit_apostes) <= datetime('now')
+    UPDATE jornades SET estat='publicada', estat_cicle='publicada',
+      data_publicacio=COALESCE(data_publicacio, CURRENT_TIMESTAMP)
+    WHERE estat_cicle='creada' AND datetime(data_limit_apostes) <= datetime('now')
   `).run();
 
+  const dades = await llegirResultatsJornada(env);
+  const candidates = await env.NANU_DB.prepare(`
+    SELECT id, data_jornada, partits_json, estat_cicle
+    FROM jornades WHERE estat_cicle IN ('publicada','en_joc')
+  `).all();
   let jornadesEnJoc = 0;
-  if (typeof env.JORNADA_RESULTATS_URL === "string" && env.JORNADA_RESULTATS_URL) {
-    try {
-      const response = await fetch(env.JORNADA_RESULTATS_URL, {
-        headers: { Accept: "application/json" }
+  let jornadesFinalitzades = 0;
+
+  for (const jornada of candidates.results || []) {
+    const resultats = resultatsDeJornada(dades, jornada);
+    if (jornada.estat_cicle === "publicada") {
+      if (!resultats) continue;
+      const ara = Date.now();
+      const haComencat = resultats.some(p => {
+        const inici = Date.parse(p.dataInici || "");
+        const estat = String(p.strStatus || "NS").trim().toUpperCase();
+        return Number.isFinite(inici) && inici <= ara &&
+          !["NS", "NOT STARTED", "TBD", "PST", "POSTP", "POSTPONED", "CANC", "CANCELED", "CANCELLED"].includes(estat);
       });
-      if (response.ok) {
-        const dades = await response.json();
-        if (Array.isArray(dades?.partits) && dades.partits.length === 15) {
-          const normalitzar = valor => String(valor || "")
-            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-            .toLocaleLowerCase("ca").replace(/[^a-z0-9]/g, "");
-          const candidates = await env.NANU_DB.prepare(`
-            SELECT id, data_jornada, partits_json
-            FROM jornades WHERE estat_cicle='publicada'
-          `).all();
-          const ara = Date.now();
-          for (const jornada of candidates.results || []) {
-            if (jornada.data_jornada !== dades.dataJornada) continue;
-            let partitsConfigurats;
-            try { partitsConfigurats = JSON.parse(jornada.partits_json); } catch { continue; }
-            if (!Array.isArray(partitsConfigurats) || partitsConfigurats.length !== 15) continue;
-            const mapResultats = new Map(dades.partits.map(p => [Number(p.numero), p]));
-            const coincideixen = partitsConfigurats.every(p => {
-              const resultat = mapResultats.get(Number(p.numero));
-              return resultat &&
-                normalitzar(p.local) === normalitzar(resultat.local) &&
-                normalitzar(p.visitant) === normalitzar(resultat.visitant);
-            });
-            if (!coincideixen) continue;
-            const haComencat = dades.partits.some(p => {
-              const inici = Date.parse(p.dataInici || "");
-              const estat = String(p.strStatus || "NS").trim().toUpperCase();
-              const estatPrevi = ["NS", "NOT STARTED", "TBD", "POSTP", "POSTPONED", "CANC", "CANCELED", "CANCELLED"];
-              return Number.isFinite(inici) && inici <= ara && !estatPrevi.includes(estat);
-            });
-            if (!haComencat) continue;
-            const canvi = await env.NANU_DB.prepare(`
-              UPDATE jornades SET estat_cicle='en_joc'
-              WHERE id=? AND estat_cicle='publicada'
-            `).bind(jornada.id).run();
-            jornadesEnJoc += canvi.meta?.changes || 0;
-          }
-        }
-      } else {
-        console.warn(JSON.stringify({ event: "consulta_resultats_fallida", status: response.status }));
+      if (!haComencat) continue;
+      const canvi = await env.NANU_DB.prepare(`
+        UPDATE jornades SET estat_cicle='en_joc'
+        WHERE id=? AND estat_cicle='publicada'
+      `).bind(jornada.id).run();
+      jornadesEnJoc += canvi.meta?.changes || 0;
+      if (canvi.meta?.changes !== 1) continue;
+    }
+
+    const totsFinalitzats = Array.isArray(resultats) && resultats.length === 15 &&
+      resultats.every(partitAmbResultatValid);
+    if (!totsFinalitzats && !hanPassatTresDies(jornada.data_jornada)) continue;
+
+    let consolidats = resultats;
+    if (!consolidats) {
+      const previ = await env.NANU_DB.prepare(
+        "SELECT partits_json FROM jornada_resultats WHERE jornada_id=?"
+      ).bind(jornada.id).first();
+      if (previ?.partits_json) {
+        try { consolidats = JSON.parse(previ.partits_json); } catch {}
       }
+    }
+    if (!Array.isArray(consolidats) || consolidats.length !== 15) consolidats = resultatsSenseDades(jornada);
+    if (!Array.isArray(consolidats) || consolidats.length !== 15) continue;
+
+    try {
+      await env.NANU_DB.batch([
+        env.NANU_DB.prepare(`
+          INSERT INTO jornada_resultats (jornada_id, partits_json, publicat, data_actualitzacio)
+          VALUES (?, ?, 1, CURRENT_TIMESTAMP)
+          ON CONFLICT(jornada_id) DO UPDATE SET
+            partits_json=excluded.partits_json, publicat=1, data_actualitzacio=CURRENT_TIMESTAMP
+        `).bind(jornada.id, JSON.stringify(consolidats)),
+        env.NANU_DB.prepare(`
+          UPDATE jornades SET estat='finalitzada', estat_cicle='finalitzada'
+          WHERE id=? AND estat_cicle='en_joc'
+        `).bind(jornada.id)
+      ]);
+      jornadesFinalitzades += 1;
     } catch (error) {
-      console.warn(JSON.stringify({ event: "consulta_resultats_error", message: String(error?.message || error) }));
+      console.error(JSON.stringify({ event: "finalitzacio_jornada_error", jornada_id: jornada.id, message: String(error?.message || error) }));
     }
   }
+
   return {
     jornades_publicades: publicacio.meta?.changes || 0,
-    jornades_en_joc: jornadesEnJoc
+    jornades_en_joc: jornadesEnJoc,
+    jornades_finalitzades: jornadesFinalitzades
   };
 }
 
