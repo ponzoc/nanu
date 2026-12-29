@@ -489,6 +489,7 @@ export function GestioTab({
             <div>
               <h3>Revisar resultats · Jornada {jornades.find(j => j.id === jornadaResultatsId)?.numero_jornada}</h3>
               <p>Edita el marcador i l’estat dels partits. Els resultats d’una jornada finalitzada també queden consolidats a D1.</p>
+              <p>Per comptabilitzar un partit reserva, introdueix-ne el marcador i selecciona un estat final (FT, AET, PEN, AP, AWD o WO).</p>
             </div>
             <button type="button" className="auth-secondary-button" onClick={() => { setJornadaResultatsId(null); setResultatsEdicio(null); }} disabled={desantResultats}>Tancar</button>
           </div>
