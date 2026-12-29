@@ -1006,57 +1006,77 @@ async function runActualitzaResultats(isTest) {
 
 async function runDesarResultatsManuals(isTest) {
   const payload = core.getInput('payload', { required: true }).trim();
+  const resultatsFile = core.getInput('resultatsFile', { required: true }).trim();
   let dades;
   try { dades = JSON.parse(payload); }
   catch { throw new Error('El contingut rebut per desar els resultats no és JSON vàlid.'); }
 
-  const jornadaRaw = await readJsonFile(JORNADA_PATH);
-  const resultatsRaw = await readJsonFile(RESULTATS_PATH);
-  if (!Array.isArray(jornadaRaw?.partits) || !Array.isArray(dades?.partits) ||
-      dades.partits.length !== 15 || dades.dataJornada !== jornadaRaw.dataJornada ||
-      resultatsRaw.dataJornada !== dades.dataJornada ||
-      Number(dades.temporadaId ?? 0) !== Number(jornadaRaw.temporadaId ?? 0) ||
-      Number(dades.numeroJornada ?? 0) !== Number(jornadaRaw.numeroJornada ?? 0)) {
-    throw new Error('Els resultats rebuts no corresponen a la jornada que hi ha publicada.');
+  const fitxersPermesos = {
+    'resultats.json': { path: RESULTATS_PATH, label: 'public/data/resultats.json' },
+    'resultats-prova-temporal.json': {
+      path: resolve('public/data/resultats-prova-temporal.json'),
+      label: 'public/data/resultats-prova-temporal.json',
+    },
+  };
+  const destinacio = fitxersPermesos[resultatsFile];
+  if (!destinacio) throw new Error('El fitxer de resultats indicat no està autoritzat.');
+
+  const resultatsRaw = await readJsonFile(destinacio.path);
+  if (!Array.isArray(dades?.partits) || dades.partits.length !== 15 ||
+      !Array.isArray(resultatsRaw?.partits) || resultatsRaw.partits.length !== 15 ||
+      dades.dataJornada !== resultatsRaw.dataJornada ||
+      !Number.isInteger(Number(dades.temporadaId)) || Number(dades.temporadaId) <= 0 ||
+      !Number.isInteger(Number(dades.numeroJornada)) || Number(dades.numeroJornada) <= 0) {
+    throw new Error('Els resultats rebuts no corresponen al fitxer de resultats actiu.');
   }
 
-  const resultatsByNumero = new Map(dades.partits.map(p => [Number(p.numero), p]));
-  const partitsConfigurats = new Map(jornadaRaw.partits.map((p, idx) => [Number(p.numero ?? idx + 1), p]));
-  if (resultatsByNumero.size !== 15) throw new Error('La llista de resultats no conté 15 números únics.');
-
-  for (const [numero, partit] of partitsConfigurats) {
-    const resultat = resultatsByNumero.get(numero);
-    if (!resultat || sanitizeText(resultat.local, 60) !== sanitizeText(partit.local, 60) ||
-        sanitizeText(resultat.visitant, 60) !== sanitizeText(partit.visitant, 60)) {
-      throw new Error(`El partit ${numero} no coincideix amb la jornada publicada.`);
+  const actualsByNumero = new Map(resultatsRaw.partits.map((p, idx) => [Number(p.numero ?? idx + 1), p]));
+  const resultatsByNumero = new Map();
+  for (const raw of dades.partits) {
+    const numero = Number(raw?.numero);
+    const actual = actualsByNumero.get(numero);
+    if (!Number.isInteger(numero) || numero < 1 || numero > 15 || resultatsByNumero.has(numero) ||
+        !actual || sanitizeText(raw.local, 60) !== sanitizeText(actual.local, 60) ||
+        sanitizeText(raw.visitant, 60) !== sanitizeText(actual.visitant, 60)) {
+      throw new Error('La llista de resultats no coincideix amb els 15 partits del fitxer actiu.');
     }
-    const estat = normalizeStatus(resultat.strStatus);
-    const local = resultat.intHomeScore;
-    const visitant = resultat.intAwayScore;
+
+    const estat = normalizeStatus(raw.strStatus);
+    const local = raw.intHomeScore;
+    const visitant = raw.intAwayScore;
     if (!(local === null || (Number.isInteger(local) && local >= 0 && local <= 99)) ||
         !(visitant === null || (Number.isInteger(visitant) && visitant >= 0 && visitant <= 99))) {
       throw new Error(`El marcador del partit ${numero} no és vàlid.`);
     }
-    resultat.strStatus = estat;
-    resultat.signe = isFinishedStatus(estat) && Number.isInteger(local) && Number.isInteger(visitant)
-      ? computeSigne(numero, local, visitant)
-      : '-';
+
+    resultatsByNumero.set(numero, {
+      ...actual,
+      ...raw,
+      numero,
+      local: actual.local,
+      visitant: actual.visitant,
+      strStatus: estat,
+      intHomeScore: local,
+      intAwayScore: visitant,
+      signe: isFinishedStatus(estat) && Number.isInteger(local) && Number.isInteger(visitant)
+        ? computeSigne(numero, local, visitant)
+        : '-',
+    });
   }
+
+  if (resultatsByNumero.size !== 15) throw new Error('Cal incloure els 15 partits, sense duplicats.');
 
   const output = {
     ...resultatsRaw,
     ...dades,
+    temporadaId: Number(dades.temporadaId),
+    numeroJornada: Number(dades.numeroJornada),
     publicat: true,
     dataActualitzacio: new Date().toISOString(),
-    partits: [...resultatsByNumero.values()].sort((a, b) => Number(a.numero) - Number(b.numero)),
+    partits: [...resultatsByNumero.values()].sort((a, b) => a.numero - b.numero),
   };
-  await persistJson(RESULTATS_PATH, 'public/data/resultats.json', output, isTest);
-  await syncRanquing({
-    jornadaRaw,
-    numeroJornada: Number(jornadaRaw.numeroJornada),
-    partits: output.partits,
-    isTest,
-  });
+  await persistJson(destinacio.path, destinacio.label, output, isTest);
+  console.log('[INFO] Resultats manuals desats. No s'ha modificat el rànquing antic.');
 }
 
 async function main() {
