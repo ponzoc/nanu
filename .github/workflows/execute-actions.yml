@@ -40,6 +40,7 @@ jobs:
         env:
           INPUT_ACTION: ${{ inputs.action }}
           INPUT_ISTEST: ${{ inputs.isTest }}
+          INPUT_PAYLOAD: ${{ inputs.payload }}
         run: node scripts/cronActions.mjs
       - name: Desar canvis i republicar web si hi ha novetats
         env:
