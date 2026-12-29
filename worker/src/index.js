@@ -1705,11 +1705,11 @@ async function gestionarEditarJornada(request, env, idRaw) {
   catch (error) { return respostaJSON({ error: error.message }, 400); }
   const jornada = await env.NANU_DB.prepare("SELECT id, estat_cicle FROM jornades WHERE id=?").bind(Number(idRaw)).first();
   if (!jornada) return respostaJSON({ error: "No s'ha trobat la jornada" }, 404);
-  if (!["creada","publicada","en_joc"].includes(jornada.estat_cicle)) return respostaJSON({ error: "Una jornada finalitzada no es pot editar" }, 409);
+  if (!["creada","publicada"].includes(jornada.estat_cicle)) return respostaJSON({ error: "Només es poden editar jornades creades o publicades" }, 409);
   const total = await env.NANU_DB.prepare("SELECT COUNT(*) AS total FROM apostes WHERE jornada_id=?").bind(Number(idRaw)).first();
   const result = await env.NANU_DB.prepare(`
     UPDATE jornades SET data_jornada=?, data_limit_apostes=?, lligues_json=?, partits_json=?
-    WHERE id=? AND estat_cicle IN ('creada','publicada','en_joc')
+    WHERE id=? AND estat_cicle IN ('creada','publicada')
   `).bind(dades.dataJornada, new Date(dades.dataLimit).toISOString(), JSON.stringify(dades.lligues), JSON.stringify(dades.partits), Number(idRaw)).run();
   if (result.meta?.changes !== 1) return respostaJSON({ error: "La jornada ha canviat d'estat i no s'ha pogut editar" }, 409);
   return respostaJSON({ jornada_actualitzada: true, apostes_afectades: Number(total?.total || 0) });
