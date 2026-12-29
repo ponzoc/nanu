@@ -1,112 +1,160 @@
 {
   "publicat": true,
   "dataJornada": "30/12/2026",
-  "dataActualitzacio": "2026-12-29T20:05:00.000Z",
+  "dataActualitzacio": "2026-12-29T21:18:07.935Z",
   "partits": [
     {
       "numero": 1,
       "local": "Athletic Bilbao",
       "visitant": "Atlético Madrid",
       "dataInici": "2026-12-29T20:10:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 0,
+      "intAwayScore": 1,
+      "signe": "2"
     },
     {
       "numero": 2,
       "local": "Barcelona",
       "visitant": "Celta Vigo",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 4,
+      "intAwayScore": 0,
+      "signe": "1"
     },
     {
       "numero": 3,
       "local": "Deportivo Alavés",
       "visitant": "Deportivo de la Coruña",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 2,
+      "intAwayScore": 2,
+      "signe": "X"
     },
     {
       "numero": 4,
       "local": "Elche",
       "visitant": "Espanyol",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 1,
+      "intAwayScore": 0,
+      "signe": "1"
     },
     {
       "numero": 5,
       "local": "Getafe",
       "visitant": "Levante",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 0,
+      "intAwayScore": 2,
+      "signe": "2"
     },
     {
       "numero": 6,
       "local": "Málaga",
       "visitant": "Osasuna",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "AET",
+      "intHomeScore": 0,
+      "intAwayScore": 3,
+      "signe": "2"
     },
     {
       "numero": 7,
       "local": "Racing de Santander",
       "visitant": "Rayo Vallecano",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 2,
+      "intAwayScore": 3,
+      "signe": "2"
     },
     {
       "numero": 8,
       "local": "Real Betis",
       "visitant": "Real Madrid",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 2,
+      "intAwayScore": 3,
+      "signe": "2"
     },
     {
       "numero": 9,
       "local": "Real Sociedad",
       "visitant": "Sevilla",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 3,
+      "intAwayScore": 1,
+      "signe": "1"
     },
     {
       "numero": 10,
       "local": "Albacete",
       "visitant": "Almería",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 1,
+      "intAwayScore": 3,
+      "signe": "2"
     },
     {
       "numero": 11,
       "local": "Burgos",
       "visitant": "Cádiz",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 2,
+      "intAwayScore": 1,
+      "signe": "1"
     },
     {
       "numero": 12,
       "local": "Castellón",
       "visitant": "Celta Fortuna",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 2,
+      "intAwayScore": 0,
+      "signe": "1"
     },
     {
       "numero": 13,
       "local": "Ceuta",
       "visitant": "Córdoba",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 0,
+      "intAwayScore": 1,
+      "signe": "2"
     },
     {
       "numero": 14,
       "local": "Eibar",
       "visitant": "Eldense",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 3,
+      "intAwayScore": 0,
+      "signe": "1"
     },
     {
       "numero": 15,
       "local": "Valencia",
       "visitant": "Villarreal",
       "dataInici": "2026-12-30T15:05:00.000Z",
-      "strStatus": "1H"
+      "strStatus": "FT",
+      "intHomeScore": 1,
+      "intAwayScore": 1,
+      "signe": "1-1"
     }
-  ]
+  ],
+  "temporadaId": 1,
+  "numeroJornada": 1,
+  "finalitzada": false
 }
