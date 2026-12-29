@@ -547,6 +547,7 @@ async function syncRanquing({ jornadaRaw, numeroJornada, partits, isTest }) {
   }
 
   const nextRanquing = {
+    ...(typeof ranquingRaw.nom_temporada === 'string' ? { nom_temporada: ranquingRaw.nom_temporada } : {}),
     dataActualitzacio: new Date().toISOString(),
     participants: updatedParticipants,
   };
@@ -1003,6 +1004,61 @@ async function runActualitzaResultats(isTest) {
   });
 }
 
+async function runDesarResultatsManuals(isTest) {
+  const payload = core.getInput('payload', { required: true }).trim();
+  let dades;
+  try { dades = JSON.parse(payload); }
+  catch { throw new Error('El contingut rebut per desar els resultats no és JSON vàlid.'); }
+
+  const jornadaRaw = await readJsonFile(JORNADA_PATH);
+  const resultatsRaw = await readJsonFile(RESULTATS_PATH);
+  if (!Array.isArray(jornadaRaw?.partits) || !Array.isArray(dades?.partits) ||
+      dades.partits.length !== 15 || dades.dataJornada !== jornadaRaw.dataJornada ||
+      resultatsRaw.dataJornada !== dades.dataJornada ||
+      Number(dades.temporadaId ?? 0) !== Number(jornadaRaw.temporadaId ?? 0) ||
+      Number(dades.numeroJornada ?? 0) !== Number(jornadaRaw.numeroJornada ?? 0)) {
+    throw new Error('Els resultats rebuts no corresponen a la jornada que hi ha publicada.');
+  }
+
+  const resultatsByNumero = new Map(dades.partits.map(p => [Number(p.numero), p]));
+  const partitsConfigurats = new Map(jornadaRaw.partits.map((p, idx) => [Number(p.numero ?? idx + 1), p]));
+  if (resultatsByNumero.size !== 15) throw new Error('La llista de resultats no conté 15 números únics.');
+
+  for (const [numero, partit] of partitsConfigurats) {
+    const resultat = resultatsByNumero.get(numero);
+    if (!resultat || sanitizeText(resultat.local, 60) !== sanitizeText(partit.local, 60) ||
+        sanitizeText(resultat.visitant, 60) !== sanitizeText(partit.visitant, 60)) {
+      throw new Error(`El partit ${numero} no coincideix amb la jornada publicada.`);
+    }
+    const estat = normalizeStatus(resultat.strStatus);
+    const local = resultat.intHomeScore;
+    const visitant = resultat.intAwayScore;
+    if (!(local === null || (Number.isInteger(local) && local >= 0 && local <= 99)) ||
+        !(visitant === null || (Number.isInteger(visitant) && visitant >= 0 && visitant <= 99))) {
+      throw new Error(`El marcador del partit ${numero} no és vàlid.`);
+    }
+    resultat.strStatus = estat;
+    resultat.signe = isFinishedStatus(estat) && Number.isInteger(local) && Number.isInteger(visitant)
+      ? computeSigne(numero, local, visitant)
+      : '-';
+  }
+
+  const output = {
+    ...resultatsRaw,
+    ...dades,
+    publicat: true,
+    dataActualitzacio: new Date().toISOString(),
+    partits: [...resultatsByNumero.values()].sort((a, b) => Number(a.numero) - Number(b.numero)),
+  };
+  await persistJson(RESULTATS_PATH, 'public/data/resultats.json', output, isTest);
+  await syncRanquing({
+    jornadaRaw,
+    numeroJornada: Number(jornadaRaw.numeroJornada),
+    partits: output.partits,
+    isTest,
+  });
+}
+
 async function main() {
   const action = core.getInput('action', { required: true }).trim();
   const isTest = core.getBooleanInput('isTest');
@@ -1016,6 +1072,10 @@ async function main() {
 
     case 'actualitza-resultats':
       await runActualitzaResultats(isTest);
+      break;
+
+    case 'desar-resultats-manuals':
+      await runDesarResultatsManuals(isTest);
       break;
 
     default:
