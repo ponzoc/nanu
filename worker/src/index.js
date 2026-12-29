@@ -1765,6 +1765,61 @@ function resultatsDeJornada(dades, jornada) {
   return coincideixen ? dades.partits : null;
 }
 
+async function llegirResultatsD1(env, jornada) {
+  const fila = await env.NANU_DB.prepare(
+    "SELECT partits_json, publicat, data_actualitzacio FROM jornada_resultats WHERE jornada_id=?"
+  ).bind(Number(jornada.id)).first();
+  if (!fila) return null;
+  try {
+    const partits = JSON.parse(fila.partits_json);
+    const configurats = JSON.parse(jornada.partits_json);
+    if (!Array.isArray(partits) || partits.length !== 15 ||
+        !Array.isArray(configurats) || configurats.length !== 15) return null;
+    const mapa = new Map(partits.map(p => [Number(p.numero), p]));
+    const coincideixen = configurats.every(p => {
+      const r = mapa.get(Number(p.numero));
+      return r && normalitzarEquip(p.local) === normalitzarEquip(r.local) &&
+        normalitzarEquip(p.visitant) === normalitzarEquip(r.visitant);
+    });
+    return coincideixen ? { fila, partits } : null;
+  } catch {
+    return null;
+  }
+}
+
+function combinarResultatsAmbD1(partitsFeed, partitsD1) {
+  if (!Array.isArray(partitsD1)) return partitsFeed;
+  const mapaD1 = new Map(partitsD1.map(p => [Number(p.numero), p]));
+  if (!Array.isArray(partitsFeed)) return partitsD1;
+  return partitsFeed.map(partit => {
+    const desat = mapaD1.get(Number(partit.numero));
+    if (!desat || desat._manualitzat !== true) return partit;
+    return { ...partit, ...desat, dataInici: partit.dataInici ?? desat.dataInici };
+  });
+}
+
+async function obtenirResultatsJornada(env, jornada, dadesFeed) {
+  const partitsFeed = resultatsDeJornada(dadesFeed, jornada);
+  const desats = await llegirResultatsD1(env, jornada);
+  if (!partitsFeed && !desats) return null;
+  const partits = combinarResultatsAmbD1(partitsFeed, desats?.partits);
+  return {
+    temporadaId: Number(jornada.temporada_id),
+    numeroJornada: Number(jornada.numero_jornada),
+    publicat: true,
+    finalitzada: jornada.estat_cicle === "finalitzada",
+    dataJornada: jornada.data_jornada,
+    dataActualitzacio: desats?.fila.data_actualitzacio ?? dadesFeed?.dataActualitzacio ?? new Date().toISOString(),
+    partits,
+    _filaD1: desats?.fila ?? null,
+    _partitsD1: desats?.partits ?? null
+  };
+}
+
+function treureMarcadorsInterns(partits) {
+  return partits.map(({ _manualitzat, ...partit }) => partit);
+}
+
 function partitAmbResultatValid(p) {
   const numero = Number(p?.numero);
   const estat = String(p?.strStatus || "").trim().toUpperCase();
@@ -1863,7 +1918,7 @@ async function enviarResultatsGitHub(env, dades) {
 async function gestionarLlegirResultatsJornada(request, env, idRaw) {
   const auth = await autoritzarAdministrador(request, env);
   if (auth.error) return auth.error;
-  if (request.method !== "GET" || !/^\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  if (request.method !== "GET" || !/^\\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
   const jornada = await env.NANU_DB.prepare(
     "SELECT id, temporada_id, numero_jornada, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
   ).bind(Number(idRaw)).first();
@@ -1871,29 +1926,32 @@ async function gestionarLlegirResultatsJornada(request, env, idRaw) {
   if (!["en_joc", "finalitzada"].includes(jornada.estat_cicle)) {
     return respostaJSON({ error: "Només es poden revisar els resultats d'una jornada en joc o finalitzada" }, 409);
   }
+  const desats = await llegirResultatsD1(env, jornada);
   if (jornada.estat_cicle === "finalitzada") {
-    const fila = await env.NANU_DB.prepare(
-      "SELECT partits_json, publicat, data_actualitzacio FROM jornada_resultats WHERE jornada_id=?"
-    ).bind(Number(idRaw)).first();
-    if (!fila) return respostaJSON({ error: "La jornada finalitzada encara no té resultats consolidats a D1" }, 409);
-    try {
-      return respostaJSON({ resultats: {
-        temporadaId: Number(jornada.temporada_id), numeroJornada: Number(jornada.numero_jornada),
-        dataJornada: jornada.data_jornada, publicat: Number(fila.publicat) === 1, finalitzada: true,
-        dataActualitzacio: fila.data_actualitzacio, partits: JSON.parse(fila.partits_json)
-      }});
-    } catch { return respostaJSON({ error: "Els resultats consolidats de D1 no són vàlids" }, 500); }
+    if (!desats) return respostaJSON({ error: "La jornada finalitzada encara no té resultats consolidats vàlids a D1" }, 409);
+    return respostaJSON({ resultats: {
+      temporadaId: Number(jornada.temporada_id), numeroJornada: Number(jornada.numero_jornada),
+      dataJornada: jornada.data_jornada, publicat: Number(desats.fila.publicat) === 1, finalitzada: true,
+      dataActualitzacio: desats.fila.data_actualitzacio, partits: desats.partits
+    }});
   }
-  const dades = await llegirResultatsJornada(env);
-  const partits = resultatsDeJornada(dades, jornada);
-  if (!partits) return respostaJSON({ error: "No s'han trobat els resultats publicats corresponents a aquesta jornada" }, 404);
-  return respostaJSON({ resultats: dades });
+  const dadesFeed = await llegirResultatsJornada(env);
+  const partitsFeed = resultatsDeJornada(dadesFeed, jornada);
+  if (!partitsFeed && !desats) {
+    return respostaJSON({ error: "No s'han trobat resultats de la jornada ni a D1 ni al fitxer de resultats" }, 404);
+  }
+  return respostaJSON({ resultats: {
+    temporadaId: Number(jornada.temporada_id), numeroJornada: Number(jornada.numero_jornada),
+    publicat: true, finalitzada: false, dataJornada: jornada.data_jornada,
+    dataActualitzacio: desats?.fila.data_actualitzacio ?? dadesFeed?.dataActualitzacio ?? new Date().toISOString(),
+    partits: combinarResultatsAmbD1(partitsFeed, desats?.partits)
+  }});
 }
 
 async function gestionarDesarResultatsJornada(request, env, idRaw) {
   const auth = await autoritzarAdministrador(request, env);
   if (auth.error) return auth.error;
-  if (request.method !== "POST" || !/^\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  if (request.method !== "POST" || !/^\\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
   const lectura = await llegirJSON(request, 30000);
   if (lectura.error) return lectura.error;
   const jornada = await env.NANU_DB.prepare(
@@ -1905,14 +1963,26 @@ async function gestionarDesarResultatsJornada(request, env, idRaw) {
   }
   const entrada = lectura.cos?.resultats;
   if (!entrada || entrada.dataJornada !== jornada.data_jornada ||
+      typeof entrada.dataActualitzacio !== "string" ||
       !Array.isArray(entrada.partits) || entrada.partits.length !== 15) {
-    return respostaJSON({ error: "Les dades dels resultats no corresponen a aquesta jornada" }, 400);
+    return respostaJSON({ error: "Les dades dels resultats no corresponen a aquesta jornada o són incompletes" }, 400);
   }
   let configurats;
   try { configurats = JSON.parse(jornada.partits_json); } catch {
     return respostaJSON({ error: "La configuració de la jornada no és vàlida" }, 500);
   }
+  const desats = await llegirResultatsD1(env, jornada);
+  if (desats && entrada.dataActualitzacio !== desats.fila.data_actualitzacio) {
+    return respostaJSON({ error: "Aquests resultats s'han modificat des que els has carregat. Torna a carregar-los abans de desar per evitar sobreescriure canvis més recents." }, 409);
+  }
+  const dadesFeed = await llegirResultatsJornada(env);
+  const partitsFeed = resultatsDeJornada(dadesFeed, jornada);
+  if (!partitsFeed && !desats) {
+    return respostaJSON({ error: "No es poden desar els resultats perquè no hi ha una versió de referència de la jornada" }, 409);
+  }
   const mapaConfigurats = new Map(configurats.map(p => [Number(p.numero), p]));
+  const mapaFeed = new Map((partitsFeed || []).map(p => [Number(p.numero), p]));
+  const mapaD1 = new Map((desats?.partits || []).map(p => [Number(p.numero), p]));
   const numeros = new Set();
   const partits = [];
   for (const raw of entrada.partits) {
@@ -1929,41 +1999,75 @@ async function gestionarDesarResultatsJornada(request, env, idRaw) {
     const signe = acabat
       ? (numero === 15 ? `${local}-${visitant}` : local > visitant ? "1" : local < visitant ? "2" : "X")
       : "-";
+    const feed = mapaFeed.get(numero);
+    const previD1 = mapaD1.get(numero);
+    const estatFeed = String(feed?.strStatus || "NS").trim().toUpperCase();
+    const manualitzat = feed
+      ? estat !== estatFeed || local !== (feed.intHomeScore ?? null) || visitant !== (feed.intAwayScore ?? null)
+      : Boolean(previD1?._manualitzat) ||
+        estat !== String(previD1?.strStatus || "NS").trim().toUpperCase() ||
+        local !== (previD1?.intHomeScore ?? null) || visitant !== (previD1?.intAwayScore ?? null);
     partits.push({
-      ...raw, numero, local: configurat.local, visitant: configurat.visitant,
-      strStatus: estat, intHomeScore: local, intAwayScore: visitant, signe
+      ...(feed || {}), ...(previD1 || {}), ...raw,
+      numero, local: configurat.local, visitant: configurat.visitant,
+      dataInici: feed?.dataInici ?? raw.dataInici ?? previD1?.dataInici,
+      strStatus: estat, intHomeScore: local, intAwayScore: visitant, signe,
+      _manualitzat: manualitzat
     });
   }
   if (numeros.size !== 15) return respostaJSON({ error: "Cal incloure els 15 partits" }, 400);
   partits.sort((a, b) => a.numero - b.numero);
-  const dadesActuals = await llegirResultatsJornada(env);
-  const coincideixFitxer = resultatsDeJornada(dadesActuals, jornada) !== null;
-  const dades = {
-    temporadaId: Number(dadesActuals?.temporadaId ?? jornada.temporada_id),
-    numeroJornada: Number(dadesActuals?.numeroJornada ?? jornada.numero_jornada),
-    publicat: true, finalitzada: jornada.estat_cicle === "finalitzada",
-    dataJornada: jornada.data_jornada, dataActualitzacio: new Date().toISOString(), partits
-  };
-  if (jornada.estat_cicle === "en_joc" && !coincideixFitxer) {
-    return respostaJSON({ error: "No es pot actualitzar resultats.json perquè ja no conté aquesta jornada" }, 409);
-  }
-  if (jornada.estat_cicle === "en_joc" || coincideixFitxer) {
-    try { await enviarResultatsGitHub(env, dades); }
-    catch (error) { return respostaJSON({ error: error.message }, 502); }
-  }
-  if (jornada.estat_cicle === "finalitzada") {
-    try {
-      await env.NANU_DB.prepare(`
+  const dataActualitzacio = new Date().toISOString();
+  const partitsJson = JSON.stringify(partits);
+  try {
+    if (desats) {
+      const canvi = await env.NANU_DB.prepare(`
+        UPDATE jornada_resultats
+        SET partits_json=?, publicat=1, data_actualitzacio=?
+        WHERE jornada_id=? AND data_actualitzacio=?
+      `).bind(partitsJson, dataActualitzacio, Number(idRaw), desats.fila.data_actualitzacio).run();
+      if (canvi.meta?.changes !== 1) {
+        return respostaJSON({ error: "Els resultats han canviat mentre els desaves. Torna a carregar-los i repeteix l'edició." }, 409);
+      }
+    } else {
+      const canvi = await env.NANU_DB.prepare(`
         INSERT INTO jornada_resultats (jornada_id, partits_json, publicat, data_actualitzacio)
-        VALUES (?, ?, 1, CURRENT_TIMESTAMP)
-        ON CONFLICT(jornada_id) DO UPDATE SET
-          partits_json=excluded.partits_json, publicat=1, data_actualitzacio=CURRENT_TIMESTAMP
-      `).bind(Number(idRaw), JSON.stringify(partits)).run();
-    } catch {
-      return respostaJSON({ error: "No s'han pogut desar els resultats corregits a D1" }, 500);
+        VALUES (?, ?, 1, ?)
+        ON CONFLICT(jornada_id) DO NOTHING
+      `).bind(Number(idRaw), partitsJson, dataActualitzacio).run();
+      if (canvi.meta?.changes !== 1) {
+        return respostaJSON({ error: "Una altra operació ha desat resultats abans que aquesta. Torna a carregar-los." }, 409);
+      }
     }
+  } catch (error) {
+    console.error(JSON.stringify({ event: "desar_resultats_d1_error", jornada_id: Number(idRaw), message: String(error?.message || error) }));
+    return respostaJSON({ error: "No s'han pogut desar els resultats a D1" }, 500);
   }
-  return respostaJSON({ resultats_desar: true, sincronitzacio_fitxer: jornada.estat_cicle === "en_joc" || coincideixFitxer });
+
+  let sincronitzacioFitxer = false;
+  let avisSincronitzacio = null;
+  const coincideixFitxer = partitsFeed !== null;
+  if (coincideixFitxer) {
+    try {
+      await enviarResultatsGitHub(env, {
+        temporadaId: Number(jornada.temporada_id),
+        numeroJornada: Number(jornada.numero_jornada),
+        publicat: true, finalitzada: jornada.estat_cicle === "finalitzada",
+        dataJornada: jornada.data_jornada, dataActualitzacio,
+        partits: treureMarcadorsInterns(partits)
+      });
+      sincronitzacioFitxer = true;
+    } catch (error) {
+      avisSincronitzacio = "Els resultats ja són segurs a D1, però no s'ha pogut iniciar la sincronització del fitxer JSON.";
+      console.warn(JSON.stringify({ event: "sincronitzacio_resultats_pendent", jornada_id: Number(idRaw), message: String(error?.message || error) }));
+    }
+  } else {
+    avisSincronitzacio = "Els resultats ja són segurs a D1. El fitxer JSON no conté aquesta jornada i no s'ha modificat.";
+  }
+  return respostaJSON({
+    resultats_desar: true, sincronitzacio_fitxer: sincronitzacioFitxer,
+    avis_sincronitzacio: avisSincronitzacio, dataActualitzacio
+  });
 }
 
 async function actualitzarEstatsJornades(env) {
@@ -1973,16 +2077,18 @@ async function actualitzarEstatsJornades(env) {
     WHERE estat_cicle='creada' AND datetime(data_limit_apostes) <= datetime('now')
   `).run();
 
-  const dades = await llegirResultatsJornada(env);
+  const dadesFeed = await llegirResultatsJornada(env);
   const candidates = await env.NANU_DB.prepare(`
     SELECT id, temporada_id, numero_jornada, data_jornada, partits_json, estat_cicle
     FROM jornades WHERE estat_cicle IN ('publicada','en_joc')
   `).all();
   let jornadesEnJoc = 0;
   let jornadesFinalitzades = 0;
+  let resultatsSincronitzatsD1 = 0;
 
   for (const jornada of candidates.results || []) {
-    const resultats = resultatsDeJornada(dades, jornada);
+    const dadesJornada = await obtenirResultatsJornada(env, jornada, dadesFeed);
+    const resultats = dadesJornada?.partits ?? null;
     if (jornada.estat_cicle === "publicada") {
       const ara = Date.now();
       const haComencat = Array.isArray(resultats) && resultats.some(p => {
@@ -2000,46 +2106,47 @@ async function actualitzarEstatsJornades(env) {
       if (canvi.meta?.changes !== 1) continue;
     }
 
+    const filaD1 = dadesJornada?._filaD1;
+    const partitsD1 = dadesJornada?._partitsD1;
+    if (filaD1 && Array.isArray(resultats) &&
+        JSON.stringify(partitsD1) !== JSON.stringify(resultats)) {
+      const dataActualitzacio = new Date().toISOString();
+      const canvi = await env.NANU_DB.prepare(`
+        UPDATE jornada_resultats
+        SET partits_json=?, data_actualitzacio=?
+        WHERE jornada_id=? AND data_actualitzacio=?
+      `).bind(JSON.stringify(resultats), dataActualitzacio, jornada.id, filaD1.data_actualitzacio).run();
+      if (canvi.meta?.changes === 1) resultatsSincronitzatsD1 += 1;
+    }
+
     const totsFinalitzats = Array.isArray(resultats) && resultats.length === 15 &&
       resultats.every(partitAmbResultatValid);
-    if (!totsFinalitzats && !hanPassatTresDies(jornada.data_jornada)) continue;
+    if (!totsFinalitzats) continue;
 
-    let consolidats = resultats;
-    if (!consolidats) {
-      const previ = await env.NANU_DB.prepare(
-        "SELECT partits_json FROM jornada_resultats WHERE jornada_id=?"
-      ).bind(jornada.id).first();
-      if (previ?.partits_json) {
-        try { consolidats = JSON.parse(previ.partits_json); } catch {}
-      }
-    }
-    if (!Array.isArray(consolidats) || consolidats.length !== 15) consolidats = resultatsSenseDades(jornada);
-    if (!Array.isArray(consolidats) || consolidats.length !== 15) continue;
-
+    const consolidats = resultats;
+    const dataActualitzacio = new Date().toISOString();
     try {
       await env.NANU_DB.batch([
         env.NANU_DB.prepare(`
           INSERT INTO jornada_resultats (jornada_id, partits_json, publicat, data_actualitzacio)
-          VALUES (?, ?, 1, CURRENT_TIMESTAMP)
+          VALUES (?, ?, 1, ?)
           ON CONFLICT(jornada_id) DO UPDATE SET
-            partits_json=excluded.partits_json, publicat=1, data_actualitzacio=CURRENT_TIMESTAMP
-        `).bind(jornada.id, JSON.stringify(consolidats)),
+            partits_json=excluded.partits_json, publicat=1, data_actualitzacio=excluded.data_actualitzacio
+        `).bind(jornada.id, JSON.stringify(consolidats), dataActualitzacio),
         env.NANU_DB.prepare(`
           UPDATE jornades SET estat='publicada', estat_cicle='finalitzada'
           WHERE id=? AND estat_cicle='en_joc'
         `).bind(jornada.id)
       ]);
-      if (resultats) {
-        try {
-          await enviarResultatsGitHub(env, {
-            ...(dades?.temporadaId !== undefined ? { temporadaId: dades.temporadaId } : {}),
-            ...(dades?.numeroJornada !== undefined ? { numeroJornada: dades.numeroJornada } : {}),
-            publicat: true, finalitzada: true, dataJornada: jornada.data_jornada,
-            dataActualitzacio: new Date().toISOString(), partits: consolidats
-          });
-        } catch (error) {
-          console.warn(JSON.stringify({ event: "sincronitzacio_finalitzacio_fitxer_error", jornada_id: jornada.id, message: String(error?.message || error) }));
-        }
+      try {
+        await enviarResultatsGitHub(env, {
+          temporadaId: Number(jornada.temporada_id),
+          numeroJornada: Number(jornada.numero_jornada),
+          publicat: true, finalitzada: true, dataJornada: jornada.data_jornada,
+          dataActualitzacio, partits: treureMarcadorsInterns(consolidats)
+        });
+      } catch (error) {
+        console.warn(JSON.stringify({ event: "sincronitzacio_finalitzacio_fitxer_error", jornada_id: jornada.id, message: String(error?.message || error) }));
       }
       jornadesFinalitzades += 1;
     } catch (error) {
@@ -2050,6 +2157,7 @@ async function actualitzarEstatsJornades(env) {
   return {
     jornades_publicades: publicacio.meta?.changes || 0,
     jornades_en_joc: jornadesEnJoc,
+    resultats_sincronitzats_d1: resultatsSincronitzatsD1,
     jornades_finalitzades: jornadesFinalitzades
   };
 }
