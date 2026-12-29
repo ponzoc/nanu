@@ -40,6 +40,7 @@ export interface ResultatPartit {
 
 export interface ResultatsJornada {
   publicat: boolean;
+  finalitzada?: boolean;
   dataJornada: string; // DD/MM/YYYY
   dataActualitzacio: string;
   partits: ResultatPartit[];
