@@ -17,6 +17,11 @@ on:
         required: false
         default: ''
         type: string
+      resultatsFile:
+        description: 'Fitxer de resultats actiu'
+        required: false
+        default: 'resultats.json'
+        type: string
 
 concurrency:
   group: nanu-thesportsdb-api
@@ -43,6 +48,7 @@ jobs:
           INPUT_ACTION: ${{ inputs.action }}
           INPUT_ISTEST: ${{ inputs.isTest }}
           INPUT_PAYLOAD: ${{ inputs.payload }}
+          INPUT_RESULTATSFILE: ${{ inputs.resultatsFile }}
         run: node scripts/cronActions.mjs
       - name: Verificar branca de proves
         run: |
@@ -52,10 +58,10 @@ jobs:
           fi
       - name: Desar canvis si hi ha novetats
         run: |
-          if [ -n "$(git status --porcelain public/data/resultats.json public/data/ranquing.json public/data/dbTeams.json)" ]; then
+          if [ -n "$(git status --porcelain public/data/resultats.json public/data/resultats-prova-temporal.json public/data/ranquing.json public/data/dbTeams.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/data/resultats.json public/data/ranquing.json public/data/dbTeams.json
+            git add public/data/resultats.json public/data/resultats-prova-temporal.json public/data/ranquing.json public/data/dbTeams.json
             git commit -m "chore: actualitza resultats oficials, dbTeams i ranquing"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
