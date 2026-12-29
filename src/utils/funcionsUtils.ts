@@ -10,6 +10,7 @@ export function isJornadaFinalitzada(
 ): boolean {
   if (!data || !resultats) return false;
   if (resultats.dataJornada !== data.dataJornada) return false;
+  if (resultats.finalitzada === true) return true;
   if (!resultats.publicat || resultats.partits.length !== data.partits.length) return false;
   if (data.partits.length === 0) return false;
 
