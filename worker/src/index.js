@@ -1816,6 +1816,137 @@ async function llegirResultatsJornada(env) {
   }
 }
 
+
+async function enviarResultatsGitHub(env, dades) {
+  if (!env.GITHUB_TOKEN) throw new Error("Falta configurar el secret GITHUB_TOKEN al Worker de proves.");
+  const ref = typeof env.GITHUB_REF === "string" && env.GITHUB_REF.trim()
+    ? env.GITHUB_REF.trim() : "fase-06-gestio-temporades-jornades";
+  const response = await fetch("https://api.github.com/repos/ponzoc/nanu/actions/workflows/execute-actions.yml/dispatches", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json",
+      "User-Agent": "NANU-Worker"
+    },
+    body: JSON.stringify({
+      ref,
+      inputs: { action: "desar-resultats-manuals", isTest: "false", payload: JSON.stringify(dades) }
+    })
+  });
+  if (response.status !== 204) {
+    const detall = await response.text();
+    console.error(JSON.stringify({ event: "github_dispatch_error", status: response.status, detall: detall.slice(0, 400) }));
+    throw new Error("No s'ha pogut enviar l'actualització de resultats a GitHub Actions.");
+  }
+}
+
+async function gestionarLlegirResultatsJornada(request, env, idRaw) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  if (request.method !== "GET" || !/^\\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  const jornada = await env.NANU_DB.prepare(
+    "SELECT id, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
+  ).bind(Number(idRaw)).first();
+  if (!jornada) return respostaJSON({ error: "No s'ha trobat la jornada" }, 404);
+  if (!["en_joc", "finalitzada"].includes(jornada.estat_cicle)) {
+    return respostaJSON({ error: "Només es poden revisar els resultats d'una jornada en joc o finalitzada" }, 409);
+  }
+  if (jornada.estat_cicle === "finalitzada") {
+    const fila = await env.NANU_DB.prepare(
+      "SELECT partits_json, publicat, data_actualitzacio FROM jornada_resultats WHERE jornada_id=?"
+    ).bind(Number(idRaw)).first();
+    if (!fila) return respostaJSON({ error: "La jornada finalitzada encara no té resultats consolidats a D1" }, 409);
+    try {
+      return respostaJSON({ resultats: {
+        dataJornada: jornada.data_jornada, publicat: Number(fila.publicat) === 1,
+        dataActualitzacio: fila.data_actualitzacio, partits: JSON.parse(fila.partits_json)
+      }});
+    } catch { return respostaJSON({ error: "Els resultats consolidats de D1 no són vàlids" }, 500); }
+  }
+  const dades = await llegirResultatsJornada(env);
+  const partits = resultatsDeJornada(dades, jornada);
+  if (!partits) return respostaJSON({ error: "No s'han trobat els resultats publicats corresponents a aquesta jornada" }, 404);
+  return respostaJSON({ resultats: dades });
+}
+
+async function gestionarDesarResultatsJornada(request, env, idRaw) {
+  const auth = await autoritzarAdministrador(request, env);
+  if (auth.error) return auth.error;
+  if (request.method !== "POST" || !/^\\d+$/.test(idRaw || "")) return respostaJSON({ error: "Identificador o mètode no vàlid" }, 400);
+  const lectura = await llegirJSON(request, 30000);
+  if (lectura.error) return lectura.error;
+  const jornada = await env.NANU_DB.prepare(
+    "SELECT id, data_jornada, estat_cicle, partits_json FROM jornades WHERE id=?"
+  ).bind(Number(idRaw)).first();
+  if (!jornada) return respostaJSON({ error: "No s'ha trobat la jornada" }, 404);
+  if (!["en_joc", "finalitzada"].includes(jornada.estat_cicle)) {
+    return respostaJSON({ error: "Només es poden modificar els resultats d'una jornada en joc o finalitzada" }, 409);
+  }
+  const entrada = lectura.cos?.resultats;
+  if (!entrada || entrada.dataJornada !== jornada.data_jornada ||
+      !Array.isArray(entrada.partits) || entrada.partits.length !== 15) {
+    return respostaJSON({ error: "Les dades dels resultats no corresponen a aquesta jornada" }, 400);
+  }
+  let configurats;
+  try { configurats = JSON.parse(jornada.partits_json); } catch {
+    return respostaJSON({ error: "La configuració de la jornada no és vàlida" }, 500);
+  }
+  const mapaConfigurats = new Map(configurats.map(p => [Number(p.numero), p]));
+  const numeros = new Set();
+  const partits = [];
+  for (const raw of entrada.partits) {
+    const numero = Number(raw?.numero), configurat = mapaConfigurats.get(numero);
+    const estat = typeof raw?.strStatus === "string" ? raw.strStatus.trim().toUpperCase() : "";
+    const local = raw?.intHomeScore, visitant = raw?.intAwayScore;
+    if (!configurat || numeros.has(numero) || !/^[A-Z0-9 _-]{1,15}$/.test(estat) ||
+        !(local === null || (Number.isInteger(local) && local >= 0 && local <= 99)) ||
+        !(visitant === null || (Number.isInteger(visitant) && visitant >= 0 && visitant <= 99))) {
+      return respostaJSON({ error: "Hi ha un resultat o estat de partit no vàlid" }, 400);
+    }
+    numeros.add(numero);
+    const acabat = ESTATS_PARTIT_FINALITZAT.has(estat) && Number.isInteger(local) && Number.isInteger(visitant);
+    const signe = acabat
+      ? (numero === 15 ? `${local}-${visitant}` : local > visitant ? "1" : local < visitant ? "2" : "X")
+      : "-";
+    partits.push({
+      ...raw, numero, local: configurat.local, visitant: configurat.visitant,
+      strStatus: estat, intHomeScore: local, intAwayScore: visitant, signe
+    });
+  }
+  if (numeros.size !== 15) return respostaJSON({ error: "Cal incloure els 15 partits" }, 400);
+  partits.sort((a, b) => a.numero - b.numero);
+  const dadesActuals = await llegirResultatsJornada(env);
+  const coincideixFitxer = resultatsDeJornada(dadesActuals, jornada) !== null;
+  const dades = {
+    ...(dadesActuals?.temporadaId !== undefined ? { temporadaId: dadesActuals.temporadaId } : {}),
+    ...(dadesActuals?.numeroJornada !== undefined ? { numeroJornada: dadesActuals.numeroJornada } : {}),
+    publicat: true, dataJornada: jornada.data_jornada,
+    dataActualitzacio: new Date().toISOString(), partits
+  };
+  if (jornada.estat_cicle === "en_joc" && !coincideixFitxer) {
+    return respostaJSON({ error: "No es pot actualitzar resultats.json perquè ja no conté aquesta jornada" }, 409);
+  }
+  if (jornada.estat_cicle === "en_joc" || coincideixFitxer) {
+    try { await enviarResultatsGitHub(env, dades); }
+    catch (error) { return respostaJSON({ error: error.message }, 502); }
+  }
+  if (jornada.estat_cicle === "finalitzada") {
+    try {
+      await env.NANU_DB.prepare(`
+        INSERT INTO jornada_resultats (jornada_id, partits_json, publicat, data_actualitzacio)
+        VALUES (?, ?, 1, CURRENT_TIMESTAMP)
+        ON CONFLICT(jornada_id) DO UPDATE SET
+          partits_json=excluded.partits_json, publicat=1, data_actualitzacio=CURRENT_TIMESTAMP
+      `).bind(Number(idRaw), JSON.stringify(partits)).run();
+    } catch {
+      return respostaJSON({ error: "No s'han pogut desar els resultats corregits a D1" }, 500);
+    }
+  }
+  return respostaJSON({ resultats_desar: true, sincronitzacio_fitxer: jornada.estat_cicle === "en_joc" || coincideixFitxer });
+}
+
 async function actualitzarEstatsJornades(env) {
   const publicacio = await env.NANU_DB.prepare(`
     UPDATE jornades SET estat='publicada', estat_cicle='publicada',
@@ -1964,6 +2095,10 @@ export default {
       response = await gestionarCanviarNomTemporada(request, env);
     } else if (url.pathname === "/auth/admin/jornades" && request.method === "GET") {
       response = await gestionarLlistarJornades(request, env);
+    } else if (/^\/auth\/admin\/jornades\/\d+\/resultats$/.test(url.pathname) && request.method === "GET") {
+      response = await gestionarLlegirResultatsJornada(request, env, url.pathname.split("/")[4]);
+    } else if (/^\/auth\/admin\/jornades\/\d+\/resultats$/.test(url.pathname) && request.method === "POST") {
+      response = await gestionarDesarResultatsJornada(request, env, url.pathname.split("/")[4]);
     } else if (/^\/auth\/admin\/jornades\/\d+\/editar$/.test(url.pathname)) {
       response = await gestionarEditarJornada(request, env, url.pathname.split("/")[4]);
     } else if (/^\/auth\/admin\/jornades\/\d+\/eliminar$/.test(url.pathname)) {
