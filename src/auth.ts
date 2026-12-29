@@ -88,6 +88,9 @@ export interface ResultatPartitGestio {
 
 export interface ResultatsJornadaGestio {
   publicat: boolean;
+  finalitzada?: boolean;
+  temporadaId?: number;
+  numeroJornada?: number;
   dataJornada: string;
   dataActualitzacio: string;
   temporadaId?: number;
