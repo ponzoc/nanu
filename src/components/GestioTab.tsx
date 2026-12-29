@@ -143,7 +143,8 @@ export function GestioTab({
     setDesantResultats(true);
     try {
       const resposta = await desarResultatsJornada(jornadaResultatsId, resultatsEdicio);
-      setResultatsEdicio(actual => actual ? { ...actual, dataActualitzacio: resposta.dataActualitzacio } : actual);
+      setJornadaResultatsId(null);
+      setResultatsEdicio(null);
       setMissatge(resposta.sincronitzacio_fitxer
         ? 'Els resultats s’han desat correctament a D1. La sincronització del fitxer JSON s’ha enviat a GitHub Actions.'
         : resposta.avis_sincronitzacio || 'Els resultats s’han desat correctament a D1.');
@@ -517,11 +518,12 @@ export function GestioTab({
                 ))}
               </div>
               <div className="gestio-jornada-actions">
-                <button type="button" className="auth-primary-button" onClick={() => void desarResultats()} disabled={desantResultats || carregantResultats}>{desantResultats ? 'Desant…' : 'Desar resultats'}</button>
+                <button type="button" className="auth-primary-button" onClick={() => void desarResultats()} disabled={desantResultats || carregantResultats}>{desantResultats ? 'Desant…' : 'Desar'}</button>
                 <button type="button" className="auth-secondary-button" onClick={() => {
                   const jornada = jornades.find(j => j.id === jornadaResultatsId);
                   if (jornada) void obrirRevisioResultats(jornada);
-                }} disabled={desantResultats || carregantResultats}>Recarregar resultats desats</button>
+                }} disabled={desantResultats || carregantResultats}>Desfer canvis</button>
+                <button type="button" className="auth-secondary-button" onClick={() => { setJornadaResultatsId(null); setResultatsEdicio(null); }} disabled={desantResultats}>Tancar</button>
               </div>
             </>
           )}
