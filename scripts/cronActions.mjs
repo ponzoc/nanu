@@ -1076,7 +1076,7 @@ async function runDesarResultatsManuals(isTest) {
     partits: [...resultatsByNumero.values()].sort((a, b) => a.numero - b.numero),
   };
   await persistJson(destinacio.path, destinacio.label, output, isTest);
-  console.log('[INFO] Resultats manuals desats. No s'ha modificat el rànquing antic.');
+  console.log("[INFO] Resultats manuals desats. No s'ha modificat el rànquing antic.");
 }
 
 async function main() {
