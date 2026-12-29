@@ -93,8 +93,6 @@ export interface ResultatsJornadaGestio {
   numeroJornada?: number;
   dataJornada: string;
   dataActualitzacio: string;
-  temporadaId?: number;
-  numeroJornada?: number;
   partits: ResultatPartitGestio[];
 }
 
