@@ -1824,8 +1824,12 @@ async function llegirResultatsJornada(env) {
 
 async function enviarResultatsGitHub(env, dades) {
   if (!env.GITHUB_TOKEN) throw new Error("Falta configurar el secret GITHUB_TOKEN al Worker de proves.");
-  const ref = typeof env.GITHUB_REF === "string" && env.GITHUB_REF.trim()
-    ? env.GITHUB_REF.trim() : "main";
+  const brancaProves = "fase-06-gestio-temporades-jornades";
+  const ref = typeof env.GITHUB_REF === "string" ? env.GITHUB_REF.trim() : "";
+  if (ref !== brancaProves) {
+    console.error(JSON.stringify({ event: "github_dispatch_blocked", ref: ref || null }));
+    throw new Error("L'actualització de resultats només està autoritzada a la branca de proves de NANU.");
+  }
   const response = await fetch("https://api.github.com/repos/ponzoc/nanu/actions/workflows/execute-actions.yml/dispatches", {
     method: "POST",
     headers: {
