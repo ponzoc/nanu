@@ -539,7 +539,7 @@ export function useAutenticacio() {
     });
   }, []);
 
-  const desarResultatsJornada = useCallback(async (id: number, resultats: ResultatsJornadaGestio): Promise<{ resultats_desar: true; sincronitzacio_fitxer: boolean }> => {
+  const desarResultatsJornada = useCallback(async (id: number, resultats: ResultatsJornadaGestio): Promise<{ resultats_desar: true; sincronitzacio_fitxer: boolean; avis_sincronitzacio: string | null; dataActualitzacio: string }> => {
     const token = tokenRef.current;
     if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
     return peticioJSON(`/auth/admin/jornades/${id}/resultats`, {
