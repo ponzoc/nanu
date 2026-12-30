@@ -100,6 +100,14 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
     dataLimitApostes = raw.dataLimitApostes;
   }
 
+  let estat: JornadaEnJoc['estat'];
+  if (raw.estat !== undefined) {
+    if (!['creada', 'publicada', 'en_joc', 'finalitzada'].includes(String(raw.estat))) {
+      return { ok: false, error: 'L’estat de la jornada no és vàlid.' };
+    }
+    estat = raw.estat as JornadaEnJoc['estat'];
+  }
+
   if (!Array.isArray(raw.partits) || raw.partits.length !== EXPECTED_PARTITS) {
     return { ok: false, error: `Cal definir exactament ${EXPECTED_PARTITS} partits.` };
   }
@@ -202,6 +210,7 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
       ...(temporada ? { temporada } : {}),
       ...(temporadaId !== undefined ? { temporadaId } : {}),
       ...(dataLimitApostes ? { dataLimitApostes } : {}),
+      ...(estat ? { estat } : {}),
       partits,
       apostes,
     },
