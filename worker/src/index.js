@@ -2258,6 +2258,10 @@ export default {
       return respostaJSON({ error: "Origen no autoritzat" }, 403);
     }
 
+    if (url.pathname.startsWith("/public/") && origin !== origenPermes) {
+      return respostaJSON({ error: "Origen no autoritzat" }, 403);
+    }
+
     let response;
     if (url.pathname === "/public/jornada") {
       response = await gestionarJornadaPublica(request, env);
