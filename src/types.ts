@@ -20,6 +20,7 @@ export interface JornadaEnJoc {
   temporada?: string;
   temporadaId?: number;
   dataLimitApostes?: string;
+  estat?: 'creada' | 'publicada' | 'en_joc' | 'finalitzada';
   partits: Partit[]; // 15 elements
   apostes: ApostaPersona[]; // nombre variable de participants
 }
