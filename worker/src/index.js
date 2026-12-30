@@ -2259,7 +2259,9 @@ export default {
     }
 
     let response;
-    if (url.pathname === "/health") {
+    if (url.pathname === "/public/jornada") {
+      response = await gestionarJornadaPublica(request, env);
+    } else if (url.pathname === "/health") {
       response = respostaJSON({ service: "nanu-api", status: "ok" });
     } else if (url.pathname === "/health/db") {
       try {
