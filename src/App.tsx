@@ -40,6 +40,57 @@ async function fetchJson(path: string, signal: AbortSignal): Promise<unknown> {
   return response.json();
 }
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  (window.location.hostname.endsWith('nanu-proves.pages.dev')
+    ? 'https://nanu-api-proves.ponzoc.workers.dev'
+    : 'https://nanu-api.ponzoc.workers.dev');
+
+async function fetchJornadaPublica(signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}/public/jornada`, {
+    signal,
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error(`Error HTTP ${response.status} en consultar la jornada pública.`);
+  return response.json();
+}
+
+function actualitzarJornadaPublica(
+  resultat: PromiseSettledResult<unknown>,
+  setJornada: Dispatch<SetStateAction<AsyncState<JornadaEnJoc>>>,
+  setResultats: Dispatch<SetStateAction<AsyncState<ResultatsJornada>>>
+) {
+  if (resultat.status === 'rejected') {
+    const missatge = "No s'ha pogut consultar la jornada pública a D1.";
+    setJornada(anterior => ({ loading: false, data: anterior.data, error: anterior.data ? null : missatge }));
+    setResultats(anterior => ({ loading: false, data: anterior.data, error: anterior.data ? null : missatge }));
+    return;
+  }
+  const dades = resultat.value;
+  if (typeof dades !== 'object' || dades === null || !('jornada' in dades) || !('resultats' in dades)) {
+    const missatge = "La resposta de la jornada pública no té un format vàlid.";
+    setJornada(anterior => ({ loading: false, data: anterior.data, error: anterior.data ? null : missatge }));
+    setResultats(anterior => ({ loading: false, data: anterior.data, error: anterior.data ? null : missatge }));
+    return;
+  }
+  const resposta = dades as { jornada: unknown | null; resultats: unknown | null };
+  if (resposta.jornada === null) {
+    setJornada({ loading: false, data: null, error: null });
+    setResultats({ loading: false, data: null, error: null });
+    return;
+  }
+  const jornadaValidada = validateJornadaEnJoc(resposta.jornada);
+  if (jornadaValidada.ok) setJornada({ loading: false, data: jornadaValidada.data, error: null });
+  else setJornada(anterior => ({ loading: false, data: anterior.data, error: anterior.data ? null : jornadaValidada.error }));
+
+  if (resposta.resultats === null) setResultats({ loading: false, data: null, error: null });
+  else {
+    const resultatsValidats = validateResultats(resposta.resultats);
+    if (resultatsValidats.ok) setResultats({ loading: false, data: resultatsValidats.data, error: null });
+    else setResultats(anterior => ({ loading: false, data: anterior.data, error: anterior.data ? null : resultatsValidats.error }));
+  }
+}
+
 function actualitzarEstat<T>(
   resultat: PromiseSettledResult<unknown>,
   validar: (valor: unknown) => ValidationResult<T>,
@@ -134,20 +185,16 @@ export default function App() {
       const controlador = new AbortController();
       controladorActiu = controlador;
 
-      const [jornadaRes, resultatsRes, ranquingRes] = await Promise.allSettled([
-        fetchJson('data/jornadaEnJoc.json', controlador.signal),
-        fetchJson('data/resultats.json', controlador.signal),
+      const [jornadaRes, ranquingRes] = await Promise.allSettled([
+        fetchJornadaPublica(controlador.signal),
         fetchJson('data/ranquing.json', controlador.signal),
       ]);
 
       if (!controlador.signal.aborted) {
-        actualitzarEstat(jornadaRes, validateJornadaEnJoc, setJornadaState,
-          "No s'ha pogut carregar jornadaEnJoc.json.");
-        actualitzarEstat(resultatsRes, validateResultats, setResultatsState,
-          "No s'ha pogut carregar resultats.json.");
+        actualitzarJornadaPublica(jornadaRes, setJornadaState, setResultatsState);
         actualitzarEstat(ranquingRes, validateRanquing, setRanquingState,
           "No s'ha pogut carregar ranquing.json.");
-        if ([jornadaRes, resultatsRes, ranquingRes].some((resultat) => resultat.status === 'fulfilled')) {
+        if (jornadaRes.status === 'fulfilled' || ranquingRes.status === 'fulfilled') {
           setDarreraActualitzacio(new Date());
         }
       }
