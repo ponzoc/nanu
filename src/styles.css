@@ -1445,3 +1445,15 @@ body {
 .gestio-jornada-actions {
   justify-content: flex-end;
 }
+
+
+/* Contenidor compartit de les pestanyes privades amb el bàner públic. */
+.private-quiniela-sheet {
+  overflow: hidden;
+}
+
+.private-quiniela-sheet > .private-area {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
