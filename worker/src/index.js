@@ -1577,6 +1577,71 @@ async function gestionarCanviarNomTemporada(request, env) {
   return respostaJSON({ nom_actualitzat: true, temporada_id: id, nom });
 }
 
+async function gestionarJornadaPublica(request, env) {
+  if (request.method !== "GET") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const jornada = await env.NANU_DB.prepare(`
+    SELECT j.id, j.temporada_id, t.nom AS temporada, j.numero_jornada,
+      j.data_jornada, j.data_limit_apostes, j.estat_cicle,
+      j.lligues_json, j.partits_json
+    FROM jornades j
+    JOIN temporades t ON t.id=j.temporada_id
+    WHERE j.estat_cicle IN ('publicada','en_joc','finalitzada')
+    ORDER BY t.activa DESC, j.temporada_id DESC, j.numero_jornada DESC
+    LIMIT 1
+  `).first();
+  if (!jornada) return respostaJSON({ jornada: null, resultats: null });
+  let partits;
+  let lligues;
+  try {
+    partits = JSON.parse(jornada.partits_json);
+    lligues = JSON.parse(jornada.lligues_json);
+  } catch {
+    return respostaJSON({ error: "La configuració de la jornada desada a D1 no és vàlida" }, 500);
+  }
+  if (!Array.isArray(partits) || partits.length !== 15 || !Array.isArray(lligues)) {
+    return respostaJSON({ error: "La configuració de la jornada desada a D1 és incompleta" }, 500);
+  }
+  const apostesResultat = await env.NANU_DB.prepare(`
+    SELECT codi_participant, signes_json
+    FROM apostes
+    WHERE jornada_id=?
+    ORDER BY codi_participant
+  `).bind(Number(jornada.id)).all();
+  const apostes = [];
+  for (const fila of apostesResultat.results || []) {
+    try {
+      const signes = JSON.parse(fila.signes_json);
+      if (/^[A-Z]{3}$/.test(String(fila.codi_participant || "")) &&
+          Array.isArray(signes) && signes.length === 15 &&
+          signes.every(s => typeof s === "string")) {
+        apostes.push({ nom: fila.codi_participant, signes });
+      }
+    } catch {}
+  }
+  const dadesFeed = await llegirResultatsJornada(env);
+  const resultats = await obtenirResultatsJornada(env, jornada, dadesFeed);
+  return respostaJSON({
+    jornada: {
+      temporadaId: Number(jornada.temporada_id),
+      temporada: jornada.temporada,
+      numeroJornada: Number(jornada.numero_jornada),
+      dataJornada: jornada.data_jornada,
+      dataLimitApostes: jornada.data_limit_apostes,
+      estat: jornada.estat_cicle,
+      lligues,
+      partits,
+      apostes
+    },
+    resultats: resultats ? {
+      publicat: resultats.publicat,
+      finalitzada: resultats.finalitzada,
+      dataJornada: resultats.dataJornada,
+      dataActualitzacio: resultats.dataActualitzacio,
+      partits: treureMarcadorsInterns(resultats.partits)
+    } : null
+  });
+}
+
 async function gestionarLlistarJornades(request, env) {
   const auth = await autoritzarAdministrador(request, env);
   if (auth.error) return auth.error;
