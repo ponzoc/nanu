@@ -349,7 +349,14 @@ export function GestioTab({
   }
 
   return (
-    <section className="private-area" aria-labelledby="gestio-title">
+    <>
+      <div className="quiniela-banner" aria-label="Àrea privada">
+        <span className="quiniela-brand">Àrea privada</span>
+        <div className="quiniela-banner-right">
+          <span>Gestió de temporades i jornades</span>
+        </div>
+      </div>
+      <section className="private-area" aria-labelledby="gestio-title">
       <div className="private-area-heading">
         <div>
           <p className="private-eyebrow">ADMINISTRACIÓ</p>
@@ -525,6 +532,7 @@ export function GestioTab({
           )}
         </section>
       )}
-    </section>
+      </section>
+    </>
   );
 }
