@@ -349,7 +349,7 @@ export function GestioTab({
   }
 
   return (
-    <>
+    <section className="quiniela-sheet private-quiniela-sheet">
       <div className="quiniela-banner" aria-label="Àrea privada">
         <span className="quiniela-brand">Àrea privada</span>
         <div className="quiniela-banner-right">
@@ -533,6 +533,6 @@ export function GestioTab({
         </section>
       )}
       </section>
-    </>
+    </section>
   );
 }
