@@ -55,9 +55,8 @@ function getLiveScore(partitRes: ResultatPartit | undefined, nowMs: number): str
 
 export function JornadaTab({ loading, data, resultats, resultatsError, error }: JornadaTabProps) {
   if (loading) return <p className="status-msg">Carregant la jornada actual...</p>;
-  if (error || !data) {
-    return <p className="status-msg error">{error ?? 'No hi ha dades de la jornada.'}</p>;
-  }
+  if (error) return <p className="status-msg error">{error}</p>;
+  if (!data) return <p className="status-msg">Encara no hi ha cap jornada publicada.</p>;
 
   const isSameJornada =
     resultats !== null &&
@@ -121,7 +120,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
             </span>
           )}
           <span className="quiniela-meta">
-            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : 'EN JOC'}
+            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}
           </span>
         </div>
       </div>
