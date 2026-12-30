@@ -217,7 +217,14 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
   }
 
   return (
-    <section className="private-area" aria-labelledby="private-area-title">
+    <>
+      <div className="quiniela-banner" aria-label="Àrea privada">
+        <span className="quiniela-brand">Àrea privada</span>
+        <div className="quiniela-banner-right">
+          <span>Gestió del compte</span>
+        </div>
+      </div>
+      <section className="private-area" aria-labelledby="private-area-title">
       <div className="private-area-heading">
         <div>
           <p className="private-eyebrow">ÀREA PRIVADA</p>
@@ -394,6 +401,7 @@ export function AreaPrivada({ usuari, crearInvitacio, llistarInvitacions, elimin
           )}
         </section>
       )}
-    </section>
+      </section>
+    </>
   );
 }
