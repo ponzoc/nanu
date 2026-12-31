@@ -180,18 +180,18 @@ export function validateJornadaEnJoc(raw: unknown): ValidationResult<JornadaEnJo
       }
       const normalized = rawSigne.trim().toUpperCase();
 
-      if (i < 14) {
-        if (!SIGNES_VALIDS.has(normalized)) {
+      if (normalized !== '?') {
+        if (i < 14) {
+          if (!SIGNES_VALIDS.has(normalized)) {
+            return {
+              ok: false,
+              error: `Signe invàlid de ${nom} al partit ${i + 1}: només s'admet 1, X, 2 o ?.`,
+            };
+          }
+        } else if (!PLENO_15_REGEX.test(normalized)) {
           return {
             ok: false,
-            error: `Signe invàlid de ${nom} al partit ${i + 1}: només s'admet 1, X o 2.`,
-          };
-        }
-      } else {
-        if (!PLENO_15_REGEX.test(normalized)) {
-          return {
-            ok: false,
-            error: `Signe invàlid de ${nom} al partit 15: cal indicar gols exactes (ex. 2-4).`,
+            error: `Signe invàlid de ${nom} al partit 15: cal indicar gols exactes (ex. 2-4) o ?.`,
           };
         }
       }
