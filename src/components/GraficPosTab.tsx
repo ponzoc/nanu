@@ -41,7 +41,7 @@ export function GraficPosTab({ loading, data, ranquing, resultats, error }: Graf
       <section className="quiniela-sheet" aria-label="Gràfic d'evolució respecte a l'últim">
         <div className="quiniela-banner">
           <span className="quiniela-brand">La Quiniela</span>
-          <span className="quiniela-meta">Jornada {numJornades} · {data.dataJornada}</span>
+          <span className="quiniela-meta">{data.temporada || 'Temporada desconeguda'} · J{data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}</span>
         </div>
         <div className="status-card-body">
           <p>Encara no hi ha jornades registrades per representar el gràfic.</p>
@@ -107,7 +107,7 @@ export function GraficPosTab({ loading, data, ranquing, resultats, error }: Graf
       <div className="quiniela-banner">
         <span className="quiniela-brand">La Quiniela</span>
         <span className="quiniela-meta">
-          Jornada {numJornades} · {finalitzada ? 'FINALITZADA' : 'EN JOC'}
+          {data.temporada || 'Temporada desconeguda'} · J{data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}
         </span>
       </div>
 
