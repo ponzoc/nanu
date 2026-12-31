@@ -53,7 +53,7 @@ export function RanquingTab({ loading, data, ranquing, resultats, error }: Ranqu
         <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           <span className="quiniela-meta">
-            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : 'EN JOC'}
+            {data.temporada || 'Temporada desconeguda'} · J{data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}
           </span>
         </div>
       </div>
