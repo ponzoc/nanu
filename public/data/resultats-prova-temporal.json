@@ -1,7 +1,7 @@
 {
   "publicat": true,
   "dataJornada": "25/12/2026",
-  "dataActualitzacio": "2026-12-31T19:35:00.000Z",
+  "dataActualitzacio": "2026-12-31T19:42:11.417Z",
   "partits": [
     {
       "numero": 1,
@@ -148,10 +148,10 @@
       "local": "Albacete",
       "visitant": "Almería",
       "dataInici": "2026-12-25T19:00:00.000Z",
-      "strStatus": "NS",
-      "intHomeScore": null,
-      "intAwayScore": null,
-      "signe": "-"
+      "strStatus": "FT",
+      "intHomeScore": 1,
+      "intAwayScore": 1,
+      "signe": "1-1"
     }
   ],
   "temporadaId": 1,
