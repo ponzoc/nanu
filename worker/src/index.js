@@ -1910,24 +1910,13 @@ function partitAmbResultatValid(p) {
     : ["1", "X", "2"].includes(String(p?.signe || ""));
 }
 
-function iniciDiaMadridUTC(any, mes, dia) {
-  const migdia = new Date(Date.UTC(any, mes - 1, dia, 12));
-  const zona = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Europe/Madrid", timeZoneName: "shortOffset"
-  }).formatToParts(migdia).find(p => p.type === "timeZoneName")?.value || "GMT+1";
-  const m = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(zona);
-  const signe = m?.[1] === "-" ? -1 : 1;
-  const minuts = (Number(m?.[2] || 1) * 60 + Number(m?.[3] || 0)) * signe;
-  return Date.UTC(any, mes - 1, dia) - minuts * 60000;
-}
-
-function hanPassatTresDies(dataJornada) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(dataJornada || ""));
-  if (!m) return false;
-  const dia = Number(m[1]), mes = Number(m[2]), any = Number(m[3]);
-  const validacio = new Date(Date.UTC(any, mes - 1, dia));
-  if (validacio.getUTCFullYear() !== any || validacio.getUTCMonth() !== mes - 1 || validacio.getUTCDate() !== dia) return false;
-  return Date.now() >= iniciDiaMadridUTC(any, mes, dia + 2);
+function haArribatIniciPrimerPartit(resultats, ara = Date.now()) {
+  if (!Array.isArray(resultats) || resultats.length === 0) return false;
+  const inicis = resultats
+    .map(partit => Date.parse(partit?.dataInici || ""))
+    .filter(Number.isFinite);
+  if (inicis.length === 0) return false;
+  return Math.min(...inicis) <= ara;
 }
 
 function resultatsSenseDades(jornada) {
@@ -2169,14 +2158,7 @@ async function actualitzarEstatsJornades(env) {
     const dadesJornada = await obtenirResultatsJornada(env, jornada, dadesFeed);
     const resultats = dadesJornada?.partits ?? null;
     if (jornada.estat_cicle === "publicada") {
-      const ara = Date.now();
-      const haComencat = Array.isArray(resultats) && resultats.some(p => {
-        const inici = Date.parse(p.dataInici || "");
-        const estat = String(p.strStatus || "NS").trim().toUpperCase();
-        return Number.isFinite(inici) && inici <= ara &&
-          !["NS", "NOT STARTED", "TBD", "PST", "POSTP", "POSTPONED", "CANC", "CANCELED", "CANCELLED"].includes(estat);
-      });
-      if (!haComencat && !hanPassatTresDies(jornada.data_jornada)) continue;
+      if (!haArribatIniciPrimerPartit(resultats)) continue;
       const canvi = await env.NANU_DB.prepare(`
         UPDATE jornades SET estat_cicle='en_joc'
         WHERE id=? AND estat_cicle='publicada'
