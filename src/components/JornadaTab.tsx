@@ -120,7 +120,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
             </span>
           )}
           <span className="quiniela-meta">
-            Jornada {data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}
+            {data.temporada || 'Temporada desconeguda'} · J{data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}
           </span>
         </div>
       </div>
