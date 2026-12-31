@@ -229,7 +229,7 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
                     return (
                       <td key={`${aposta.nom}-${partit.numero}`} className="col-bet">
                         <span
-                          className={`sign-box ${isPleno15 ? 'sign-pleno' : ''} ${
+                          className={`sign-box ${isPleno15 && signeAposta !== '?' ? 'sign-pleno' : ''} ${
                             isHit ? 'bet-hit' : ''
                           }`}
                         >
