@@ -1601,23 +1601,37 @@ async function gestionarJornadaPublica(request, env) {
   if (!Array.isArray(partits) || partits.length !== 15 || !Array.isArray(lligues)) {
     return respostaJSON({ error: "La configuració de la jornada desada a D1 és incompleta" }, 500);
   }
+  const participantsResultat = await env.NANU_DB.prepare(`
+    SELECT s.codi
+    FROM socis s
+    JOIN usuaris u ON u.soci_id=s.id
+    WHERE s.estat='actiu' AND u.estat='actiu'
+    ORDER BY s.codi
+  `).all();
   const apostesResultat = await env.NANU_DB.prepare(`
     SELECT codi_participant, signes_json
     FROM apostes
     WHERE jornada_id=?
     ORDER BY codi_participant
   `).bind(Number(jornada.id)).all();
-  const apostes = [];
+  const apostesDesades = new Map();
   for (const fila of apostesResultat.results || []) {
     try {
       const signes = JSON.parse(fila.signes_json);
-      if (/^[A-Z]{3}$/.test(String(fila.codi_participant || "")) &&
-          Array.isArray(signes) && signes.length === 15 &&
-          signes.every(s => typeof s === "string")) {
-        apostes.push({ nom: fila.codi_participant, signes });
+      const codi = String(fila.codi_participant || "");
+      if (/^[A-Z]{3}$/.test(codi) && Array.isArray(signes) &&
+          signes.length === 15 && signes.every(s => typeof s === "string")) {
+        apostesDesades.set(codi, signes);
       }
     } catch {}
   }
+  const apostes = (participantsResultat.results || [])
+    .map(fila => String(fila.codi || ""))
+    .filter(codi => /^[A-Z]{3}$/.test(codi))
+    .map(codi => ({
+      nom: codi,
+      signes: apostesDesades.get(codi) || Array(15).fill("?")
+    }));
   const dadesFeed = await llegirResultatsJornada(env);
   const resultats = await obtenirResultatsJornada(env, jornada, dadesFeed);
   return respostaJSON({
