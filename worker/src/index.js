@@ -2417,7 +2417,11 @@ export default {
     }
 
     let response;
-    if (url.pathname === "/auth/aposta" && request.method === "GET") {\n      response = await gestionarLlegirAposta(request, env);\n    } else if (url.pathname === "/auth/aposta" && request.method === "POST") {\n      response = await gestionarDesarAposta(request, env);\n    } else if (url.pathname === "/public/ranquing") {
+    if (url.pathname === "/auth/aposta" && request.method === "GET") {
+      response = await gestionarLlegirAposta(request, env);
+    } else if (url.pathname === "/auth/aposta" && request.method === "POST") {
+      response = await gestionarDesarAposta(request, env);
+    } else if (url.pathname === "/public/ranquing") {
       response = await gestionarRanquingPublic(request, env);
     } else if (url.pathname === "/public/jornada") {
       response = await gestionarJornadaPublica(request, env);
