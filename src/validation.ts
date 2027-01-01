@@ -379,10 +379,9 @@ export function validateRanquing(raw: unknown): ValidationResult<RanquingData> {
     participants.push({ nom, premis, jornades, punts });
   }
 
-  return {
-    ok: true,
-    data: {
-      participants,
-    },
-  };
+  const temporadaId = typeof raw.temporadaId === "number" && Number.isSafeInteger(raw.temporadaId) && raw.temporadaId > 0 ? raw.temporadaId : undefined;
+  const temporada = raw.temporada === undefined ? undefined : sanitizeText(raw.temporada, 80) ?? undefined;
+  const numeroJornada = typeof raw.numeroJornada === "number" && Number.isSafeInteger(raw.numeroJornada) && raw.numeroJornada >= 0 ? raw.numeroJornada : undefined;
+  const dataActualitzacio = sanitizeText(raw.dataActualitzacio, 60) ?? undefined;
+  return { ok: true, data: { ...(temporadaId !== undefined ? { temporadaId } : {}), ...(temporada ? { temporada } : {}), ...(numeroJornada !== undefined ? { numeroJornada } : {}), ...(dataActualitzacio ? { dataActualitzacio } : {}), participants } };
 }
