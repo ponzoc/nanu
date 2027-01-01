@@ -20,7 +20,7 @@ export function RanquingTab({ loading, data, ranquing, resultats, error }: Ranqu
     return <p className="status-msg error">{error ?? 'No hi ha dades del rànquing.'}</p>;
   }
 
-  const totalJornades = Math.max(0, data.numeroJornada);
+  const totalJornades = Math.max(0, ranquing.numeroJornada ?? data.numeroJornada);
   const columnesJornada = Array.from(
     { length: totalJornades },
     (_, i) => `J${i + 1}`
@@ -53,7 +53,7 @@ export function RanquingTab({ loading, data, ranquing, resultats, error }: Ranqu
         <span className="quiniela-brand">La Quiniela</span>
         <div className="quiniela-banner-right">
           <span className="quiniela-meta">
-            {data.temporada || 'Temporada desconeguda'} · J{data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}
+            {ranquing.temporada || data.temporada || 'Temporada desconeguda'} · J{ranquing.numeroJornada ?? data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}
           </span>
         </div>
       </div>
