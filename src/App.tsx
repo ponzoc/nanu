@@ -45,6 +45,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
     ? 'https://nanu-api-proves.ponzoc.workers.dev'
     : 'https://nanu-api.ponzoc.workers.dev');
 
+async function fetchRanquingPublic(signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}/public/ranquing`, { signal, cache: "no-store", headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`Error HTTP ${response.status} en consultar el rànquing públic.`);
+  return response.json();
+}
 async function fetchJornadaPublica(signal: AbortSignal): Promise<unknown> {
   const response = await fetch(`${API_BASE_URL}/public/jornada`, {
     signal,
@@ -187,13 +192,13 @@ export default function App() {
 
       const [jornadaRes, ranquingRes] = await Promise.allSettled([
         fetchJornadaPublica(controlador.signal),
-        fetchJson('data/ranquing.json', controlador.signal),
+        fetchRanquingPublic(controlador.signal),
       ]);
 
       if (!controlador.signal.aborted) {
         actualitzarJornadaPublica(jornadaRes, setJornadaState, setResultatsState);
         actualitzarEstat(ranquingRes, validateRanquing, setRanquingState,
-          "No s'ha pogut carregar ranquing.json.");
+          "No s'ha pogut consultar el rànquing públic a D1.");
         if (jornadaRes.status === 'fulfilled' || ranquingRes.status === 'fulfilled') {
           setDarreraActualitzacio(new Date());
         }
