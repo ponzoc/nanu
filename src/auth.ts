@@ -665,6 +665,8 @@ export function useAutenticacio() {
     regenerarCodisRecuperacio,
     canviarContrasenya,
     llistarTemporades,
+    llegirAposta,
+    desarAposta,
     crearTemporada,
     canviarNomTemporada,
     llistarJornades,
