@@ -86,8 +86,9 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
     setGuardant(true);
     setAvis(null);
     try {
-      const resultat = await desarAposta(signes);
-      setSignes([...resultat.signes]);
+      const signesDesats = [...signes.slice(0, 14), `${signes[14]}-${signes[15]}`];
+      const resultat = await desarAposta(signesDesats);
+      setSignes([...resultat.signes.slice(0, 14), ...String(resultat.signes[14]).split('-')]);
       setAvis({ tipus: 'ok', text: 'Aposta guardada correctament' });
     } catch (e) {
       setAvis({ tipus: 'error', text: e instanceof Error ? e.message : "L'aposta no s'ha pogut guardar" });
