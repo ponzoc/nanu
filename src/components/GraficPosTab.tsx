@@ -34,14 +34,14 @@ export function GraficPosTab({ loading, data, ranquing, resultats, error }: Graf
   if (!ranquing) return <p className="status-msg error">No s'han pogut carregar les dades.</p>;
 
   const finalitzada = isJornadaFinalitzada(data, resultats);
-  const numJornades = ranquing.participants[0]?.jornades.length ?? 0;
+  const numJornades = ranquing.numeroJornada ?? (ranquing.participants[0]?.jornades.length ?? 0);
 
   if (numJornades === 0) {
     return (
       <section className="quiniela-sheet" aria-label="Gràfic d'evolució respecte a l'últim">
         <div className="quiniela-banner">
           <span className="quiniela-brand">La Quiniela</span>
-          <span className="quiniela-meta">{data.temporada || 'Temporada desconeguda'} · J{data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}</span>
+          <span className="quiniela-meta">{ranquing.temporada || data.temporada || 'Temporada desconeguda'} · J{ranquing.numeroJornada ?? data.numeroJornada} · {finalitzada ? 'FINALITZADA' : data.estat === 'publicada' ? 'PUBLICADA' : 'EN JOC'}</span>
         </div>
         <div className="status-card-body">
           <p>Encara no hi ha jornades registrades per representar el gràfic.</p>
