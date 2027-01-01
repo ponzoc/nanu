@@ -66,6 +66,17 @@ export interface PartitGestio {
   visitant: string;
 }
 
+export interface JornadaAposta {
+  id: number;
+  temporada: string;
+  numeroJornada: number;
+  dataJornada: string;
+  dataLimitApostes: string;
+  estat: 'creada' | 'publicada' | 'en_joc' | 'finalitzada';
+  partits: PartitGestio[];
+  signes: string[] | null;
+}
+
 export interface RespostaLlistaTemporades {
   temporades: TemporadaGestio[];
 }
@@ -473,6 +484,23 @@ export function useAutenticacio() {
     return peticioJSON<RespostaLlistaTemporades>('/auth/admin/temporades', {
       method: 'GET',
       headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const llegirAposta = useCallback(async (): Promise<{ jornada: JornadaAposta | null }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON('/auth/aposta', {
+      method: 'GET', headers: { Authorization: `Bearer ${token}` },
+    });
+  }, []);
+
+  const desarAposta = useCallback(async (signes: string[]): Promise<{ aposta_desar: true; signes: string[] }> => {
+    const token = tokenRef.current;
+    if (!token) throw new Error("La sessió no és vàlida. Torna a iniciar sessió.");
+    return peticioJSON('/auth/aposta', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ signes }),
     });
   }, []);
 
