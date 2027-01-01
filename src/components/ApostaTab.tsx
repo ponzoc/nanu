@@ -49,10 +49,6 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
     return () => window.clearInterval(interval);
   }, []);
   useEffect(() => {
-    const interval = window.setInterval(() => { if (!guardant) void carregar(); }, 30000);
-    return () => window.clearInterval(interval);
-  }, [carregar, guardant]);
-  useEffect(() => {
     if (!avis) return;
     const timeout = window.setTimeout(() => setAvis(null), 5000);
     return () => window.clearTimeout(timeout);
@@ -91,8 +87,7 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
       setSignes([...resultat.signes.slice(0, 14), ...String(resultat.signes[14]).split('-')]);
       setAvis({ tipus: 'ok', text: 'Aposta guardada correctament' });
     } catch (e) {
-      setAvis({ tipus: 'error', text: e instanceof Error ? e.message : "L'aposta no s'ha pogut guardar" });
-      await carregar();
+      setAvis({ tipus: 'error', text: "L'aposta no s'ha pogut guardar" });
     } finally {
       setGuardant(false);
     }
