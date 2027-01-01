@@ -31,14 +31,6 @@ interface AsyncState<T> {
   error: string | null;
 }
 
-async function fetchJson(path: string, signal: AbortSignal): Promise<unknown> {
-  const url = `${import.meta.env.BASE_URL}${path}`;
-  const response = await fetch(url, { signal, cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error(`Error HTTP ${response.status} en carregar ${path}`);
-  }
-  return response.json();
-}
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   (window.location.hostname.endsWith('nanu-proves.pages.dev')
