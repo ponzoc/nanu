@@ -3,6 +3,7 @@ import logoTactica from './img/logo-tactica.svg';
 import loginNanu from './img/login-nanu.svg';
 import logoutNanu from './img/logout-nanu.svg';
 import { JornadaTab } from './components/JornadaTab';
+import { ApostaTab } from './components/ApostaTab';
 import { RanquingTab } from './components/RanquingTab';
 import { GraficPosTab } from './components/GraficPosTab';
 import { AccesPrivat } from './components/AccesPrivat';
@@ -13,7 +14,7 @@ import { useAutenticacio } from './auth';
 import type { JornadaEnJoc, RanquingData, ResultatsJornada, ValidationResult } from './types';
 import { validateJornadaEnJoc, validateRanquing, validateResultats } from './validation';
 
-type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'privada' | 'gestio';
+type TabId = 'jornada' | 'ranquing' | 'grafic-pos' | 'aposta' | 'privada' | 'gestio';
 type Vista = 'publica' | 'login';
 
 const CLAU_INVITACIO_ACTIVACIO = 'nanu_activation_invitation_v1';
@@ -218,9 +219,9 @@ export default function App() {
   useEffect(() => {
     if (autenticacio.estat === 'autenticat' && vista === 'login') {
       setVista('publica');
-      setActiveTab('privada');
+      setActiveTab('aposta');
     }
-    if (autenticacio.estat === 'anonim' && (activeTab === 'privada' || activeTab === 'gestio')) {
+    if (autenticacio.estat === 'anonim' && (activeTab === 'aposta' || activeTab === 'privada' || activeTab === 'gestio')) {
       setActiveTab('jornada');
     }
     if (autenticacio.estat === 'autenticat' && !autenticacio.usuari?.rols.includes('administrador') && activeTab === 'gestio') {
@@ -312,6 +313,17 @@ export default function App() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === 'aposta'}
+                className={`tab-btn ${activeTab === 'aposta' ? 'active' : ''}`}
+                onClick={() => setActiveTab('aposta')}
+              >
+                {autenticacio.usuari.codi_participant || 'Aposta'}
+              </button>
+            )}
+            {autenticacio.estat === 'autenticat' && autenticacio.usuari && (
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === 'privada'}
                 className={`tab-btn ${activeTab === 'privada' ? 'active' : ''}`}
                 onClick={() => setActiveTab('privada')}
@@ -360,6 +372,13 @@ export default function App() {
                 ranquing={ranquingState.data}
                 resultats={resultatsState.data}
                 error={ranquingState.error}
+              />
+            )}
+            {activeTab === 'aposta' && autenticacio.estat === 'autenticat' && autenticacio.usuari && (
+              <ApostaTab
+                codiParticipant={autenticacio.usuari.codi_participant || ''}
+                llegirAposta={autenticacio.llegirAposta}
+                desarAposta={autenticacio.desarAposta}
               />
             )}
             {activeTab === 'privada' && autenticacio.estat === 'autenticat' && autenticacio.usuari && (
