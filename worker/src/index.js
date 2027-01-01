@@ -1612,6 +1612,129 @@ async function gestionarRanquingPublic(request, env) {
   for (const participant of participants) { participant.punts = participant.jornades.reduce((total, punts) => total + punts, 0); delete participant.usuariId; }
   return respostaJSON({ temporadaId: Number(temporada.id), temporada: temporada.nom, numeroJornada, dataActualitzacio: new Date().toISOString(), participants });
 }
+
+async function obtenirParticipantAposta(request, env) {
+  const sessio = await obtenirSessio(request, env);
+  if (!sessio) return { error: respostaJSON({ error: "No autenticat" }, 401) };
+  const participant = await env.NANU_DB.prepare(`
+    SELECT u.id AS usuari_id, s.codi AS codi_participant
+    FROM usuaris u
+    JOIN socis s ON s.id=u.soci_id
+    WHERE u.id=? AND u.estat='actiu' AND s.estat='actiu'
+      AND s.codi GLOB '[A-Z][A-Z][A-Z]'
+    LIMIT 1
+  `).bind(Number(sessio.usuari_id)).first();
+  if (!participant) return { error: respostaJSON({ error: "El compte no té un codi de participant actiu" }, 403) };
+  return { sessio, participant };
+}
+
+async function gestionarLlegirAposta(request, env) {
+  if (request.method !== "GET") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const auth = await obtenirParticipantAposta(request, env);
+  if (auth.error) return auth.error;
+  const jornada = await env.NANU_DB.prepare(`
+    SELECT j.id, j.numero_jornada, j.data_jornada, j.data_limit_apostes,
+      j.estat_cicle, j.partits_json, t.nom AS temporada
+    FROM jornades j
+    JOIN temporades t ON t.id=j.temporada_id
+    WHERE t.activa=1
+    ORDER BY j.numero_jornada DESC
+    LIMIT 1
+  `).first();
+  if (!jornada) return respostaJSON({ jornada: null });
+  let partits;
+  try { partits = JSON.parse(jornada.partits_json); }
+  catch { return respostaJSON({ error: "La configuració de la jornada no és vàlida" }, 500); }
+  if (!Array.isArray(partits) || partits.length !== 15 ||
+      partits.some((p, i) => Number(p?.numero) !== i + 1 ||
+        typeof p?.local !== "string" || typeof p?.visitant !== "string")) {
+    return respostaJSON({ error: "La jornada no conté els 15 partits correctament definits" }, 500);
+  }
+  const filaAposta = await env.NANU_DB.prepare(
+    "SELECT signes_json FROM apostes WHERE jornada_id=? AND usuari_id=? LIMIT 1"
+  ).bind(Number(jornada.id), Number(auth.participant.usuari_id)).first();
+  let signes = null;
+  if (filaAposta) {
+    try {
+      const dades = JSON.parse(filaAposta.signes_json);
+      if (Array.isArray(dades) && dades.length === 15 &&
+          dades.slice(0, 14).every(s => ["1", "X", "2"].includes(s)) &&
+          /^\\d-\\d$/.test(String(dades[14] || ""))) signes = dades;
+    } catch {}
+  }
+  return respostaJSON({
+    jornada: {
+      id: Number(jornada.id),
+      temporada: jornada.temporada,
+      numeroJornada: Number(jornada.numero_jornada),
+      dataJornada: jornada.data_jornada,
+      dataLimitApostes: jornada.data_limit_apostes,
+      estat: jornada.estat_cicle,
+      partits,
+      signes
+    }
+  });
+}
+
+async function gestionarDesarAposta(request, env) {
+  if (request.method !== "POST") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const auth = await obtenirParticipantAposta(request, env);
+  if (auth.error) return auth.error;
+  const lectura = await llegirJSON(request, 4096);
+  if (lectura.error) return lectura.error;
+  const signes = lectura.cos?.signes;
+  if (!Array.isArray(signes) || signes.length !== 15 ||
+      !signes.slice(0, 14).every(s => ["1", "X", "2"].includes(s)) ||
+      !/^\\d-\\d$/.test(String(signes[14] || ""))) {
+    return respostaJSON({ error: "L'aposta ha de contenir 14 signes vàlids i el resultat exacte del Ple 15" }, 400);
+  }
+  const jornada = await env.NANU_DB.prepare(`
+    SELECT j.id, j.estat_cicle, j.data_limit_apostes
+    FROM jornades j
+    JOIN temporades t ON t.id=j.temporada_id
+    WHERE t.activa=1
+    ORDER BY j.numero_jornada DESC
+    LIMIT 1
+  `).first();
+  if (!jornada) return respostaJSON({ error: "No hi ha cap jornada disponible per introduir apostes" }, 404);
+  if (jornada.estat_cicle !== "creada" || !Number.isFinite(Date.parse(jornada.data_limit_apostes)) ||
+      Date.parse(jornada.data_limit_apostes) <= Date.now()) {
+    return respostaJSON({ error: "El termini per introduir o modificar l'aposta ja s'ha tancat" }, 409);
+  }
+  const signesJson = JSON.stringify(signes);
+  try {
+    const canvi = await env.NANU_DB.prepare(`
+      INSERT INTO apostes
+        (jornada_id, usuari_id, codi_participant, signes_json, data_creacio, data_actualitzacio)
+      SELECT ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      WHERE EXISTS (
+        SELECT 1 FROM jornades
+        WHERE id=? AND estat_cicle='creada'
+          AND datetime(data_limit_apostes)>CURRENT_TIMESTAMP
+      )
+      ON CONFLICT(jornada_id, usuari_id) DO UPDATE SET
+        codi_participant=excluded.codi_participant,
+        signes_json=excluded.signes_json,
+        data_actualitzacio=CURRENT_TIMESTAMP
+      WHERE EXISTS (
+        SELECT 1 FROM jornades
+        WHERE id=? AND estat_cicle='creada'
+          AND datetime(data_limit_apostes)>CURRENT_TIMESTAMP
+      )
+    `).bind(
+      Number(jornada.id), Number(auth.participant.usuari_id), auth.participant.codi_participant,
+      signesJson, Number(jornada.id), Number(jornada.id)
+    ).run();
+    if (canvi.meta?.changes !== 1) {
+      return respostaJSON({ error: "El termini per introduir o modificar l'aposta ja s'ha tancat" }, 409);
+    }
+  } catch (error) {
+    console.error(JSON.stringify({ event: "desar_aposta_error", jornada_id: Number(jornada.id), message: String(error?.message || error) }));
+    return respostaJSON({ error: "L'aposta no s'ha pogut guardar" }, 500);
+  }
+  return respostaJSON({ aposta_desar: true, signes });
+}
+
 async function gestionarJornadaPublica(request, env) {
   if (request.method !== "GET") return respostaJSON({ error: "Mètode no permès" }, 405);
   const jornada = await env.NANU_DB.prepare(`
@@ -2294,7 +2417,7 @@ export default {
     }
 
     let response;
-    if (url.pathname === "/public/ranquing") {
+    if (url.pathname === "/auth/aposta" && request.method === "GET") {\n      response = await gestionarLlegirAposta(request, env);\n    } else if (url.pathname === "/auth/aposta" && request.method === "POST") {\n      response = await gestionarDesarAposta(request, env);\n    } else if (url.pathname === "/public/ranquing") {
       response = await gestionarRanquingPublic(request, env);
     } else if (url.pathname === "/public/jornada") {
       response = await gestionarJornadaPublica(request, env);
