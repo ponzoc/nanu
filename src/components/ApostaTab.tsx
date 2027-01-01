@@ -26,6 +26,7 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
   const [carregant, setCarregant] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [signes, setSignes] = useState<string[]>(Array(16).fill(''));
+  const [signesDesats, setSignesDesats] = useState<string[]>(Array(16).fill(''));
   const [ara, setAra] = useState(Date.now());
   const [guardant, setGuardant] = useState(false);
   const [avis, setAvis] = useState<{ tipus: 'ok' | 'error'; text: string } | null>(null);
@@ -34,7 +35,9 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
     try {
       const resposta = await llegirAposta();
       setJornada(resposta.jornada);
-      setSignes(resposta.jornada?.signes ? [...resposta.jornada.signes.slice(0, 14), ...(String(resposta.jornada.signes[14] || '').split('-').length === 2 ? String(resposta.jornada.signes[14]).split('-') : ['', ''])] : Array(16).fill(''));
+      const carregades = resposta.jornada?.signes ? [...resposta.jornada.signes.slice(0, 14), ...(String(resposta.jornada.signes[14] || '').split('-').length === 2 ? String(resposta.jornada.signes[14]).split('-') : ['', ''])] : Array(16).fill('');
+      setSignes(carregades);
+      setSignesDesats(carregades);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No s'ha pogut carregar l'aposta.");
@@ -84,7 +87,9 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
     try {
       const signesDesats = [...signes.slice(0, 14), `${signes[14]}-${signes[15]}`];
       const resultat = await desarAposta(signesDesats);
-      setSignes([...resultat.signes.slice(0, 14), ...String(resultat.signes[14]).split('-')]);
+      const desades = [...resultat.signes.slice(0, 14), ...String(resultat.signes[14]).split('-')];
+      setSignes(desades);
+      setSignesDesats(desades);
       setAvis({ tipus: 'ok', text: 'Aposta guardada correctament' });
     } catch (e) {
       setAvis({ tipus: 'error', text: "L'aposta no s'ha pogut guardar" });
@@ -150,7 +155,7 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
                       )
                     ) : (
                       <span className={`sign-box ${ple15 ? 'sign-pleno' : ''} bet-readonly`}>
-                        {ple15 ? (jornada.signes?.[14] ?? '?') : (signes[idx] || '?')}
+                        {ple15 ? (signesDesats[14] && signesDesats[15] ? `${signesDesats[14]}-${signesDesats[15]}` : '?') : (signesDesats[idx] || '?')}
                       </span>
                     )}
                   </td>
