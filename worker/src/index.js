@@ -1577,6 +1577,41 @@ async function gestionarCanviarNomTemporada(request, env) {
   return respostaJSON({ nom_actualitzat: true, temporada_id: id, nom });
 }
 
+async function gestionarRanquingPublic(request, env) {
+  if (request.method !== "GET") return respostaJSON({ error: "Mètode no permès" }, 405);
+  const temporada = await env.NANU_DB.prepare("SELECT id, nom FROM temporades WHERE activa=1 ORDER BY id DESC LIMIT 1").first();
+  if (!temporada) return respostaJSON({ temporadaId: null, temporada: null, numeroJornada: 0, participants: [] });
+  const jornadesResultat = await env.NANU_DB.prepare("SELECT id, numero_jornada, estat_cicle FROM jornades WHERE temporada_id=? AND estat_cicle IN ('publicada','en_joc','finalitzada') ORDER BY numero_jornada").bind(Number(temporada.id)).all();
+  const jornades = jornadesResultat.results || [];
+  const numeroJornada = jornades.reduce((max, fila) => Math.max(max, Number(fila.numero_jornada) || 0), 0);
+  const participantsResultat = await env.NANU_DB.prepare("SELECT u.id AS usuari_id, s.codi AS codi_participant, COALESCE(tr.premis, 0) AS premis FROM socis s JOIN usuaris u ON u.soci_id=s.id LEFT JOIN temporada_ranquing tr ON tr.temporada_id=? AND tr.usuari_id=u.id WHERE s.estat='actiu' AND u.estat='actiu' ORDER BY s.codi").bind(Number(temporada.id)).all();
+  const participants = (participantsResultat.results || []).filter(fila => /^[A-Z]{3}$/.test(String(fila.codi_participant || ""))).map(fila => ({ usuariId: Number(fila.usuari_id), nom: String(fila.codi_participant), premis: Number(fila.premis) || 0, jornades: Array(numeroJornada).fill(0), punts: 0 }));
+  const perUsuari = new Map(participants.map(p => [p.usuariId, p]));
+  for (const jornada of jornades) {
+    if (jornada.estat_cicle !== "finalitzada") continue;
+    const dades = await env.NANU_DB.prepare("SELECT jr.partits_json, a.usuari_id, a.signes_json FROM jornada_resultats jr LEFT JOIN apostes a ON a.jornada_id=jr.jornada_id WHERE jr.jornada_id=?").bind(Number(jornada.id)).all();
+    const files = dades.results || [];
+    if (files.length === 0) continue;
+    let resultats;
+    try { resultats = JSON.parse(files[0].partits_json); } catch { continue; }
+    if (!Array.isArray(resultats) || resultats.length !== 15) continue;
+    const ordenats = [...resultats].sort((a,b) => Number(a.numero)-Number(b.numero));
+    if (ordenats.some((p,i) => Number(p?.numero) !== i+1 || (i < 14 ? !["1","X","2"].includes(String(p?.signe || "")) : !/^\d{1,2}-\d{1,2}$/.test(String(p?.signe || ""))))) continue;
+    for (const fila of files) {
+      const participant = perUsuari.get(Number(fila.usuari_id));
+      if (!participant || typeof fila.signes_json !== "string") continue;
+      let signes;
+      try { signes = JSON.parse(fila.signes_json); } catch { continue; }
+      if (!Array.isArray(signes) || signes.length !== 15) continue;
+      let encerts = 0;
+      for (let i=0; i<15; i++) if (typeof signes[i] === "string" && signes[i].trim().toUpperCase() === String(ordenats[i].signe)) encerts++;
+      const index = Number(jornada.numero_jornada)-1;
+      if (index >= 0 && index < participant.jornades.length) participant.jornades[index] = encerts;
+    }
+  }
+  for (const participant of participants) { participant.punts = participant.jornades.reduce((total, punts) => total + punts, 0); delete participant.usuariId; }
+  return respostaJSON({ temporadaId: Number(temporada.id), temporada: temporada.nom, numeroJornada, dataActualitzacio: new Date().toISOString(), participants });
+}
 async function gestionarJornadaPublica(request, env) {
   if (request.method !== "GET") return respostaJSON({ error: "Mètode no permès" }, 405);
   const jornada = await env.NANU_DB.prepare(`
@@ -2259,7 +2294,9 @@ export default {
     }
 
     let response;
-    if (url.pathname === "/public/jornada") {
+    if (url.pathname === "/public/ranquing") {
+      response = await gestionarRanquingPublic(request, env);
+    } else if (url.pathname === "/public/jornada") {
       response = await gestionarJornadaPublica(request, env);
     } else if (url.pathname === "/health") {
       response = respostaJSON({ service: "nanu-api", status: "ok" });
