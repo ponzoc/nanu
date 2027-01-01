@@ -56,6 +56,9 @@ export interface RanquingParticipant {
 
 export interface RanquingData {
   dataActualitzacio?: string;
+  temporadaId?: number;
+  temporada?: string;
+  numeroJornada?: number;
   participants: RanquingParticipant[];
 }
 
