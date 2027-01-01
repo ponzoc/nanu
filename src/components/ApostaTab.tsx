@@ -79,7 +79,7 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
   async function guardar() {
     if (!editable || guardant) return;
     if (signes.slice(0, 14).some(s => !OPCIONS.includes(s as typeof OPCIONS[number])) ||
-        !/^\\d$/.test(signes[14] || '') || !/^\\d$/.test(signes[15] || '')) {
+        !/^\d$/.test(signes[14] || '') || !/^\d$/.test(signes[15] || '')) {
       setAvis({ tipus: 'error', text: MISSATGE_INCOMPLET });
       return;
     }
