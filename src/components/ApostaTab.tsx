@@ -25,7 +25,7 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
   const [jornada, setJornada] = useState<JornadaAposta | null>(null);
   const [carregant, setCarregant] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [signes, setSignes] = useState<string[]>(Array(15).fill(''));
+  const [signes, setSignes] = useState<string[]>(Array(16).fill(''));
   const [ara, setAra] = useState(Date.now());
   const [guardant, setGuardant] = useState(false);
   const [avis, setAvis] = useState<{ tipus: 'ok' | 'error'; text: string } | null>(null);
@@ -34,7 +34,7 @@ export function ApostaTab({ codiParticipant, llegirAposta, desarAposta }: Aposta
     try {
       const resposta = await llegirAposta();
       setJornada(resposta.jornada);
-      setSignes(resposta.jornada?.signes ? [...resposta.jornada.signes] : Array(15).fill(''));
+      setSignes(resposta.jornada?.signes ? [...resposta.jornada.signes.slice(0, 14), ...(String(resposta.jornada.signes[14] || '').split('-').length === 2 ? String(resposta.jornada.signes[14]).split('-') : ['', ''])] : Array(16).fill(''));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No s'ha pogut carregar l'aposta.");
