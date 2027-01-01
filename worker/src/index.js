@@ -1659,7 +1659,7 @@ async function gestionarLlegirAposta(request, env) {
       const dades = JSON.parse(filaAposta.signes_json);
       if (Array.isArray(dades) && dades.length === 15 &&
           dades.slice(0, 14).every(s => ["1", "X", "2"].includes(s)) &&
-          /^\\d-\\d$/.test(String(dades[14] || ""))) signes = dades;
+          /^\d-\d$/.test(String(dades[14] || ""))) signes = dades;
     } catch {}
   }
   return respostaJSON({
@@ -1685,7 +1685,7 @@ async function gestionarDesarAposta(request, env) {
   const signes = lectura.cos?.signes;
   if (!Array.isArray(signes) || signes.length !== 15 ||
       !signes.slice(0, 14).every(s => ["1", "X", "2"].includes(s)) ||
-      !/^\\d-\\d$/.test(String(signes[14] || ""))) {
+      !/^\d-\d$/.test(String(signes[14] || ""))) {
     return respostaJSON({ error: "L'aposta ha de contenir 14 signes vàlids i el resultat exacte del Ple 15" }, 400);
   }
   const jornada = await env.NANU_DB.prepare(`
