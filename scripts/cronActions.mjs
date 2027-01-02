@@ -4,7 +4,10 @@ import * as core from '@actions/core';
 
 const API_BASE_URL = 'https://www.thesportsdb.com/api/v1/json/123';
 const JORNADA_PATH = resolve('public/data/jornadaEnJoc.json');
-const RESULTATS_FILE = core.getInput('resultatsFile').trim() || 'resultats.json';
+const RESULTATS_FILE_INPUT = core.getInput('resultatsFile').trim();
+const RESULTATS_FILE = ['resultats.json', 'resultats-prova-temporal.json'].includes(RESULTATS_FILE_INPUT)
+  ? RESULTATS_FILE_INPUT
+  : 'resultats-prova-temporal.json';
 const RESULTATS_PATH = resolve('public/data', RESULTATS_FILE);
 const CLOUDFLARE_ACCOUNT_ID = 'bc35bb9ee93beeed8d0273769a2c3194';
 const CLOUDFLARE_D1_DATABASE_ID = '15c8e178-1552-46a3-814e-99e20a9bb5cc';
@@ -1092,7 +1095,7 @@ async function runDesarResultatsManuals(isTest) {
   catch { throw new Error('El contingut rebut per desar els resultats no és JSON vàlid.'); }
 
   const fitxersPermesos = {
-    'resultats.json': { path: RESULTATS_PATH, label: 'public/data/resultats.json' },
+    'resultats.json': { path: resolve('public/data/resultats.json'), label: 'public/data/resultats.json' },
     'resultats-prova-temporal.json': {
       path: resolve('public/data/resultats-prova-temporal.json'),
       label: 'public/data/resultats-prova-temporal.json',
