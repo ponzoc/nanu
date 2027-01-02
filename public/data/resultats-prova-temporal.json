@@ -4,7 +4,7 @@
   "dataJornada": "03/01/2027",
   "temporadaId": 1,
   "numeroJornada": 3,
-  "dataActualitzacio": "2027-01-02T15:21:36.960Z",
+  "dataActualitzacio": "2027-01-02T16:06:36.621Z",
   "partits": [
     {
       "numero": 1,
@@ -29,7 +29,7 @@
       "fixtureId": 2506342,
       "dataInici": "2027-01-02T15:15:00.000Z",
       "signe": "-",
-      "strStatus": "1H",
+      "strStatus": "HT",
       "intHomeScore": 0,
       "intAwayScore": 0,
       "senseInformacio": false
@@ -141,7 +141,7 @@
       "fixtureId": 2505919,
       "dataInici": "2027-01-02T15:15:00.000Z",
       "signe": "-",
-      "strStatus": "1H",
+      "strStatus": "HT",
       "intHomeScore": 0,
       "intAwayScore": 0,
       "senseInformacio": false
