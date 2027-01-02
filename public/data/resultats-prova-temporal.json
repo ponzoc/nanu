@@ -4,7 +4,7 @@
   "dataJornada": "03/01/2027",
   "temporadaId": 1,
   "numeroJornada": 3,
-  "dataActualitzacio": "2027-01-02T16:46:40.575Z",
+  "dataActualitzacio": "2027-01-02T16:51:32.958Z",
   "partits": [
     {
       "numero": 1,
@@ -142,7 +142,7 @@
       "dataInici": "2027-01-02T15:15:00.000Z",
       "signe": "-",
       "strStatus": "2H",
-      "intHomeScore": 2,
+      "intHomeScore": 3,
       "intAwayScore": 1,
       "senseInformacio": false
     },
