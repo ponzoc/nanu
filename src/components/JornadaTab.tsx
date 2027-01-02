@@ -177,7 +177,9 @@ export function JornadaTab({ loading, data, resultats, resultatsError, error }: 
                     </span>
                   </td>
                   <td className="col-result sticky-result">
-                    {liveScore ? (
+                    {partitRes?.senseInformacio && !hasResult ? (
+                      <span className="result-no-info">Sense informació</span>
+                    ) : liveScore ? (
                       <span
                         className="sign-box sign-pleno "
                         title={
