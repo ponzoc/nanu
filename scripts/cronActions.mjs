@@ -4,7 +4,10 @@ import * as core from '@actions/core';
 
 const API_BASE_URL = 'https://www.thesportsdb.com/api/v1/json/123';
 const JORNADA_PATH = resolve('public/data/jornadaEnJoc.json');
-const RESULTATS_PATH = resolve('public/data/resultats.json');
+const RESULTATS_FILE = core.getInput('resultatsFile').trim() || 'resultats.json';
+const RESULTATS_PATH = resolve('public/data', RESULTATS_FILE);
+const CLOUDFLARE_ACCOUNT_ID = 'bc35bb9ee93beeed8d0273769a2c3194';
+const CLOUDFLARE_D1_DATABASE_ID = '15c8e178-1552-46a3-814e-99e20a9bb5cc';
 const RANQUING_PATH = resolve('public/data/ranquing.json');
 const DB_LEAGUES_PATH = resolve('public/data/dbLeagues.json');
 const DB_TEAMS_PATH = resolve('public/data/dbTeams.json');
@@ -74,6 +77,41 @@ function normalizeScore(rawScore, strStatus) {
 
 function isFinishedStatus(strStatus) {
   return typeof strStatus === 'string' && FINISHED_STATUSES.has(strStatus.trim().toUpperCase());
+}
+
+async function consultarD1(sql, params = []) {
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!token) throw new Error('Falta el secret CLOUDFLARE_API_TOKEN a GitHub Actions.');
+
+  const response = await fetch(
+    'https://api.cloudflare.com/client/v4/accounts/' + CLOUDFLARE_ACCOUNT_ID +
+      '/d1/database/' + CLOUDFLARE_D1_DATABASE_ID + '/query',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ sql, params: params.map((value) => String(value)) }),
+      signal: AbortSignal.timeout(20000),
+    }
+  );
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error('Cloudflare D1 ha retornat una resposta que no és JSON.');
+  }
+
+  const resultat = Array.isArray(payload?.result) ? payload.result[0] : null;
+  if (!response.ok || payload?.success !== true || resultat?.success !== true) {
+    const detall = (payload?.errors || []).map((e) => e.message).filter(Boolean).join('; ');
+    throw new Error('No s’ha pogut consultar D1 (' + response.status + '): ' + (detall || 'error desconegut'));
+  }
+
+  return Array.isArray(resultat.results) ? resultat.results : [];
 }
 
 async function readJsonFile(filePath, fallbackValue = null) {
@@ -557,37 +595,67 @@ async function syncRanquing({ jornadaRaw, numeroJornada, partits, isTest }) {
 
 /**
  * Acció "nova-jornada":
- * 1. Sincronitza els equips de les lligues en joc amb dbTeams.json.
- * 2. Consulta els propers partits a TheSportsDB v1 (eventsnext.php?id={idTeam}) dins el marge [-1, 0, +1] dies
- *    de dataJornada i genera/actualitza només resultats.json (incloent strStatus, intHomeScore i intAwayScore).
+ * 1. Llegeix la jornada més recent no finalitzada de la temporada activa a D1.
+ * 2. Consulta eventsnext.php sempre amb l'idTeam de l'equip local.
+ * 3. Accepta un event només si idHomeTeam, idAwayTeam i idLeague coincideixen exactament.
+ * 4. Desa fixtureId i dataInici a jornada_resultats de D1 i al fitxer de resultats de proves.
  */
 async function runNovaJornada(isTest) {
-  const jornadaRaw = await readJsonFile(JORNADA_PATH);
+  const sqlJornada = [
+    'SELECT j.id, j.temporada_id, t.nom AS temporada, j.numero_jornada,',
+    'j.data_jornada, j.lligues_json, j.partits_json, j.estat_cicle',
+    'FROM jornades j JOIN temporades t ON t.id = j.temporada_id',
+    'WHERE t.activa = 1 AND j.estat_cicle IN (\\'creada\\', \\'publicada\\', \\'en_joc\\')',
+    'ORDER BY j.numero_jornada DESC LIMIT 1',
+  ].join(' ');
+  const jornades = await consultarD1(sqlJornada);
+  const jornada = jornades[0];
+
+  if (!jornada) {
+    console.log('[INFO] No hi ha cap jornada pendent de processar a la temporada activa de D1.');
+    return;
+  }
+
+  let lligues;
+  let partitsConfigurats;
+  try {
+    lligues = JSON.parse(jornada.lligues_json);
+    partitsConfigurats = JSON.parse(jornada.partits_json);
+  } catch {
+    throw new Error('La configuració de la jornada ' + jornada.numero_jornada + ' desada a D1 no és JSON vàlid.');
+  }
+
+  const dataJornada = typeof jornada.data_jornada === 'string' ? jornada.data_jornada.trim() : '';
+  const baseDate = parseDateUTC(dataJornada);
+  const numeroJornada = Number(jornada.numero_jornada);
+  if (!baseDate || !Number.isInteger(numeroJornada) || numeroJornada < 1 ||
+      !Array.isArray(lligues) || !Array.isArray(partitsConfigurats) || partitsConfigurats.length !== 15) {
+    throw new Error('La jornada activa de D1 no té una data, temporada, lligues o 15 partits vàlids.');
+  }
+
+  const numeros = new Set(partitsConfigurats.map((p) => Number(p?.numero)));
+  if (numeros.size !== 15 || [...numeros].some((n) => !Number.isInteger(n) || n < 1 || n > 15)) {
+    throw new Error('La jornada de D1 no conté els números de partit de l’1 al 15 sense duplicats.');
+  }
+
+  const jornadaRaw = {
+    id: Number(jornada.id),
+    temporadaId: Number(jornada.temporada_id),
+    temporada: jornada.temporada,
+    numeroJornada,
+    dataJornada,
+    lligues,
+    partits: [...partitsConfigurats].sort((a, b) => Number(a.numero) - Number(b.numero)),
+  };
+
   const dbLeagues = await readJsonFile(DB_LEAGUES_PATH, { leagues: [] });
   const dbTeams = await readJsonFile(DB_TEAMS_PATH, { teams: [] });
-
   if (!Array.isArray(dbLeagues.leagues)) dbLeagues.leagues = [];
   if (!Array.isArray(dbTeams.teams)) dbTeams.teams = [];
 
-  const dataJornada = typeof jornadaRaw.dataJornada === 'string' ? jornadaRaw.dataJornada.trim() : '';
-  const baseDate = parseDateUTC(dataJornada);
-  const numeroJornada =
-    typeof jornadaRaw.numeroJornada === 'number' &&
-    Number.isInteger(jornadaRaw.numeroJornada) &&
-    jornadaRaw.numeroJornada > 0
-      ? jornadaRaw.numeroJornada
-      : null;
-
-  if (!baseDate || !numeroJornada || !Array.isArray(jornadaRaw.partits) || jornadaRaw.partits.length !== 15) {
-    throw new Error(
-      'El fitxer jornadaEnJoc.json no té un valor vàlid a numeroJornada, dataJornada o una llista de 15 partits vàlida.'
-    );
-  }
-
-  const leagueIds = parseLeagueIds(jornadaRaw);
+  const leagueIds = parseLeagueIds({ lligues: jornadaRaw.lligues });
   const leagueIdsSet = new Set(leagueIds);
 
-  // Pas 1: Sincronitzar equips de dbLeagues.json -> dbTeams.json
   const { apiCalls: teamApiCalls } = await syncMissingTeams({
     leagueIds,
     dbLeagues,
@@ -595,101 +663,88 @@ async function runNovaJornada(isTest) {
     isTest,
   });
 
-  // Índex ràpid d'equips de dbTeams.json per ID
   const teamsById = new Map();
-  for (const t of dbTeams.teams) {
-    const idStr = String(t?.idTeam ?? '').trim();
-    if (idStr) {
-      teamsById.set(idStr, t);
+  for (const team of dbTeams.teams) {
+    const id = String(team?.idTeam ?? '').trim();
+    if (id) teamsById.set(id, team);
+  }
+
+  const filesD1 = await consultarD1(
+    'SELECT partits_json, publicat, data_actualitzacio FROM jornada_resultats WHERE jornada_id = ? LIMIT 1',
+    [jornadaRaw.id]
+  );
+
+  let rawPrevious = null;
+  const previousState = new Map();
+  if (filesD1.length > 0) {
+    try {
+      rawPrevious = JSON.parse(filesD1[0].partits_json);
+      if (Array.isArray(rawPrevious) && rawPrevious.length === 15) {
+        for (const item of rawPrevious) {
+          const numero = Number(item?.numero);
+          const configurat = jornadaRaw.partits.find((p) => Number(p.numero) === numero);
+          if (!configurat ||
+              sanitizeText(item.local, 60) !== sanitizeText(configurat.local, 60) ||
+              sanitizeText(item.visitant, 60) !== sanitizeText(configurat.visitant, 60)) continue;
+          previousState.set(numero, item);
+        }
+      } else {
+        rawPrevious = null;
+      }
+    } catch {
+      rawPrevious = null;
     }
   }
 
-  const { saved: previousState, rawPrevious } = await loadPreviousState(
-    dataJornada,
-    jornadaRaw.partits,
-    jornadaRaw.temporadaId,
-    numeroJornada
-  );
-
-  // Finestra de 3 dies de la quiniela: [-1, 0, +1] respecte a dataJornada (dia central)
   const jornadaDates = [-1, 0, 1].map((offset) => formatDateISO(baseDate, offset));
   const jornadaDatesSet = new Set(jornadaDates);
-
-  // Pas 2: Consultar eventsnext.php?id={idTeam} pels partits que encara no tenen fixtureId o dades completes
-  const seenEventIds = new Set();
-  const eventsById = new Map();
   const candidateEvents = [];
-  const queriedTeamIds = new Set();
+  const queriedLocalTeamIds = new Set();
   let eventApiCalls = 0;
   let totalReceivedCount = 0;
   let pendingMatchesCount = 0;
   let rateLimitHit = false;
 
-  const findMatchingEventInCache = (localName, visitantName, savedFixtureId, expectedLeagueId) => {
-    const leagueId = expectedLeagueId === undefined ? null : String(expectedLeagueId);
-    if (savedFixtureId !== undefined && eventsById.has(String(savedFixtureId))) {
-      const savedEvent = eventsById.get(String(savedFixtureId));
-      if (!leagueId || String(savedEvent?.idLeague ?? '') === leagueId) return savedEvent;
-    }
-    return candidateEvents.find((ev) => {
-      if (leagueId && String(ev?.idLeague ?? '') !== leagueId) return false;
-      const homeDbTeam = teamsById.get(String(ev?.idHomeTeam ?? '').trim());
-      const awayDbTeam = teamsById.get(String(ev?.idAwayTeam ?? '').trim());
-      const homeCandidates = [ev?.strHomeTeam, homeDbTeam?.strTeam, homeDbTeam?.strTeamAlternate];
-      const awayCandidates = [ev?.strAwayTeam, awayDbTeam?.strTeam, awayDbTeam?.strTeamAlternate];
-
-      return teamsMatch(localName, homeCandidates) && teamsMatch(visitantName, awayCandidates);
-    });
-  };
-
-  for (let idx = 0; idx < jornadaRaw.partits.length; idx++) {
-    const p = jornadaRaw.partits[idx];
-    const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
-    const local = sanitizeText(p.local, 60);
-    const visitant = sanitizeText(p.visitant, 60);
+  for (const partit of jornadaRaw.partits) {
+    const numero = Number(partit.numero);
     const prev = previousState.get(numero);
-
-    const isAlreadyFinished = prev && (prev.signe !== null || isFinishedStatus(prev.strStatus));
-    const hasCompleteInitialData =
-      prev &&
-      prev.fixtureId !== undefined &&
+    const hasCompleteInitialData = prev &&
+      prev.fixtureId !== undefined && String(prev.fixtureId).trim() !== '' &&
       Boolean(prev.dataInici) &&
-      Boolean(prev.localCode) &&
-      Boolean(prev.visitantCode) &&
       prev.strStatus !== undefined &&
       prev.intHomeScore !== undefined &&
       prev.intAwayScore !== undefined;
 
-    if (isAlreadyFinished || hasCompleteInitialData) {
+    if (prev?._manualitzat === true || (prev?.signe && prev.signe !== '-') || hasCompleteInitialData) {
       continue;
     }
 
     pendingMatchesCount += 1;
+    if (rateLimitHit) continue;
 
-    if (findMatchingEventInCache(local, visitant, prev?.fixtureId) || rateLimitHit) {
-      continue;
-    }
-
+    const local = sanitizeText(partit.local, 60);
+    const visitant = sanitizeText(partit.visitant, 60);
     const localTeamDb = findTeamInDbByName(local, dbTeams.teams);
     const awayTeamDb = findTeamInDbByName(visitant, dbTeams.teams);
-    const teamIdToQuery = localTeamDb?.idTeam ?? awayTeamDb?.idTeam;
 
-    if (!teamIdToQuery) {
-      console.warn(`[WARN][Partit ${numero}]: Ni "${local}" ni "${visitant}" s'han trobat a dbTeams.json per consultar eventsnext.php.`);
+    if (!localTeamDb?.idTeam) {
+      console.warn('[WARN][Partit ' + numero + ']: L’equip local "' + local + '" no existeix a dbTeams.json. No es consulta l’equip visitant com a alternativa.');
+      continue;
+    }
+    if (!awayTeamDb?.idTeam) {
+      console.warn('[WARN][Partit ' + numero + ']: L’equip visitant "' + visitant + '" no existeix a dbTeams.json.');
       continue;
     }
 
-    const teamIdStr = String(teamIdToQuery).trim();
-    if (queriedTeamIds.has(teamIdStr)) {
-      continue;
-    }
-    queriedTeamIds.add(teamIdStr);
+    const localTeamId = String(localTeamDb.idTeam).trim();
+    if (queriedLocalTeamIds.has(localTeamId)) continue;
+    queriedLocalTeamIds.add(localTeamId);
 
     eventApiCalls += 1;
     const payload = await fetchSportsDbV1({
       endpoint: 'eventsnext.php',
-      params: { id: teamIdStr },
-      label: `eventsnext id=${teamIdStr} (partit ${numero}: ${local} vs ${visitant})`,
+      params: { id: localTeamId },
+      label: 'eventsnext id=' + localTeamId + ' (equip local del partit ' + numero + ': ' + local + ' vs ' + visitant + ')',
     });
 
     if (payload === null) {
@@ -700,143 +755,138 @@ async function runNovaJornada(isTest) {
     const events = Array.isArray(payload?.events) ? payload.events : [];
     totalReceivedCount += events.length;
 
-    for (const ev of events) {
-      const evDate = String(ev?.dateEvent ?? '').trim();
-      if (evDate && !jornadaDatesSet.has(evDate)) {
-        continue;
-      }
+    for (const event of events) {
+      const eventDate = String(event?.dateEvent ?? '').trim();
+      if (!eventDate || !jornadaDatesSet.has(eventDate)) continue;
 
-      const evLeagueId = String(ev?.idLeague ?? '').trim();
-      if (leagueIdsSet.size > 0 && evLeagueId && !leagueIdsSet.has(evLeagueId)) {
-        continue;
-      }
+      const eventLeagueId = String(event?.idLeague ?? '').trim();
+      if (!leagueIdsSet.has(eventLeagueId)) continue;
 
-      const evId = String(ev?.idEvent ?? '').trim();
-      if (evId) {
-        if (seenEventIds.has(evId)) continue;
-        seenEventIds.add(evId);
-        eventsById.set(evId, ev);
-      }
-      candidateEvents.push(ev);
+      if (!event?.idEvent) continue;
+      candidateEvents.push(event);
     }
   }
 
-  // Pas 3: Emparellar els 15 partits amb els esdeveniments obtinguts
-  const resolvedMatches = jornadaRaw.partits.map((p, idx) => {
-    const numero = typeof p.numero === 'number' ? p.numero : idx + 1;
-    const local = sanitizeText(p.local, 60);
-    const visitant = sanitizeText(p.visitant, 60);
-    const prev = previousState.get(numero);
-    const matched = findMatchingEventInCache(local, visitant, prev?.fixtureId, p.idLeague);
+  const findMatchingEvent = (partit) => {
+    const localTeamDb = findTeamInDbByName(partit.local, dbTeams.teams);
+    const awayTeamDb = findTeamInDbByName(partit.visitant, dbTeams.teams);
+    if (!localTeamDb?.idTeam || !awayTeamDb?.idTeam) return undefined;
 
-    return { numero, local, visitant, prev, matched };
-  });
+    const expectedHomeId = String(localTeamDb.idTeam).trim();
+    const expectedAwayId = String(awayTeamDb.idTeam).trim();
+    const expectedLeagueId = String(partit.idLeague ?? '').trim();
 
-  console.log(`[INFO] Dates de la jornada (-1, 0, +1): ${jornadaDates.join(', ')}`);
-  console.log(`[INFO] Partits pendents: ${pendingMatchesCount} · Peticions API (equips: ${teamApiCalls}, eventsnext: ${eventApiCalls}) · Events rebuts: ${totalReceivedCount} · Filtrats útils: ${candidateEvents.length}`);
+    return candidateEvents.find((event) =>
+      String(event?.idEvent ?? '').trim() !== '' &&
+      String(event?.idHomeTeam ?? '').trim() === expectedHomeId &&
+      String(event?.idAwayTeam ?? '').trim() === expectedAwayId &&
+      String(event?.idLeague ?? '').trim() === expectedLeagueId
+    );
+  };
 
-  for (const ev of candidateEvents) {
-    console.log(`[API] [#${ev?.idEvent} · ${ev?.dateEvent} ${ev?.strTime ?? ''}] [${ev?.idLeague} · ${ev?.strLeague}] ${ev?.strHomeTeam} vs ${ev?.strAwayTeam} (${ev?.strStatus ?? 'N/A'}: ${ev?.intHomeScore ?? '-'}-${ev?.intAwayScore ?? '-'})`);
-  }
+  console.log('[INFO] Jornada D1: ' + jornadaRaw.temporada + ' · J' + numeroJornada + ' · id=' + jornadaRaw.id + ' · estat=' + jornada.estat_cicle);
+  console.log('[INFO] Dates de la jornada (-1, 0, +1): ' + jornadaDates.join(', '));
+  console.log('[INFO] Partits pendents: ' + pendingMatchesCount + ' · Peticions API (equips: ' + teamApiCalls + ', eventsnext: ' + eventApiCalls + ') · Events rebuts: ' + totalReceivedCount + ' · Events candidats: ' + candidateEvents.length);
 
   let finishedCount = 0;
+  const partits = jornadaRaw.partits.map((partit) => {
+    const numero = Number(partit.numero);
+    const local = sanitizeText(partit.local, 60);
+    const visitant = sanitizeText(partit.visitant, 60);
+    const prev = previousState.get(numero);
+    const matched = findMatchingEvent(partit);
 
-  const partits = resolvedMatches.map(({ numero, local, visitant, prev, matched }) => {
-    const rawEventId = matched?.idEvent ? Number(matched.idEvent) || String(matched.idEvent).trim() : undefined;
+    if (matched) {
+      console.log('[MATCH][Partit ' + numero + '] idEvent=' + matched.idEvent + ' · ' +
+        matched.idHomeTeam + ' vs ' + matched.idAwayTeam + ' · ' +
+        matched.strHomeTeam + ' vs ' + matched.strAwayTeam);
+    } else if (!prev?.fixtureId) {
+      console.warn('[SENSE INFORMACIÓ][Partit ' + numero + '] No s’ha trobat cap event amb idHomeTeam/idAwayTeam/idLeague coincidents: ' + local + ' vs ' + visitant);
+    }
+
+    const rawEventId = matched?.idEvent
+      ? (Number(matched.idEvent) || String(matched.idEvent).trim())
+      : undefined;
     const fixtureId = rawEventId ?? prev?.fixtureId;
     const dataInici = (matched ? parseEventKickoffISO(matched) : undefined) ?? prev?.dataInici;
+
     const homeTeamId = String(matched?.idHomeTeam ?? '').trim();
     const awayTeamId = String(matched?.idAwayTeam ?? '').trim();
     const homeDbTeam = (homeTeamId ? teamsById.get(homeTeamId) : undefined) ?? findTeamInDbByName(local, dbTeams.teams);
     const awayDbTeam = (awayTeamId ? teamsById.get(awayTeamId) : undefined) ?? findTeamInDbByName(visitant, dbTeams.teams);
 
-    const localCode =
-      sanitizeTeamCode(homeDbTeam?.strTeamShort) ??
-      prev?.localCode ??
-      (matched ? deriveFallbackTeamCode(local) : undefined);
-    const visitantCode =
-      sanitizeTeamCode(awayDbTeam?.strTeamShort) ??
-      prev?.visitantCode ??
-      (matched ? deriveFallbackTeamCode(visitant) : undefined);
-
-    const strStatus = matched
-      ? normalizeStatus(matched.strStatus)
-      : (prev?.strStatus ?? 'NS');
-
+    const localCode = sanitizeTeamCode(homeDbTeam?.strTeamShort) ?? prev?.localCode;
+    const visitantCode = sanitizeTeamCode(awayDbTeam?.strTeamShort) ?? prev?.visitantCode;
+    const strStatus = matched ? normalizeStatus(matched.strStatus) : (prev?.strStatus ?? 'NS');
     const intHomeScore = matched
       ? normalizeScore(matched.intHomeScore, strStatus)
-      : (prev?.intHomeScore ?? 0);
-
+      : (prev?.intHomeScore ?? null);
     const intAwayScore = matched
       ? normalizeScore(matched.intAwayScore, strStatus)
-      : (prev?.intAwayScore ?? 0);
+      : (prev?.intAwayScore ?? null);
 
-    const metadata = {
-      ...(localCode !== undefined ? { localCode } : {}),
-      ...(visitantCode !== undefined ? { visitantCode } : {}),
-      ...(fixtureId !== undefined ? { fixtureId } : {}),
-      ...(dataInici !== undefined ? { dataInici } : {}),
-      strStatus,
-      intHomeScore,
-      intAwayScore,
-    };
+    const apiFinished = Boolean(matched) && isFinishedStatus(strStatus) &&
+      matched.intHomeScore !== null && matched.intHomeScore !== undefined && matched.intHomeScore !== '' &&
+      matched.intAwayScore !== null && matched.intAwayScore !== undefined && matched.intAwayScore !== '';
 
-    const apiFinished =
-      Boolean(matched) &&
-      isFinishedStatus(strStatus) &&
-      matched?.intHomeScore !== null &&
-      matched?.intHomeScore !== undefined &&
-      matched?.intHomeScore !== '' &&
-      matched?.intAwayScore !== null &&
-      matched?.intAwayScore !== undefined &&
-      matched?.intAwayScore !== '';
-
+    let signe = prev?.signe && prev.signe !== '-' ? prev.signe : '-';
     if (apiFinished) {
-      finishedCount += 1;
-      return {
-        numero,
-        local,
-        visitant,
-        signe: computeSigne(numero, intHomeScore, intAwayScore),
-        ...metadata,
-      };
+      signe = computeSigne(numero, intHomeScore, intAwayScore);
     }
-
-    if (prev?.signe) {
-      finishedCount += 1;
-      return {
-        numero,
-        local,
-        visitant,
-        signe: prev.signe,
-        ...metadata,
-      };
-    }
+    if (signe !== '-') finishedCount += 1;
 
     return {
       numero,
       local,
       visitant,
-      signe: '-',
-      ...metadata,
+      ...(localCode ? { localCode } : {}),
+      ...(visitantCode ? { visitantCode } : {}),
+      ...(fixtureId !== undefined ? { fixtureId } : {}),
+      ...(dataInici ? { dataInici } : {}),
+      signe,
+      strStatus,
+      intHomeScore,
+      intAwayScore,
+      senseInformacio: !fixtureId,
+      ...(prev?._manualitzat === true ? { _manualitzat: true } : {}),
     };
   });
 
   const output = {
     publicat: finishedCount > 0,
+    finalitzada: false,
     dataJornada,
-    ...(Number.isSafeInteger(jornadaRaw.temporadaId) ? { temporadaId: jornadaRaw.temporadaId } : {}),
+    temporadaId: jornadaRaw.temporadaId,
     numeroJornada,
     dataActualitzacio: new Date().toISOString(),
     partits,
   };
 
-  if (hasMeaningfulChanges(rawPrevious, output)) {
-    await persistJson(RESULTATS_PATH, 'public/data/resultats.json', output, isTest);
-    console.log(`[INFO] Resultats processats: ${finishedCount}/15 partits finalitzats.`);
+  const d1Changed = !rawPrevious || hasMeaningfulChanges(
+    { publicat: Number(filesD1[0]?.publicat) === 1, dataJornada, temporadaId: jornadaRaw.temporadaId, numeroJornada, partits: rawPrevious },
+    output
+  );
+
+  if (d1Changed && !isTest) {
+    await consultarD1(
+      'INSERT INTO jornada_resultats (jornada_id, partits_json, publicat, data_actualitzacio) VALUES (?, ?, 1, ?) ON CONFLICT(jornada_id) DO UPDATE SET partits_json = excluded.partits_json, publicat = 1, data_actualitzacio = excluded.data_actualitzacio',
+      [jornadaRaw.id, JSON.stringify(partits), output.dataActualitzacio]
+    );
+    console.log('[INFO] Identificadors i horaris desats a jornada_resultats de D1.');
+  } else if (isTest) {
+    console.log('[INFO][TEST] No s’ha modificat D1.');
   } else {
-    console.log(`[INFO] Sense canvis nous a desar (${finishedCount}/15 partits finalitzats). No es modifica resultats.json.`);
+    console.log('[INFO] D1 ja conté les dades actualitzades; no cal modificar-les.');
   }
+
+  const rawFile = await readJsonFile(RESULTATS_PATH, null);
+  if (hasMeaningfulChanges(rawFile, output)) {
+    await persistJson(RESULTATS_PATH, 'public/data/' + RESULTATS_FILE, output, isTest);
+  } else {
+    console.log('[INFO] El fitxer ' + RESULTATS_FILE + ' ja conté les dades actualitzades.');
+  }
+
+  console.log('[INFO] Partits amb resultat final: ' + finishedCount + '/15.');
 }
 
 /**
