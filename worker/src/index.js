@@ -2030,8 +2030,15 @@ function combinarResultatsAmbD1(partitsFeed, partitsD1) {
   if (!Array.isArray(partitsFeed)) return partitsD1;
   return partitsFeed.map(partit => {
     const desat = mapaD1.get(Number(partit.numero));
-    if (!desat || desat._manualitzat !== true) return partit;
-    return { ...partit, ...desat, dataInici: partit.dataInici ?? desat.dataInici };
+    if (!desat) return partit;
+    const ambMetadades = {
+      ...partit,
+      fixtureId: partit.fixtureId ?? desat.fixtureId,
+      dataInici: partit.dataInici ?? desat.dataInici,
+      senseInformacio: desat.senseInformacio ?? partit.senseInformacio
+    };
+    if (desat._manualitzat !== true) return ambMetadades;
+    return { ...ambMetadades, ...desat, dataInici: partit.dataInici ?? desat.dataInici };
   });
 }
 
