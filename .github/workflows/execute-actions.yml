@@ -20,7 +20,7 @@ on:
       resultatsFile:
         description: 'Fitxer de resultats actiu'
         required: false
-        default: 'resultats.json'
+        default: 'resultats-prova-temporal.json'
         type: string
 
 concurrency:
@@ -49,6 +49,7 @@ jobs:
           INPUT_ISTEST: ${{ inputs.isTest }}
           INPUT_PAYLOAD: ${{ inputs.payload }}
           INPUT_RESULTATSFILE: ${{ inputs.resultatsFile }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/cronActions.mjs
       - name: Verificar branca de proves
         run: |
