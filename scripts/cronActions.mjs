@@ -465,7 +465,8 @@ function hasMeaningfulChanges(rawPrevious, nextOutput) {
       prev.dataInici !== curr.dataInici ||
       prev.strStatus !== curr.strStatus ||
       prev.intHomeScore !== curr.intHomeScore ||
-      prev.intAwayScore !== curr.intAwayScore
+      prev.intAwayScore !== curr.intAwayScore ||
+      Boolean(prev.senseInformacio) !== Boolean(curr.senseInformacio)
     ) {
       return true;
     }
@@ -605,7 +606,7 @@ async function runNovaJornada(isTest) {
     'SELECT j.id, j.temporada_id, t.nom AS temporada, j.numero_jornada,',
     'j.data_jornada, j.lligues_json, j.partits_json, j.estat_cicle',
     'FROM jornades j JOIN temporades t ON t.id = j.temporada_id',
-    'WHERE t.activa = 1 AND j.estat_cicle IN (\\'creada\\', \\'publicada\\', \\'en_joc\\')',
+    "WHERE t.activa = 1 AND j.estat_cicle IN ('creada', 'publicada', 'en_joc')",
     'ORDER BY j.numero_jornada DESC LIMIT 1',
   ].join(' ');
   const jornades = await consultarD1(sqlJornada);
@@ -900,64 +901,101 @@ async function runNovaJornada(isTest) {
  * 4. Desa resultats.json (amb dataActualitzacio) i sincronitza ranquing.json (excepte si isTest és true).
  */
 async function runActualitzaResultats(isTest) {
-  const jornadaRaw = await readJsonFile(JORNADA_PATH);
-  const resultatsRaw = await readJsonFile(RESULTATS_PATH);
-
-  const numeroJornada =
-    typeof jornadaRaw?.numeroJornada === 'number' &&
-    Number.isInteger(jornadaRaw.numeroJornada) &&
-    jornadaRaw.numeroJornada > 0
-      ? jornadaRaw.numeroJornada
-      : null;
-
-  if (!numeroJornada || !Array.isArray(jornadaRaw?.partits)) {
-    throw new Error('El fitxer jornadaEnJoc.json no té un numeroJornada o llista de partits vàlida.');
+  const jornades = await consultarD1([
+    'SELECT j.id, j.temporada_id, t.nom AS temporada, j.numero_jornada,',
+    'j.data_jornada, j.lligues_json, j.partits_json, j.estat_cicle',
+    'FROM jornades j JOIN temporades t ON t.id = j.temporada_id',
+    "WHERE t.activa = 1 AND j.estat_cicle IN ('publicada', 'en_joc')",
+    'ORDER BY j.numero_jornada DESC LIMIT 1',
+  ].join(' '));
+  const jornada = jornades[0];
+  if (!jornada) {
+    console.log('[INFO] No hi ha cap jornada publicada o en joc a la temporada activa de D1.');
+    return;
   }
 
-  if (!resultatsRaw || !Array.isArray(resultatsRaw.partits) || resultatsRaw.partits.length === 0) {
-    throw new Error('El fitxer resultats.json no existeix o no conté partits per actualitzar.');
+  let configurats;
+  let lligues;
+  try {
+    configurats = JSON.parse(jornada.partits_json);
+    lligues = JSON.parse(jornada.lligues_json);
+  } catch {
+    throw new Error('La configuració de la jornada activa de D1 no és JSON vàlida.');
+  }
+  if (!Array.isArray(configurats) || configurats.length !== 15 || !Array.isArray(lligues)) {
+    throw new Error('La jornada activa de D1 no conté 15 partits i les lligues esperades.');
   }
 
-  const nowMs = Date.now();
+  const jornadaRaw = {
+    id: Number(jornada.id),
+    temporadaId: Number(jornada.temporada_id),
+    temporada: jornada.temporada,
+    numeroJornada: Number(jornada.numero_jornada),
+    dataJornada: jornada.data_jornada,
+    lligues,
+    partits: configurats,
+  };
+
+  const filesD1 = await consultarD1(
+    'SELECT partits_json, publicat, data_actualitzacio FROM jornada_resultats WHERE jornada_id = ? LIMIT 1',
+    [jornadaRaw.id]
+  );
+  if (!filesD1.length) {
+    console.log('[INFO] La jornada encara no té identificadors d’events a D1. Executa nova-jornada primer.');
+    return;
+  }
+
+  let resultatsRaw;
+  try {
+    resultatsRaw = JSON.parse(filesD1[0].partits_json);
+  } catch {
+    throw new Error('Els resultats desats a D1 no són JSON vàlids.');
+  }
+  if (!Array.isArray(resultatsRaw) || resultatsRaw.length !== 15) {
+    throw new Error('D1 no conté els 15 partits de la jornada activa.');
+  }
+
+  const mapaConfigurats = new Map(configurats.map((p) => [Number(p.numero), p]));
+  const ara = Date.now();
   let apiCalls = 0;
   let skippedNotStartedCount = 0;
   let rateLimitHit = false;
   let finishedCount = 0;
   const updatedPartits = [];
 
-  for (const partit of resultatsRaw.partits) {
-    const numero = typeof partit?.numero === 'number' ? partit.numero : updatedPartits.length + 1;
+  for (const partit of resultatsRaw) {
+    const numero = Number(partit?.numero);
+    const configurat = mapaConfigurats.get(numero);
+    if (!configurat ||
+        sanitizeText(partit.local, 60) !== sanitizeText(configurat.local, 60) ||
+        sanitizeText(partit.visitant, 60) !== sanitizeText(configurat.visitant, 60)) {
+      throw new Error('Els resultats de D1 no coincideixen amb els partits configurats de la jornada.');
+    }
+
     const currentStatus = normalizeStatus(partit?.strStatus);
     const currentSigne = typeof partit?.signe === 'string' ? partit.signe.trim().toUpperCase() : '-';
     const alreadyFinished = isFinishedStatus(currentStatus) && isValidSavedSigne(numero, currentSigne);
 
-    // Si el partit ja ha finalitzat, no es modifiquen les seves dades ni es consulta l'API
-    if (alreadyFinished) {
-      finishedCount += 1;
+    if (alreadyFinished || partit?._manualitzat === true) {
+      if (alreadyFinished) finishedCount += 1;
       updatedPartits.push(partit);
       continue;
     }
 
-    const fixtureId =
-      partit?.fixtureId !== undefined && String(partit.fixtureId).trim() !== ''
-        ? String(partit.fixtureId).trim()
-        : null;
+    const fixtureId = partit?.fixtureId !== undefined && String(partit.fixtureId).trim() !== ''
+      ? String(partit.fixtureId).trim()
+      : null;
 
     if (!fixtureId) {
-      console.warn(`[WARN][Partit ${numero}]: No té fixtureId a resultats.json. S'omet la consulta.`);
+      console.warn('[WARN][Partit ' + numero + ']: Sense informació; no hi ha idEvent per consultar.');
       updatedPartits.push(partit);
       continue;
     }
 
-    // Només es consulta l'API si el partit ja ha començat (nowMs >= dataInici) o si falta dataInici
     const kickoffMs = typeof partit?.dataInici === 'string' ? Date.parse(partit.dataInici) : Number.NaN;
-    const hasStarted = Number.isNaN(kickoffMs) || nowMs >= kickoffMs;
-
+    const hasStarted = Number.isNaN(kickoffMs) || ara >= kickoffMs;
     if (!hasStarted) {
       skippedNotStartedCount += 1;
-      console.log(
-        `[INFO][SKIP]Partit ${numero}:  ${partit.local} vs ${partit.visitant} (dataInici: ${partit.dataInici}).`
-      );
       updatedPartits.push(partit);
       continue;
     }
@@ -971,7 +1009,7 @@ async function runActualitzaResultats(isTest) {
     const payload = await fetchSportsDbV1({
       endpoint: 'lookupevent.php',
       params: { id: fixtureId },
-      label: `lookupevent id=${fixtureId} (partit ${numero}: ${partit.local} vs ${partit.visitant})`,
+      label: 'lookupevent id=' + fixtureId + ' (partit ' + numero + ': ' + partit.local + ' vs ' + partit.visitant + ')',
     });
 
     if (payload === null) {
@@ -982,7 +1020,7 @@ async function runActualitzaResultats(isTest) {
 
     const apiEvent = Array.isArray(payload?.events) ? payload.events[0] : null;
     if (!apiEvent) {
-      console.warn(`[WARN][Partit ${numero}]: No s'ha trobat l'event id=${fixtureId} a lookupevent.php.`);
+      console.warn('[WARN][Partit ' + numero + ']: No s’ha trobat l’event id=' + fixtureId + ' a lookupevent.php.');
       updatedPartits.push(partit);
       continue;
     }
@@ -991,67 +1029,59 @@ async function runActualitzaResultats(isTest) {
     const nextHomeScore = normalizeScore(apiEvent.intHomeScore, nextStatus);
     const nextAwayScore = normalizeScore(apiEvent.intAwayScore, nextStatus);
     const updatedDataInici = parseEventKickoffISO(apiEvent) ?? partit.dataInici;
-
-    if (updatedDataInici && updatedDataInici !== partit.dataInici) {
-      console.log(
-        `[INFO][Partit ${numero}] Nova hora d'inici detectada: ${partit.dataInici ?? 'cap'} -> ${updatedDataInici}`
-      );
-    }
-
-    console.log(
-      `[API] [#${fixtureId}] ${partit.local} vs ${partit.visitant} -> ${nextStatus} (${nextHomeScore}-${nextAwayScore})`
-    );
-
     const hasValidApiScores =
-      apiEvent.intHomeScore !== null &&
-      apiEvent.intHomeScore !== undefined &&
-      apiEvent.intHomeScore !== '' &&
-      apiEvent.intAwayScore !== null &&
-      apiEvent.intAwayScore !== undefined &&
-      apiEvent.intAwayScore !== '';
-
+      apiEvent.intHomeScore !== null && apiEvent.intHomeScore !== undefined && apiEvent.intHomeScore !== '' &&
+      apiEvent.intAwayScore !== null && apiEvent.intAwayScore !== undefined && apiEvent.intAwayScore !== '';
     const isNowFinished = isFinishedStatus(nextStatus) && hasValidApiScores;
-    const nextSigne = isNowFinished
-      ? computeSigne(numero, nextHomeScore, nextAwayScore)
-      : '-';
-
-    if (isNowFinished) {
-      finishedCount += 1;
-    }
+    const nextSigne = isNowFinished ? computeSigne(numero, nextHomeScore, nextAwayScore) : '-';
+    if (isNowFinished) finishedCount += 1;
 
     updatedPartits.push({
       ...partit,
-      ...(updatedDataInici !== undefined ? { dataInici: updatedDataInici } : {}),
+      ...(updatedDataInici ? { dataInici: updatedDataInici } : {}),
       strStatus: nextStatus,
       intHomeScore: nextHomeScore,
       intAwayScore: nextAwayScore,
       signe: nextSigne,
+      senseInformacio: false,
     });
   }
 
-  console.log(
-    `[INFO] Consultes lookupevent.php: ${apiCalls} · Pendents d'inici omesos: ${skippedNotStartedCount} · Partits finalitzats: ${finishedCount}/${updatedPartits.length}`
-  );
-
+  const dataActualitzacio = new Date().toISOString();
   const nextOutput = {
-    ...resultatsRaw,
     publicat: finishedCount > 0,
-    dataActualitzacio: new Date().toISOString(),
+    finalitzada: false,
+    dataJornada: jornadaRaw.dataJornada,
+    temporadaId: jornadaRaw.temporadaId,
+    numeroJornada: jornadaRaw.numeroJornada,
+    dataActualitzacio,
     partits: updatedPartits,
   };
 
-  if (hasMeaningfulChanges(resultatsRaw, nextOutput)) {
-    await persistJson(RESULTATS_PATH, 'public/data/resultats.json', nextOutput, isTest);
+  if (hasMeaningfulChanges(
+    { publicat: Number(filesD1[0].publicat) === 1, dataJornada: jornadaRaw.dataJornada,
+      temporadaId: jornadaRaw.temporadaId, numeroJornada: jornadaRaw.numeroJornada,
+      partits: resultatsRaw },
+    nextOutput
+  )) {
+    if (!isTest) {
+      await consultarD1(
+        'UPDATE jornada_resultats SET partits_json = ?, publicat = ?, data_actualitzacio = ? WHERE jornada_id = ?',
+        [JSON.stringify(updatedPartits), finishedCount > 0 ? 1 : 0, dataActualitzacio, jornadaRaw.id]
+      );
+      console.log('[INFO] Resultats actualitzats a D1.');
+    } else {
+      console.log('[INFO][TEST] No s’ha modificat D1.');
+    }
+
+    await persistJson(RESULTATS_PATH, 'public/data/' + RESULTATS_FILE, nextOutput, isTest);
   } else {
-    console.log('[INFO] Sense canvis nous als partits de resultats.json.');
+    console.log('[INFO] Sense canvis nous als resultats de D1.');
   }
 
-  await syncRanquing({
-    jornadaRaw,
-    numeroJornada,
-    partits: updatedPartits,
-    isTest,
-  });
+  console.log('[INFO] Consultes lookupevent.php: ' + apiCalls +
+    ' · Pendents d’inici omesos: ' + skippedNotStartedCount +
+    ' · Partits finalitzats: ' + finishedCount + '/' + updatedPartits.length);
 }
 
 async function runDesarResultatsManuals(isTest) {
