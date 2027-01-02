@@ -870,8 +870,8 @@ async function runNovaJornada(isTest) {
 
   if (d1Changed && !isTest) {
     await consultarD1(
-      'INSERT INTO jornada_resultats (jornada_id, partits_json, publicat, data_actualitzacio) VALUES (?, ?, 1, ?) ON CONFLICT(jornada_id) DO UPDATE SET partits_json = excluded.partits_json, publicat = 1, data_actualitzacio = excluded.data_actualitzacio',
-      [jornadaRaw.id, JSON.stringify(partits), output.dataActualitzacio]
+      'INSERT INTO jornada_resultats (jornada_id, partits_json, publicat, data_actualitzacio) VALUES (?, ?, ?, ?) ON CONFLICT(jornada_id) DO UPDATE SET partits_json = excluded.partits_json, publicat = excluded.publicat, data_actualitzacio = excluded.data_actualitzacio',
+      [jornadaRaw.id, JSON.stringify(partits), finishedCount > 0 ? 1 : 0, output.dataActualitzacio]
     );
     console.log('[INFO] Identificadors i horaris desats a jornada_resultats de D1.');
   } else if (isTest) {
