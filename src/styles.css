@@ -437,6 +437,17 @@ body {
   border-color: var(--quiniela-red);
 }
 
+.result-no-info {
+  display: inline-block;
+  max-width: 80px;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.05;
+  white-space: normal;
+  vertical-align: middle;
+}
+
 .result-schedule-box {
   display: inline-flex;
   flex-direction: column;
