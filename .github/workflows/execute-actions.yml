@@ -43,6 +43,8 @@ jobs:
           node-version: '22'
       - name: Instal·lar dependències
         run: npm install @actions/core
+      - name: Validar sintaxi dels scripts
+        run: node --check scripts/cronActions.mjs
       - name: Executar accions - ${{ inputs.action }}
         env:
           INPUT_ACTION: ${{ inputs.action }}
