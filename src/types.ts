@@ -34,6 +34,7 @@ export interface ResultatPartit {
   signe: string;
   fixtureId?: number;
   dataInici?: string;
+  senseInformacio?: boolean;
   strStatus?: string;
   intHomeScore?: number;
   intAwayScore?: number;
